@@ -26,7 +26,7 @@ It follows the post-2024 format:
 ## Setup
 
 1. **Domain.** `CNAME` is set to `arsenal.thesportzine.com`. Add a DNS CNAME record for `arsenal` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions). To use another subdomain, change `CNAME` and search the repo for `arsenal.thesportzine.com` and `afc-ucl`.
-2. **Leaderboard.** `LB_URL` in `index.html` is empty, which hides the leaderboard. Create a new Google Sheet, paste `leaderboard/Code.gs` into its Apps Script, deploy it as a web app (Execute as: Me, access: Anyone) and paste the `/exec` URL into `LB_URL`. Use a new Sheet: the columns differ from the Chelsea and United games.
+2. **Leaderboard.** `LB_URL` in `index.html` points at the live Apps Script web app. To move it, create a new Google Sheet, paste `leaderboard/Code.gs` into its Apps Script, deploy it as a web app (Execute as: Me, access: Anyone) and paste the `/exec` URL into `LB_URL`. Use a new Sheet: the columns differ from the Chelsea and United games.
 3. **News.** `.github/workflows/refresh-news.yml` refreshes `news.json` from the Sportzine feed every six hours.
 
 ## Data

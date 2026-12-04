@@ -351,7 +351,7 @@ q('[data-c]').forEach(b=>b.onclick=()=>{E.choose(U,+b.dataset.c);muDraw()});
 const A=$('muAuto');if(A)A.onclick=()=>{E.autoPick(U);muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME_=$('mgrEdit');if(ME_)ME_.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
-const LB_URL='';
+const LB_URL='https://script.google.com/macros/s/AKfycbxlbnIKxy_WrhTZ4tVKiM0EXn5fsdqW-vd-e8opVIxkAcRehmRBA1VAgSe12mvT5WllDQ/exec';
 const LB={rows:null,err:null,busy:false};
 function bestWin(){const b=U.best;return b?`${b.a}–${b.b} vs ${b.nm} (${b.v})`:''}
 function lbLoad(){if(!LB_URL||LB.busy)return;LB.busy=true;LB.err=null;muDraw();
