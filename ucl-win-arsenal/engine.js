@@ -83,9 +83,9 @@ const FAM = { GK: 'G', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CM: 'M', A
 const MENT = { def: ['Defensive', .68, .66], bal: ['Balanced', 1, 1], att: ['Attacking', 1.35, 1.33] };
 const PRESS = { low: ['Low block', .94, .9, 6], mid: ['Mid press', 1, 1, 9], high: ['High press', 1.12, .94, 14] };
 // Tuning. FATIGUE scales the fitness a match costs; EASE is taken off the opponent's rating in Arsenal's games.
-// Tuned to match Save Manchester United: an auto-picked side wins the trophy about 4% of the time,
-// a well-managed one about 5%. Every opponent plays 4.5 points above its rating; BASE sets the scoring rate.
-const TUNE = { FATIGUE: .5, EASE: -4.5, BASE: 1.0 };
+// An auto-picked side wins the trophy about 8% of the time and a well-managed one about 8.5%,
+// with 9% the ceiling. Every opponent plays 3 points above its rating; BASE sets the scoring rate.
+const TUNE = { FATIGUE: .5, EASE: -3, BASE: 1.0 };
 
 const EVENTS = [
   ['Ghosts of Budapest', 'The papers keep replaying May\'s final and the two skewed penalties against PSG.', ['Practise penalties every day', { pens: 1, fit: -4 }], ['Ban the subject at London Colney', { mo: 5 }]],

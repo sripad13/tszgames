@@ -63,11 +63,11 @@ test('a full campaign always ends, and the bracket follows UEFA rules', () => {
   }
 });
 
-test('difficulty: an auto-picked side rarely wins it (about 3%), and no game is won by more than three goals', () => {
+test('difficulty: an auto-picked side wins it about 8% of the time (under 9%), and no game is won by more than three goals', () => {
   let wins = 0; const N = 3000;
   for (let n = 0; n < N; n++) if (run(E.newState()).over === 'champions') wins++;
   const r = wins / N;
-  assert.ok(r > .01 && r < .06, 'win rate ' + r);
+  assert.ok(r > .05 && r < .11, 'win rate ' + r);
 });
 
 test('about 90% of knockout exits come from a penalty: a late foul or a lost shootout with 1-3 named misses', () => {

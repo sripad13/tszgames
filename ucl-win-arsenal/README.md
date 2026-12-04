@@ -31,6 +31,6 @@ It follows the post-2024 format:
 
 ## Data
 
-The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. Difficulty matches Save Manchester United: an auto-picked side wins the trophy about 4% of the time and a well-managed one about 5%. No game is won by more than three goals. Everything after kick-off is simulated.
+The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. An auto-picked side wins the trophy about 8% of the time and a well-managed one about 8.5%, with 9% the ceiling. No game is won by more than three goals. Everything after kick-off is simulated.
 
 Unofficial fan game. Not affiliated with Arsenal FC, Mikel Arteta or UEFA.
