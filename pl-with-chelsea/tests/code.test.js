@@ -77,12 +77,6 @@ test("countries with apostrophes are accepted (Côte d’Ivoire)", () => {
   assert.strictEqual(g.sheets.Players.rows[1][2], 'Côte d’Ivoire');
 });
 
-test('sign-ups are capped per hour', () => {
-  const g = load();
-  for (let i = 0; i < 30; i++) assert.strictEqual(g.post({ type: 'player', name: 'P' + i, country: 'India' }).ok, true);
-  assert.strictEqual(g.post({ type: 'player', name: 'Late', country: 'India' }).ok, false);
-});
-
 test('two players with the same name can save different results back to back', () => {
   const g = load();
   assert.strictEqual(g.post(score({ name: 'Rahul', points: 35 })).ok, true);

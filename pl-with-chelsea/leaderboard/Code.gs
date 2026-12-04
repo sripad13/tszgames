@@ -23,7 +23,6 @@ const TOP_N = 50;
 const TOP_CACHE_SECONDS = 30;
 const START_POINTS = 19; // Chelsea's points on 4 Dec 2026
 const MAX_POINTS = 80; // realistic ceiling; title-winning seasons end in the 70s
-const SIGNUPS_PER_HOUR = 30; // stops bulk fake sign-ups
 const HEADERS = ['time', 'name', 'points', 'position', 'outcome', 'gd', 'bestWin', 'played', 'country', 'x'];
 const PLAYERS_SHEET = 'Players';
 const PLAYER_HEADERS = ['time', 'name', 'country', 'x', 'email'];
@@ -72,9 +71,6 @@ function append_(sh, row) {
 
 function savePlayer_(d) {
   const name = cleanName_(d.name), country = cleanCountry_(d.country), x = cleanX_(d.x);
-  const cacheHour = CacheService.getScriptCache(), hourKey = 'su:' + Math.floor(Date.now() / 3600000);
-  const made = Number(cacheHour.get(hourKey) || 0);
-  if (made >= SIGNUPS_PER_HOUR) return json_({ ok: false, error: 'too many sign-ups, try later' });
   const email = String(d.email || '').trim().slice(0, 80);
   if (!name || !country) return json_({ ok: false, error: 'invalid player' });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json_({ ok: false, error: 'invalid email' });
@@ -83,7 +79,6 @@ function savePlayer_(d) {
   if (cache.get(key)) return json_({ ok: true });
   if (!append_(playersSheet_(), [new Date(), safe_(name), safe_(country), x, safe_(email)])) return json_({ ok: false, error: 'busy' });
   cache.put(key, '1', 60);
-  cacheHour.put(hourKey, String(made + 1), 3600);
   return json_({ ok: true });
 }
 
