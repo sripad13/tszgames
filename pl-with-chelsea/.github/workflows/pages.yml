@@ -20,8 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test leaderboard script
         run: node --test tests/code.test.js
-      - name: Publish the game at /play too
-        run: mkdir -p play && cp index.html play/index.html
+      - name: Publish the game at /play-xabi too
+        run: mkdir -p play-xabi && cp index.html play-xabi/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
