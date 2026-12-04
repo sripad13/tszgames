@@ -230,6 +230,8 @@ const TAB0={'Arsenal':[9,3,1,10],'Manchester City':[8,2,3,10],'Liverpool':[7,4,2
 const FIX=[['Sat 5 Dec','Liverpool',1],['Sat 12 Dec','Manchester City',0],['Sat 19 Dec','Aston Villa',1],['Sat 26 Dec','Coventry City',0],['Wed 30 Dec','Ipswich Town',0],['Sat 2 Jan','Newcastle',1],['Wed 6 Jan','Crystal Palace',0],['Sat 16 Jan','Sunderland',1],['Sat 23 Jan','Leeds',0],['Sat 30 Jan','Nottingham Forest',1],['Sat 6 Feb','Manchester United',0],['Wed 10 Feb','Newcastle',0],['Sat 20 Feb','Ipswich Town',1],['Sat 27 Feb','Aston Villa',0],['Wed 3 Mar','Coventry City',1],['Sat 13 Mar','Arsenal',1],['Sat 20 Mar','Hull City',0],['Sat 10 Apr','Fulham',1],['Sat 17 Apr','Brighton',0],['Sat 24 Apr','Manchester City',1],['Sat 1 May','Liverpool',0],['Sat 8 May','Tottenham',0],['Sat 15 May','Everton',1],['Sun 23 May','Bournemouth',0],['Sun 30 May','Brentford',1]];
 // BlueCo's deadline: top six after this many games (Aston Villa away, 27 Feb)
 const SACK_RD=14;
+// match fitness cost multiplier (1 = original) and opponent rating handicap in Chelsea's games
+const FATIGUE=.5,EASE=1.5;
 const FORM={'4-2-3-1':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['CM',34,56],['CM',66,56],['LW',16,35],['AM',50,38],['RW',84,35],['ST',50,15]],
 '4-3-3':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['CM',26,50],['CM',50,54],['CM',74,50],['LW',16,24],['ST',50,17],['RW',84,24]],
 '4-4-2':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['LW',13,46],['CM',37,50],['CM',63,50],['RW',87,46],['ST',37,20],['ST',63,20]],
@@ -289,7 +291,7 @@ for(let k=0;k<n;k++){const r=(OPP[t]||78)-10,x=(r-74)/10,pw=Math.min(.75,Math.ma
 if(u<pw){T[0]++;T[3]+=1+Math.floor(Math.random()*2)}else if(u<pw+pd)T[1]++;else{T[2]++;T[3]-=1+Math.floor(Math.random()*2)}}}}
 function scorer(){const c=[];FORM[U.form].forEach(([r],i)=>{const p=U.pl[U.xi[i]];if(p)for(let k=0;k<({GK:0,DF:1,MF:3,FW:6}[RG[r]]);k++)c.push(p)});return rnd(c)}
 function muPlay(){if(U.over||U.pend)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(U.rd===0&&!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
-const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],R=OPP[nm],[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press];
+const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],R=OPP[nm]-EASE,[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press];
 const lu=1.2*Math.exp((att-R)/13)*(home?1.1:.88)*M[1]*P[1],lt=1.2*Math.exp((R-def)/13)*(home?.88:1.1)*M[2]*P[2];
 let a,b;const sx=l=>GC*Math.tanh(l/GC);do{a=poi(sx(lu));b=poi(sx(lt))}while(a+b>9);const r=a>b?'W':a===b?'D':'L';
 const goals=[];for(let k=0;k<a;k++){const s=scorer();s.g++;goals.push(short(s.n)+' '+(5+Math.floor(Math.random()*86))+"'")}
@@ -297,7 +299,7 @@ const T=U.tab['Chelsea'],O=U.tab[nm];T[3]+=a-b;O[3]+=b-a;if(r==='W'){T[0]++;O[2]
 simOthers(nm);
 const inj=[];const starters=new Set(U.xi);
 for(const p of U.pl){if(p.inj){p.inj--;p.fit=Math.min(100,p.fit+10);continue}
-if(starters.has(p.id)){p.app++;p.fit=Math.max(30,p.fit-P[3]-4+Math.floor(Math.random()*4));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
+if(starters.has(p.id)){p.app++;p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
 else p.fit=Math.min(100,p.fit+14)}
 U.mo=cl(U.mo+(r==='W'?9:r==='D'?2:-7));
 const pos=table().findIndex(x=>x.t==='Chelsea')+1;

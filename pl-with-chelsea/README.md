@@ -12,7 +12,7 @@ Single static page (`index.html`), no build step. A sister game to [Save Manches
 
 ## Data
 
-Squad, injuries, fixtures and the starting table are real as of 4 December 2026 (after gameweek 13). Player and team ratings are estimates, tuned so a well-managed season wins the title roughly one time in eight. Everything after kick-off is simulated.
+Squad, injuries, fixtures and the starting table are real as of 4 December 2026 (after gameweek 13). Player and team ratings are estimates, tuned so a well-managed season wins the title roughly one time in three (match fatigue is half the United game's, and opponents play 1.5 rating points below their listed strength). Everything after kick-off is simulated.
 
 Tests: `node --test tests/code.test.js`
 
