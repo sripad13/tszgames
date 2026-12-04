@@ -281,7 +281,8 @@ if(!PROFILE||Date.now()-d.t>RUN_TTL){runExpire(d);return false}
 U=d.u;muDraw();return true}
 function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor(Math.random()*10),inj:0,g:0,app:0})),form:'4-2-3-1',ment:'bal',press:'mid',xi:[],rd:0,mo:48,bo:40,tab:JSON.parse(JSON.stringify(TAB0)),last:null,best:null,sent:false,rank:null,ev:shuffle(MU_EV),pend:null,over:null,view:'match',log:[]};U.pl.forEach(p=>{if(START_INJ[p.n]){p.inj=START_INJ[p.n];p.fit=85}});U.pl.forEach(p=>{p.roles=ROLES[p.n]||DEFROLE[p.pos]});muAuto();muDraw()}
 // out on 4 Dec 2026, in games
-const START_INJ={'Jorrel Hato':5,'Reece James':4,'Maxence Lacroix':3,'João Pedro':1,'Jamie Gittens':1,'Aarón Anselmino':1};
+// Anselmino is out until the end of February: 14 games, through the 27 Feb match
+const START_INJ={'Jorrel Hato':5,'Reece James':4,'Maxence Lacroix':3,'João Pedro':1,'Aarón Anselmino':14};
 const injTxt=p=>p.inj>=25-U.rd?'out for the season':`out ${p.inj} game${p.inj>1?'s':''}`;
 // fixed jobs, whenever fit: left-back by ranking first, then Colwill at left centre-back
 const LOCKS=[[['Pep Chavarría','Jorrel Hato','Valentín Barco','Levi Colwill'],sl=>sl.findIndex(x=>x[0]==='LB'||x[0]==='LWB')],
