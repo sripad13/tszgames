@@ -268,6 +268,17 @@ if(pf.has(f))return 5;
 if(f==='D'&&pf.has('M')||f==='M'&&(pf.has('D')||pf.has('A'))||f==='A'&&pf.has('M'))return 10;
 return 18}
 const effR=(p,slot)=>p.r-posPen(p,slot)+(p.fit-90)*.22+(U.mo-50)/9;
+/* ---------- SAVED RUN: survives a refresh for 6 hours ---------- */
+const RUN_TTL=6*60*60*1000;
+function muSave(){try{if(!U||!PROFILE||!U.started||U.over){localStorage.removeItem('cfc-run');return}localStorage.setItem('cfc-run',JSON.stringify({t:Date.now(),u:U}))}catch(e){}}
+// a run left unfinished for more than 6 hours counts once as walked out
+function runExpire(d){try{localStorage.removeItem('cfc-run')}catch(e){}
+if(d.u&&d.u.started&&d.u.rd>=1&&!d.u.sent&&LB_URL&&PROFILE){const prev=U;U=d.u;const body=JSON.stringify(lbPayload('left'));U=prev;
+fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{})}}
+function muLoad(){let d=null;try{d=JSON.parse(localStorage.getItem('cfc-run')||'null')}catch(e){}
+if(!d||!d.u)return false;
+if(!PROFILE||Date.now()-d.t>RUN_TTL){runExpire(d);return false}
+U=d.u;muDraw();return true}
 function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor(Math.random()*10),inj:0,g:0,app:0})),form:'4-2-3-1',ment:'bal',press:'mid',xi:[],rd:0,mo:48,bo:40,tab:JSON.parse(JSON.stringify(TAB0)),last:null,best:null,sent:false,rank:null,ev:shuffle(MU_EV),pend:null,over:null,view:'match',log:[]};U.pl.forEach(p=>{if(START_INJ[p.n]){p.inj=START_INJ[p.n];p.fit=85}});U.pl.forEach(p=>{p.roles=ROLES[p.n]||DEFROLE[p.pos]});muAuto();muDraw()}
 // out on 4 Dec 2026, in games
 const START_INJ={'Jorrel Hato':5,'Reece James':4,'Maxence Lacroix':3,'João Pedro':1,'Jamie Gittens':1,'Aarón Anselmino':1};
@@ -342,7 +353,7 @@ $('muShL').innerHTML=`<p class="pk-note">Match rating is the player's quality fo
 $('muShL').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=+b.dataset.p;if(id<0)U.xi[i]=null;else U.xi[i]=id;$('muSheet').classList.remove('on');muDraw()});
 $('muSheet').classList.add('on')}
 $('muShX').onclick=()=>$('muSheet').classList.remove('on');$('muSheet').onclick=e=>{if(e.target.id==='muSheet')$('muSheet').classList.remove('on')};
-function muDraw(){const tb=table(),pos=tb.findIndex(x=>x.t==='Chelsea')+1,me=tb[pos-1],left=25-U.rd,gap=pos>1?tb[0].pts-me.pts:me.pts-tb[1].pts;
+function muDraw(){muSave();const tb=table(),pos=tb.findIndex(x=>x.t==='Chelsea')+1,me=tb[pos-1],left=25-U.rd,gap=pos>1?tb[0].pts-me.pts:me.pts-tb[1].pts;
 let h=(PROFILE?`<p class="mgr">Manager: <b>${esc(PROFILE.name)}</b>${PROFILE.country?' · '+esc(PROFILE.country):''} <button id="mgrEdit" class="linkbtn">Edit</button><span class="att">${Math.max(0,attLeft())} of ${3+att().bonus} attempts left today</span></p>`:'')+`<div class="mu-top"><div><b>${me.pts}</b><small>points</small></div><div><b class="${pos===1?'cfc-top':pos>4?'mu-red':''}">${ord(pos)}</b><small>in the table</small></div><div><b>${left}</b><small>games left</small></div><div><b style="color:var(--y)">${gap}</b><small>${pos>1?'points off the top':'points clear at the top'}</small></div></div>`;
 const meters=[['Morale',U.mo],['BlueCo confidence',U.bo]].map(([k,v])=>`<div class="meter"><small>${k} · ${Math.round(v)}</small><div><i style="width:${v}%;background:${v<25?'var(--r)':v<50?'var(--y)':'var(--w)'}"></i></div></div>`).join('');
 h+=`<div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meters}</div>`;
@@ -390,10 +401,7 @@ LB.busy=true;LB.err=null;muDraw();
 fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
 .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'rejected');U.sent=true;U.rank=d.rank||null;LB.rows=d.top||LB.rows;if(typeof gtag==='function')gtag('event','leaderboard_submit',{points:body.points,outcome:body.outcome})})
 .catch(e=>{LB.err='Could not save your score.'}).finally(()=>{LB.busy=false;muDraw()})}
-// a season abandoned part-way is saved when the page is closed or left
-addEventListener('pagehide',()=>{if(!LB_URL||!PROFILE||!U||!U.started||U.over||U.sent||U.rd<1)return;
-const data=JSON.stringify(lbPayload('left'));U.sent=true;
-try{if(!navigator.sendBeacon(LB_URL,new Blob([data],{type:'text/plain;charset=utf-8'})))throw 0}catch(e){fetch(LB_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:data}).catch(()=>{})}});
+// closing or refreshing keeps the run in the browser (see muSave); it is not posted as abandoned
 // coming back with Back restores the page from memory; let the finished season save too
 addEventListener('pageshow',e=>{if(e.persisted&&U&&U.started&&!U.over)U.sent=false});
 const FLAG_SPECIAL={'England':'🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}','Scotland':'🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}','Wales':'🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}','Northern Ireland':'🇬🇧'};
@@ -469,7 +477,7 @@ const isNew=!PROFILE;PROFILE={name,country,x,email,synced:false};profileSave();p
 if(typeof gtag==='function')gtag('event',isNew?'profile_created':'profile_updated',{has_email:!!email,has_x:!!x});
 gateClose();muDraw();const t=gateThen;gateThen=null;if(t)t()};
 if(PROFILE)profileSync();
-muNew();
+if(!muLoad())muNew();
 
 }
 </script>
