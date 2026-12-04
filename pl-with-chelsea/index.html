@@ -369,8 +369,8 @@ else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-si
 else{const[d,nm,home]=FIX[U.rd],[att,def]=muStrength();
 h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
 <div class="pitch"><i class="cc"></i>${FORM[U.form].map(([s,x,y],i)=>{const p=U.pl[U.xi[i]];return`<button class="tok ${s==='GK'?'gk':''} ${p?'':'empty'} ${p&&posPen(p,s)>=5?'bad':''}" style="left:${x}%;top:${y}%" data-s="${i}" aria-label="${RN[s]}"><span class="s">${p?Math.round(effR(p,s)):'+'}</span><em>${p?esc(short(p.n)):s}</em></button>`}).join('')}<select class="fsel" aria-label="Formation">${Object.keys(FORM).map(f=>`<option ${U.form===f?'selected':''}>${f}</option>`).join('')}</select></div>
-<div class="fx"><div><small class="chip">Game ${U.rd+1} of 25 · ${d} · ${home?'Stamford Bridge':'Away'}</small><h2 class="h3">${home?'Chelsea vs '+esc(nm):esc(nm)+' vs Chelsea'}</h2></div><small class="chip">Opponent ${Math.round(OPP[nm])} · your attack ${Math.round(att)} · defence ${Math.round(def)}</small></div>
 <p class="issue">Facing an issue? Let <a href="https://x.com/falsewinger" target="_blank" rel="noopener">@falsewinger</a> know.</p>
+<div class="fx"><div><small class="chip">Game ${U.rd+1} of 25 · ${d} · ${home?'Stamford Bridge':'Away'}</small><h2 class="h3">${home?'Chelsea vs '+esc(nm):esc(nm)+' vs Chelsea'}</h2></div><small class="chip">Opponent ${Math.round(OPP[nm])} · your attack ${Math.round(att)} · defence ${Math.round(def)}</small></div>
 <div class="ctl">
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
