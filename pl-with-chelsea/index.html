@@ -303,7 +303,7 @@ slots.forEach(([r],i)=>{const p=U.pl[U.xi[i]];const v=p?effR(p,r):40;const W={GK
 function teamPts(t){const[w,d,l,gd]=U.tab[t];return{w,d,l,gd,p:w+d+l,pts:w*3+d}}
 function table(){return Object.keys(U.tab).map(t=>Object.assign({t},teamPts(t))).sort((x,y)=>y.pts-x.pts||y.gd-x.gd||x.t.localeCompare(y.t))}
 // Man Utd stay in the bottom five: any result that would lift them to 15th or higher becomes a defeat
-function keepBottom(){const T=U.tab['Manchester United'];for(let g=0;g<40;g++){const pos=table().findIndex(x=>x.t==='Manchester United')+1;if(pos<=15)break;if(T[0]>0){T[0]--;T[2]++;T[3]-=2}else if(T[1]>0){T[1]--;T[2]++;T[3]-=1}else break}}
+function keepBottom(){const T=U.tab['Manchester United'];for(let g=0;g<40;g++){const pos=table().findIndex(x=>x.t==='Manchester United')+1;if(pos>=16)break;if(T[0]>0){T[0]--;T[2]++;T[3]-=2}else if(T[1]>0){T[1]--;T[2]++;T[3]-=1}else break}}
 function simOthers(opp){const left=25-U.rd;for(const t in U.tab){if(t==='Chelsea'||t===opp)continue;const tp=teamPts(t);let n=Math.ceil((38-tp.p)/(left+1));if(t===opp)n--;
 for(let k=0;k<n;k++){const r=(OPP[t]||78)-10,x=(r-74)/10,pw0=Math.min(.75,Math.max(.12,.37+.17*x)),pw=pw0*(t==='Arsenal'?.75:1),pd=.26+pw0-pw,u=Math.random(),T=U.tab[t];
 if(u<pw){T[0]++;T[3]+=1+Math.floor(Math.random()*2)}else if(u<pw+pd)T[1]++;else{T[2]++;T[3]-=1+Math.floor(Math.random()*2)}}}}
