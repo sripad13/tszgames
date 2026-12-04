@@ -83,9 +83,9 @@ const FAM = { GK: 'G', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CM: 'M', A
 const MENT = { def: ['Defensive', .68, .66], bal: ['Balanced', 1, 1], att: ['Attacking', 1.35, 1.33] };
 const PRESS = { low: ['Low block', .94, .9, 6], mid: ['Mid press', 1, 1, 9], high: ['High press', 1.12, .94, 14] };
 // Tuning. FATIGUE scales the fitness a match costs; EASE is taken off the opponent's rating in Arsenal's games.
-// Tuned to match Save Manchester United: an auto-picked side wins the trophy about 3% of the time,
-// a well-managed one about 6%. Every opponent plays 5 points above its rating; BASE sets the scoring rate.
-const TUNE = { FATIGUE: .5, EASE: -5, BASE: 1.0 };
+// Tuned to match Save Manchester United: an auto-picked side wins the trophy about 4% of the time,
+// a well-managed one about 5%. Every opponent plays 4.5 points above its rating; BASE sets the scoring rate.
+const TUNE = { FATIGUE: .5, EASE: -4.5, BASE: 1.0 };
 
 const EVENTS = [
   ['Ghosts of Budapest', 'The papers keep replaying May\'s final and the two skewed penalties against PSG.', ['Practise penalties every day', { pens: 1, fit: -4 }], ['Ban the subject at London Colney', { mo: 5 }]],
@@ -347,16 +347,14 @@ function advance(U, g, L) {
       if (pos > 24) { U.over = 'league'; finishAll(U, null); return; }
       U.phase = 'ko';
       if (pos <= 8) { closeRound(U, 'po'); U.ko.cur = 'r16'; L.note = 'top8'; } else L.note = 'po';
-      U.pend = U.ev.pop() || null;
-    } else if (U.md === 1) U.pend = U.ev.pop() || null;
-    else if (U.md === 2) U.pend = JANUARY;
+    } else if (U.md === 2) U.pend = JANUARY; // the one league phase storyline
   } else {
     const t = g.tie;
     if (t.w) {
       if (t.w !== ME) { U.over = g.rd === 'f' ? 'final' : g.rd; finishAll(U, g.rd); return; }
       if (g.rd === 'f') { U.over = 'champions'; U.ko.champ = ME; return; }
       closeRound(U, g.rd); U.ko.cur = ROUNDS[ROUNDS.indexOf(g.rd) + 1];
-      U.pend = U.ev.pop() || null;
+      if (!U.koEv) { U.koEv = 1; U.pend = U.ev.pop() || null; } // the one knockout storyline, after the first tie won
     }
   }
   betweenGames(U, L);
