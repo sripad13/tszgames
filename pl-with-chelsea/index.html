@@ -271,14 +271,14 @@ function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor
 // out on 4 Dec 2026, in games
 const START_INJ={'Jorrel Hato':5,'Reece James':4,'Maxence Lacroix':3,'João Pedro':1,'Jamie Gittens':1,'Aarón Anselmino':1};
 const injTxt=p=>p.inj>=25-U.rd?'out for the season':`out ${p.inj} game${p.inj>1?'s':''}`;
-// fixed jobs: Colwill at left centre-back, Hato at left-back, whenever fit
-const LOCKS=[['Levi Colwill',sl=>{const c=sl.map((x,i)=>[x,i]).filter(([x])=>x[0]==='CB').sort((a,b)=>a[0][1]-b[0][1]);return c.length?c[0][1]:-1}],
-['Jorrel Hato',sl=>sl.findIndex(x=>x[0]==='LB'||x[0]==='LWB')]];
+// fixed jobs, whenever fit: left-back by ranking first, then Colwill at left centre-back
+const LOCKS=[[['Pep Chavarría','Jorrel Hato','Valentín Barco','Levi Colwill'],sl=>sl.findIndex(x=>x[0]==='LB'||x[0]==='LWB')],
+[['Levi Colwill'],sl=>{const c=sl.map((x,i)=>[x,i]).filter(([x])=>x[0]==='CB').sort((a,b)=>a[0][1]-b[0][1]);return c.length?c[0][1]:-1}]];
 function muAuto(){const slots=FORM[U.form],av=U.pl.filter(p=>!p.inj);
 const val=(p,r)=>effR(p,r)-(posPen(p,r)>0?8+posPen(p,r):0);
 const nat=r=>av.filter(p=>posPen(p,r)===0).length;
 const xi=slots.map(()=>null),used=new Set(),lock=new Set();
-for(const[n,f]of LOCKS){const p=av.find(q=>q.n===n),i=f(slots);if(p&&i>=0&&!lock.has(i)){xi[i]=p.id;used.add(p.id);lock.add(i)}}
+for(const[ns,f]of LOCKS){const p=ns.map(n=>av.find(q=>q.n===n&&!used.has(q.id))).find(Boolean),i=f(slots);if(p&&i>=0&&!lock.has(i)){xi[i]=p.id;used.add(p.id);lock.add(i)}}
 const order=slots.map((x,i)=>i).filter(i=>!lock.has(i)).sort((a,b)=>(slots[a][0]==='GK'?-1:0)-(slots[b][0]==='GK'?-1:0)||nat(slots[a][0])-nat(slots[b][0]));
 for(const i of order){const r=slots[i][0];let best=null,bv=-1e9;for(const p of av){if(used.has(p.id))continue;const v=val(p,r);if(v>bv){bv=v;best=p}}if(best){xi[i]=best.id;used.add(best.id)}}
 for(let it=0,imp=true;imp&&it<40;it++){imp=false;
