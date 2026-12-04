@@ -210,7 +210,7 @@ header p{margin:4px 0 14px;color:var(--mute)}
 <p class="foot">Unofficial fan game. Not affiliated with or endorsed by Arsenal FC, Mikel Arteta or UEFA. Made by <a href="https://thesportzine.com" style="color:inherit" target="_blank" rel="noopener">The Sportzine</a>.</p>
 </div>
 
-<script src="/engine.js?v=2"></script>
+<script src="/engine.js?v=3"></script>
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -304,11 +304,15 @@ league:['Out in the league phase.',`Arsenal finished ${ord(pos)}. Only the top 2
 function resCard(){const L=U.last;if(!L)return'';
 let extra='';if(L.agg)extra=`<li class="agg">${esc(aggLine(L))}</li>`;
 else if(L.rd!=='league'&&L.leg===1){const g=E.nextGame(U);if(g&&g.opp===L.opp)extra=`<li>Second leg: ${E.fmtDate(g.date)}, ${g.venue==='H'?'at the Emirates':'away'}</li>`}
+if(L.foul||L.miss)extra+=`<li>${penStory(L)}</li>`;
 if(L.pos)extra+=`<li class="agg">${L.pos<=8?`Arsenal finish ${ord(L.pos)}: straight into the round of 16.`:L.pos<=24?`Arsenal finish ${ord(L.pos)}: into the knockout play-offs${E.myTie(U,'po')?' against '+esc(oppOf(E.myTie(U,'po'))):''}.`:`Arsenal finish ${ord(L.pos)} and are out.`}</li>`;
 if(L.note==='top8'&&E.myTie(U,'r16'))extra+=`<li>Round of 16 opponent: ${esc(oppOf(E.myTie(U,'r16')))}</li>`;
 if(L.through&&L.rd!=='f'){const nt=E.myTie(U);if(nt)extra+=`<li>Next: ${esc(oppOf(nt))} in ${E.RNEXT[L.rd]==='the final in Madrid'?'the final':E.RNEXT[L.rd]}</li>`}
 return`<div class="res-card"><small class="chip">${esc(L.label)} · Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${fixTxt(L,L.a,L.b)}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${extra}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.pl.length?'<li>Hurt in the league since: '+L.pl.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
 const oppOf=t=>t.a===ME?t.b:t.a;
+const andList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+function penStory(L){if(!L)return'';if(L.foul)return`A foul by ${esc(L.foul.who)} gave ${esc(L.opp)} a penalty in the ${ord(L.foul.min)} minute, and it knocked Arsenal out.`;
+if(L.miss&&L.miss.length)return`${esc(andList(L.miss))} missed in the shootout.`;return''}
 function koContext(g){if(g.rd==='league')return'';const t=g.tie;
 if(g.leg===2){const meA=t.a===ME,x=meA?t.l1[0]:t.l1[1],y=meA?t.l1[1]:t.l1[0];return`<p class="ctx">First leg: ${t.a===ME?`Arsenal ${x}–${y} ${esc(g.opp)}`:`${esc(g.opp)} ${y}–${x} Arsenal`}. ${x>y?`Arsenal lead ${x}–${y} on aggregate.`:x<y?`Arsenal trail ${x}–${y} on aggregate.`:`Level at ${x}–${y} on aggregate.`}</p>`}
 if(g.rd==='f')return`<p class="ctx">One match for the trophy. Level after 90 minutes means extra time, then penalties.</p>`;
@@ -327,7 +331,8 @@ else{
 h+=resCard();
 if(U.over){const m=overMsg(),bw=bestWin();
 const ch=U.ko&&U.ko.champ&&U.ko.champ!==ME&&U.over!=='final'?` ${esc(U.ko.champ)} went on to win the trophy.`:'';
-h+=`<div class="ev${U.over==='champions'?' gold':''}"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${ch}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your run is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your run…</p>`):''}${resultShare()}<a class="xbtn mufc-cta cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener">Can you win the league with Chelsea? →</a><a class="xbtn mufc-cta mu" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div><button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
+const ps=U.over!=='champions'&&U.over!=='league'?penStory(U.last):'';
+h+=`<div class="ev${U.over==='champions'?' gold':''}"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${ps?' '+ps:''}${ch}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your run is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your run…</p>`):''}${resultShare()}<a class="xbtn mufc-cta cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener">Can you win the league with Chelsea? →</a><a class="xbtn mufc-cta mu" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div><button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
 else{const g=E.nextGame(U),[att,def]=E.strength(U),gn=U.gp+1;
 h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>

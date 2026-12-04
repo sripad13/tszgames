@@ -256,6 +256,22 @@ function lambdas(U, g) {
 function scorer(U) { const c = []; FORM[U.form].forEach(([r], i) => { const p = U.pl[U.xi[i]]; if (p) for (let k = 0; k < ({ GK: 0, DF: 1, MF: 3, FW: 6 }[RG[r]]); k++) c.push(p); }); return pick(c); }
 function goalList(U, n, from, to) { const out = []; for (let k = 0; k < n; k++) { const s = scorer(U); s.g++; out.push([short(s.n), from + Math.floor(rnd() * (to - from + 1))]); } return out.sort((x, y) => x[1] - y[1]).map(([n, m]) => n + ' ' + m + "'"); }
 
+// How often a knockout exit comes from a penalty: a foul in the box, or a lost shootout.
+const PEN_EXIT = .9;
+// Arsenal's penalty takers: forwards first, then midfielders, then defenders, best first
+function takers(U) {
+  const order = { FW: 0, MF: 1, DF: 2 };
+  return U.xi.map(id => U.pl[id]).filter(p => p && p.pos !== 'GK').sort((x, y) => order[x.pos] - order[y.pos] || y.r - x.r);
+}
+// A lost shootout with 1-3 Arsenal misses: [Arsenal score, opponent score, names of the players who missed]
+function lostShootout(U) {
+  const m = rnd() < .5 ? 1 : rnd() < .7 ? 2 : 3;
+  const sd = m === 1 && rnd() < .35; // sudden death
+  const kicks = sd ? 6 : 5, tk = takers(U).slice(0, kicks);
+  const missIdx = shuffle(tk.map((x, i) => i)).slice(0, m).sort((x, y) => x - y);
+  const score = sd ? [5, 6] : m === 1 ? [4, 5] : m === 2 ? [3, 4] : [2, 3];
+  return [score[0], score[1], missIdx.map(i => short(tk[i].n))];
+}
 function play(U) {
   const g = nextGame(U); if (!g || U.pend) return null;
   if (U.xi.some(x => x == null)) return { error: 'Fill every position first.' };
@@ -263,20 +279,47 @@ function play(U) {
   const [lu, lt] = lambdas(U, g);
   let a, b; do { a = poi(soft(lu)); b = poi(soft(lt)); } while (a + b > 7);
   [a, b] = close(a, b);
-  const L = { opp: g.opp, venue: g.venue, rd: g.rd, leg: g.leg, label: g.label, date: g.date, a, b, goals: goalList(U, a, 2, 90), inj: [], subs: [], pl: [], note: '' };
-  L.r = a > b ? 'W' : a === b ? 'D' : 'L';
-  U.gp++; U.gd += a - b; U.date = g.date; U.rec[L.r === 'W' ? 0 : L.r === 'D' ? 1 : 2]++;
-  // the 90 minutes
+  let etA = null, etB = null;
+  const L = { opp: g.opp, venue: g.venue, rd: g.rd, leg: g.leg, label: g.label, date: g.date, inj: [], subs: [], pl: [], note: '' };
+  U.date = g.date;
   if (g.rd === 'league') { if (g.venue === 'H') record(U, ME, g.opp, a, b); else record(U, g.opp, ME, b, a); }
   else {
-    const t = g.tie, meA = t.a === ME;
-    if (g.leg === 1 || t.neutral) t.l1 = meA ? [a, b] : [b, a]; else t.l2 = meA ? [b, a] : [a, b];
-    if (g.leg === 2 || t.neutral) {
-      settle(t, () => { const x = poi(soft(lu / 3)), y = poi(soft(lt / 3)); L.etA = x; L.etB = y; L.goals = L.goals.concat(goalList(U, x, 91, 120)); U.gd += x - y; return t.neutral ? (meA ? [x, y] : [y, x]) : (t.b === ME ? [x, y] : [y, x]); },
+    const t = g.tie, meA = t.a === ME, decider = g.leg === 2 || t.neutral;
+    const setLeg = () => { if (g.leg === 1 || t.neutral) t.l1 = meA ? [a, b] : [b, a]; else t.l2 = meA ? [b, a] : [a, b]; };
+    const etStore = () => t.neutral ? (meA ? [etA, etB] : [etB, etA]) : (t.b === ME ? [etA, etB] : [etB, etA]);
+    setLeg();
+    if (decider) {
+      settle(t, () => { etA = poi(soft(lu / 3)); etB = poi(soft(lt / 3)); [etA, etB] = close(etA, etB); return etStore(); },
         () => { const gk = U.pl[U.xi[FORM[U.form].findIndex(s => s[0] === 'GK')]]; const pw = Math.min(.75, Math.max(.3, .5 + U.pens * .07 + ((gk ? gk.r : 75) - 84) / 120)); const me = rnd() < pw; return meA ? me : !me; });
+      if (t.w !== ME) {
+        // Arsenal's goals and the opponent's in the first leg (none in a final)
+        const p1 = t.neutral ? 0 : meA ? t.l1[0] : t.l1[1], o1 = t.neutral ? 0 : meA ? t.l1[1] : t.l1[0];
+        let story = t.pen ? 'shootout' : null;
+        if (!story && rnd() < PEN_EXIT) {
+          const D = o1 - p1 - 1; // the deciding game must end a - b = D for a one-goal exit
+          story = Math.abs(D) <= MAXM && rnd() < .45 ? 'foul' : 'shootout';
+          if (story === 'foul') {
+            let na = a, nb = a - D; if (nb < 1) { nb = 1; na = D + 1; } if (na < 0) { na = 0; nb = -D; }
+            a = na; b = nb; etA = etB = null; t.et = null; t.pen = null;
+            const fouler = pick(U.xi.map(id => U.pl[id]).filter(p => p && (p.pos === 'DF' || p.roles.includes('CM'))));
+            L.foul = { who: short(fouler.n), min: 70 + Math.floor(rnd() * 21) };
+          } else {
+            const na = Math.max(0, b + o1 - p1); b = na - (o1 - p1); a = na; etA = etB = rnd() < .3 ? 1 : 0;
+          }
+          setLeg(); if (story === 'foul') t.w = t.a === ME ? t.b : t.a;
+        }
+        if (story === 'shootout') {
+          if (etA == null) { etA = etB = 0; } t.et = etStore();
+          const [ours, theirs, miss] = lostShootout(U); t.pen = meA ? [ours, theirs] : [theirs, ours]; t.w = meA ? t.b : t.a; L.miss = miss;
+        }
+      }
       const [x, y] = agg(t); L.agg = meA ? [x, y] : [y, x]; L.through = t.w === ME; if (t.pen) L.pens = meA ? t.pen : [t.pen[1], t.pen[0]];
     }
   }
+  L.a = a; L.b = b; L.r = a > b ? 'W' : a === b ? 'D' : 'L';
+  L.goals = goalList(U, a, 2, 90);
+  if (etA != null) { L.etA = etA; L.etB = etB; L.goals = L.goals.concat(goalList(U, etA, 91, 120)); }
+  U.gp++; U.gd += a - b + (etA || 0) - (etB || 0); U.rec[L.r === 'W' ? 0 : L.r === 'D' ? 1 : 2]++;
   if (L.r === 'W' && (!U.best || a - b > U.best.a - U.best.b || (a - b === U.best.a - U.best.b && a > U.best.a))) U.best = { a, b, nm: g.opp, v: g.venue };
   // fitness and injuries
   const starters = new Set(U.xi), keepers = new Set(FORM[U.form].map(([r], i) => r === 'GK' ? U.xi[i] : null)), P = PRESS[U.press];

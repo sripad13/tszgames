@@ -69,3 +69,18 @@ test('difficulty: an auto-picked side rarely wins it (about 3%), and no game is 
   const r = wins / N;
   assert.ok(r > .01 && r < .06, 'win rate ' + r);
 });
+
+test('about 90% of knockout exits come from a penalty: a late foul or a lost shootout with 1-3 named misses', () => {
+  let exits = 0, pen = 0;
+  for (let n = 0; n < 3000; n++) {
+    const U = run(E.newState());
+    if (!['po', 'r16', 'qf', 'sf', 'final'].includes(U.over)) continue;
+    exits++; const L = U.last;
+    assert.strictEqual(L.through, false);
+    assert.ok(Math.abs(L.a - L.b) <= 3);
+    if (L.foul) { pen++; assert.strictEqual(L.agg[1] - L.agg[0], 1, 'foul decides it by one goal'); assert.ok(!L.pens && L.b >= 1); }
+    else if (L.pens) { pen++; assert.strictEqual(L.agg[0], L.agg[1], 'level before the shootout'); assert.ok(L.pens[0] < L.pens[1] && L.miss.length >= 1 && L.miss.length <= 3); }
+  }
+  const r = pen / exits;
+  assert.ok(r > .86 && r < .95, 'penalty exit rate ' + r);
+});
