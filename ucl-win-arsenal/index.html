@@ -346,7 +346,7 @@ ${koContext(g)}
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(E.MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(E.PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
-<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>
+<div class="more-row"><a class="bmc-link" href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee"></a><button id="moreG" class="more-btn">Play More Games</button></div>
 ${muMsg?`<p class="mu-red" style="margin:0">${esc(muMsg)}</p>`:''}</div>`}
 h+=`<div class="log">${U.log.map(esc).join('<br>')}</div>`}
 $('mu').innerHTML=h;const q=s=>$('mu').querySelectorAll(s);
@@ -356,7 +356,7 @@ const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;E
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>{E.choose(U,+b.dataset.c);muDraw()});
-const A=$('muAuto');if(A)A.onclick=()=>{E.autoPick(U);muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME_=$('mgrEdit');if(ME_)ME_.onclick=()=>gateOpen();bindResultShare($('mu'))}
+const A=$('muAuto');if(A)A.onclick=()=>{E.autoPick(U);muDraw()};const MG=$('moreG');if(MG)MG.onclick=moreOpen;const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME_=$('mgrEdit');if(ME_)ME_.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
 const LB_URL='https://script.google.com/macros/s/AKfycbxlbnIKxy_WrhTZ4tVKiM0EXn5fsdqW-vd-e8opVIxkAcRehmRBA1VAgSe12mvT5WllDQ/exec';
@@ -412,6 +412,13 @@ function resultShare(){const t=resultText(false),tx=resultText(true),ic={x:'<pat
 return`<div class="rshare"><p class="rshare-h">Tell the group chat</p><div class="rshare-b"><a class="sb sb-x" data-m="X" aria-label="Share on X" href="https://x.com/intent/post?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">${sv('x')}Post</a><a class="sb sb-wa" data-m="WhatsApp" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${sv('wa')}WhatsApp</a><a class="sb sb-im" data-m="iMessage" href="sms:?&body=${encodeURIComponent(t)}">${sv('im')}iMessage</a></div></div>`}
 function bindResultShare(root){(root||document).querySelectorAll('.rshare .sb').forEach(a=>a.addEventListener('click',()=>{if(typeof gtag==='function')gtag('event','share',{method:a.dataset.m,content_type:'result',item_id:U.over||''})}))}
 function bindShare(after){const x=$('xShare');if(x)x.onclick=()=>{const a=att();if(a.bonus<ATT_MAX_BONUS){a.bonus++;attSave(a)}if(typeof gtag==='function')gtag('event','share',{method:'X',content_type:'game'});setTimeout(()=>{noteClose();muDraw();if(after)after()},400)}}
+function moreOpen(){
+noteOpen(`<p class="gate-k">More games from The Sportzine</p><h2>Play more games</h2>
+<a class="game-card cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener"><span class="gc-k">Chelsea · Premier League</span><b>Can you win the league with Chelsea?</b><small>You are Xabi Alonso. Catch Arsenal from 9th.</small></a>
+<a class="game-card mu" href="https://mufc.thesportzine.com" target="_blank" rel="noopener"><span class="gc-k">Manchester United · Premier League</span><b>Can you save Manchester United from relegation?</b><small>Keep United up from 19th.</small></a>
+<button class="note-x" id="noteX">Close</button>`);
+document.querySelectorAll('#noteC .game-card').forEach(a=>a.addEventListener('click',()=>{if(typeof gtag==='function')gtag('event','more_games_click',{game:a.classList.contains('cfc')?'chelsea':'united'})}));
+$('noteX').onclick=noteClose;if(typeof gtag==='function')gtag('event','more_games_open')}
 function limitOpen(){const a=att(),canBonus=a.bonus<ATT_MAX_BONUS;
 noteOpen(`<p class="gate-k">Daily limit reached</p><h2>You've used today's ${ATT_BASE+a.bonus} attempts</h2>`+
 (canBonus?`<p class="gate-sub">Post the game on X to unlock one more attempt right now.</p><blockquote class="xq">${esc(SHARE_TEXT)}</blockquote>${shareBtn('Post on X for 1 more attempt')}`:`<p class="gate-sub">You've unlocked all the extra attempts for today.</p>`)+
@@ -674,6 +681,19 @@ body{background-color:#0a0f1e;background-image:url("data:image/svg+xml,%3Csvg xm
 #mu .ev .bmc-end{display:block;border-radius:10px;box-shadow:0 4px 0 #00000040,0 8px 14px #00000026}
 #mu .ev .bmc-end img{display:block;height:56px;width:auto;border-radius:10px}
 @media(max-width:600px){#mu .ev .endrow{grid-template-columns:1fr 1fr}#mu .ev .endrow #muR{min-height:0;height:100%;font-size:14px;padding:6px 8px}#mu .ev .bmc-end img{width:100%;height:auto}}
+/* Buy Me a Coffee + Play More Games under Kick off */
+.more-row{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:12px;margin-top:12px}
+.more-row .bmc-link{display:block;border-radius:10px;box-shadow:0 4px 0 #00000040,0 8px 14px #00000026}
+.more-row .bmc-link img{display:block;height:56px;width:auto;border-radius:10px}
+.more-btn{height:56px;min-height:56px;padding:0 22px;margin:0;border-radius:10px;border:0;background:#fff;color:#0a0f1e;font:800 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;background-image:linear-gradient(180deg,#fff,#e6e9f2);box-shadow:inset 0 1px 0 #fff,0 4px 0 #00000059,0 8px 14px #00000033;transition:transform .08s,box-shadow .08s}
+.more-btn:hover{background:#fff;transform:translateY(-1px)}.more-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #00000059}
+@media(max-width:600px){.more-row{grid-template-columns:1fr 1fr;justify-content:stretch}.more-row .bmc-link img{width:100%;height:auto}.more-btn{height:100%;min-height:0;font-size:17px;padding:6px 8px}}
+.game-card{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff;border-radius:12px;padding:16px 18px;margin-top:12px;background-image:linear-gradient(180deg,#ffffff1f,#ffffff00 60%);box-shadow:inset 0 1px 0 #ffffff33,0 4px 0 #00000059,0 8px 14px #00000033;transition:transform .08s}
+.game-card:hover{transform:translateY(-1px)}.game-card:active{transform:translateY(3px)}
+.game-card.cfc{background-color:#034694}.game-card.mu{background-color:#da291c}
+.game-card .gc-k{font:700 12px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffffffc0}
+.game-card b{font:800 26px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.game-card small{font-size:15px;color:#ffffffe0}
 </style>
 <script>{const b=document.getElementById('tszBurger'),n=document.getElementById('tszNav'),c=document.getElementById('tszCar');
 b.onclick=()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};
