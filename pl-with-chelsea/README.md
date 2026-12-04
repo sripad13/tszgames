@@ -7,7 +7,7 @@ Single static page (`index.html`), no build step. A sister game to [Save Manches
 ## Setup
 
 1. **Domain.** `CNAME` is set to `xabi.thesportzine.com`. Add a DNS CNAME record for `xabi` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions).
-2. **Leaderboard.** `LB_URL` in `index.html` is empty, so the leaderboard tab is hidden. Deploy `leaderboard/Code.gs` as its own Apps Script web app on a new Google Sheet (steps are at the top of that file) and paste the `/exec` URL into `LB_URL`. Don't reuse the United sheet: the score validation is different.
+2. **Leaderboard.** `LB_URL` in `index.html` points to the deployed Apps Script web app for `leaderboard/Code.gs`. After editing that script, redeploy as a new version of the same deployment so the URL stays the same.
 3. **News.** `.github/workflows/refresh-news.yml` refreshes `news.json` from the Sportzine feed every six hours.
 
 ## Data

@@ -369,7 +369,7 @@ q('[data-c]').forEach(b=>b.onclick=()=>muChoose(+b.dataset.c));
 const A=$('muAuto');if(A)A.onclick=()=>{muAuto();muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME=$('mgrEdit');if(ME)ME.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
-const LB_URL='';
+const LB_URL='https://script.google.com/macros/s/AKfycbzBLVV8rDRNvpZZhq5T_CGQjH7Q4a6e90KPUhqORMgFsc3rlRN2j9demc0fy3UIhuELXw/exec';
 const LB={rows:null,err:null,busy:false};
 const ord=n=>n+(['th','st','nd','rd'][n%10<4&&Math.floor(n%100/10)!==1?n%10:0]);
 function bestWin(){const b=U.best;return b?`${b.a}–${b.b} vs ${b.nm} (${b.home?'H':'A'})`:''}
