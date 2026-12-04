@@ -2,11 +2,11 @@
 
 A browser game by The Sportzine. You are Xabi Alonso: Chelsea are 9th on 19 points, 11 behind Arsenal, with 25 games left. Pick the XI, formation and tactics for every real remaining 2026/27 Premier League fixture and try to win the title. Fall outside the top six after the trip to Aston Villa on 27 February, or lose BlueCo's confidence, and you are sacked.
 
-Single static page (`index.html`), no build step. A sister game to [Save Manchester United](https://github.com/sripad13/savemufc), built on the same engine. Intended for GitHub Pages at https://chelsea.thesportzine.com
+Single static page (`index.html`), no build step. A sister game to [Save Manchester United](https://github.com/sripad13/savemufc), built on the same engine. Intended for GitHub Pages at https://xabi.thesportzine.com
 
 ## Setup
 
-1. **Domain.** `CNAME` is set to `chelsea.thesportzine.com`. Add a DNS CNAME record for `chelsea` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions).
+1. **Domain.** `CNAME` is set to `xabi.thesportzine.com`. Add a DNS CNAME record for `xabi` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions).
 2. **Leaderboard.** `LB_URL` in `index.html` is empty, so the leaderboard tab is hidden. Deploy `leaderboard/Code.gs` as its own Apps Script web app on a new Google Sheet (steps are at the top of that file) and paste the `/exec` URL into `LB_URL`. Don't reuse the United sheet: the score validation is different.
 3. **News.** `.github/workflows/refresh-news.yml` refreshes `news.json` from the Sportzine feed every six hours.
 

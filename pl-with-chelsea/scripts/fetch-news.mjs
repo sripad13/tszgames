@@ -3,7 +3,7 @@
 import {writeFileSync} from 'node:fs';
 
 const FEED = 'https://thesportzine.com/feed';
-const UA = {'user-agent': 'SportzineNewsBot/1.0 (+https://chelsea.thesportzine.com)'};
+const UA = {'user-agent': 'SportzineNewsBot/1.0 (+https://xabi.thesportzine.com)'};
 
 const decode = s => s
   .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
