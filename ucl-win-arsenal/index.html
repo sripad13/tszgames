@@ -218,7 +218,9 @@ const $=id=>document.getElementById(id);
 const E=ENG,ME=E.ME,FORM=E.FORM,short=E.short;
 const RN={GK:'goalkeeper',CB:'centre-back',LB:'left-back',RB:'right-back',LWB:'left wing-back',RWB:'right wing-back',CM:'central midfielder',AM:'attacking midfielder',LW:'left winger',RW:'right winger',ST:'striker'};
 const STG=['League phase','Play-offs','Round of 16','Quarter-finals','Semi-finals','Final','Champions'];
-const STG_S=['League','Play-offs','Last 16','Quarters','Semis','Final','Winners'];
+const STG_S=['League','Play-offs','Last 16','Quarters','Semis','Final','Winner'];
+// a finished run that reached the final is a winner or runner-up; a run still going (or walked out) just says Final
+const stageLbl=(s,o)=>s===6?'Winner':s===5&&o&&o!=='left'?'Runner-up':STG_S[s];
 const roleTxt=p=>p.roles.join(' / ');
 const ord=n=>n+(['th','st','nd','rd'][n%10<4&&Math.floor(n%100/10)!==1?n%10:0]);
 const effR=(p,s)=>E.effR(U,p,s),posPen=E.posPen;
@@ -274,7 +276,7 @@ $('muShX').onclick=()=>$('muSheet').classList.remove('on');$('muSheet').onclick=
 function topBoxes(){const tb=E.table(U),pos=tb.findIndex(x=>x.t===ME)+1,me=tb[pos-1],rec=U.rec.join('-');
 if(U.phase==='league'&&!U.over){const zone=pos<=8?'Top 8':pos<=24?'Play-offs':'Out';
 return[[me.pts,'points'],[ord(pos),'of 36 teams',pos<=8?'afc-top':pos>24?'mu-red':''],[3-U.md,'league games left'],[zone,'if it ended now',pos<=8?'afc-top':pos>24?'mu-red':'']]}
-const st=E.stageOf(U);return[[U.over==='champions'?'Winners':STG_S[st],U.over?'reached':'stage now',U.over==='champions'?'afc-top':''],[ord(U.lpos[ME]),'league phase finish'],[rec,'W-D-L in Europe'],[(U.gd>0?'+':'')+U.gd,'goal difference']]}
+const st=E.stageOf(U);return[[U.over?stageLbl(st,U.over):STG_S[st],U.over?(st>=5?'in Madrid':'reached'):'stage now',U.over==='champions'?'afc-top':''],[ord(U.lpos[ME]),'league phase finish'],[rec,'W-D-L in Europe'],[(U.gd>0?'+':'')+U.gd,'goal difference']]}
 function tableHtml(){const tb=E.table(U),fin=U.phase!=='league'||U.over;
 return`<table class="sq tbl"><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr>${tb.map((x,i)=>`<tr class="${x.t===ME?'me':''} ${i<8?'z8':i<24?'z24':'zout'}"><td class="n">${i+1}</td><td>${esc(x.t)}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td><td class="n">${x.gd>0?'+':''}${x.gd}</td><td class="n">${x.pts}</td></tr>`).join('')}</table>
 <p class="zl"><span class="k z8"></span>1–8 straight to the round of 16 <span class="k z24"></span>9–24 knockout play-offs <span class="k zout"></span>25–36 out</p>
@@ -378,7 +380,7 @@ function flag(country){if(!country)return'';if(FLAG_SPECIAL[country])return FLAG
 if(!FLAGS){FLAGS={};try{const dn=new Intl.DisplayNames(['en'],{type:'region'});ISO.forEach(c=>{FLAGS[dn.of(c)]=c})}catch(e){}}
 const c=FLAGS[country];return c?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):''}
 function verdict(r){const s=+r.stage;
-return r.outcome==='left'?['left','Walked out',`Quit after ${+r.played} games`]:s===6?['champ','Champions','Won it in Madrid']:s===5?['ok','Final','Lost in the final']:s>=3?['ok',STG_S[s],`Out in the ${STG[s].toLowerCase()}`]:['down',STG_S[s],s===0?'Out in the league phase':`Out in the ${STG[s].toLowerCase()}`]}
+return r.outcome==='left'?['left','Walked out',`Quit after ${+r.played} games`]:s===6?['champ','Winner','Won it in Madrid']:s===5?['ok','Runner-up','Lost in the final']:s>=3?['ok',STG_S[s],`Out in the ${STG[s].toLowerCase()}`]:['down',STG_S[s],s===0?'Out in the league phase':`Out in the ${STG[s].toLowerCase()}`]}
 function lbWho(r){const f=flag(r.country);return`<span class="lb-name">${esc(r.name)}</span><span class="lb-from">${f?`<span class="lb-flag" aria-hidden="true">${f}</span>`:''}${esc(r.country||'')}${r.x?`${r.country?' · ':''}<a href="https://x.com/${encodeURIComponent(r.x)}" target="_blank" rel="noopener nofollow">@${esc(r.x)}</a>`:''}</span>`}
 const finTxt=r=>`Finished ${ord(+r.position)} in the table`;
 function lbHtml(){const head=`<div class="lb-head"><h2 class="h3 lb-t">The Road to Madrid</h2><p class="lb-sub">Only the top 10 managers make it. Furthest round wins. League phase finish settles ties.</p></div>`;
@@ -386,7 +388,7 @@ if(LB.err&&!LB.rows)return head+`<p class="lb-err">${esc(LB.err)} The leaderboar
 if(!LB.rows){if(!LB.busy)setTimeout(lbLoad,0);return head+`<p class="lb-empty">Checking the dressing room…</p>`}
 if(!LB.rows.length)return head+`<div class="lb-empty"><b>Nobody has won it with Arsenal yet.</b><span>Be the first name on this board.</span></div>`;
 const me=i=>U.sent&&U.rank===i+1,rows10=LB.rows.slice(0,10),out=U.sent&&U.rank>10?`<p class="lb-out">You finished <b>#${U.rank}</b>. Only the top 10 make the board, so go again.</p>`:'';
-const pod=rows10.slice(0,3).map((r,i)=>{const v=verdict(r);return`<div class="pod p${i+1}${me(i)?' me':''}"><span class="pod-medal">${i+1}</span>${me(i)?'<span class="you">You</span>':''}<div class="pod-pts"><b>${esc(STG_S[+r.stage]||'')}</b></div>${lbWho(r)}<span class="pill ${v[0]}" title="${esc(v[2])}">${v[1]}</span>${r.bestWin?`<span class="pod-best">Best win ${esc(r.bestWin)}</span>`:''}<span class="pod-fin">${finTxt(r)}</span></div>`});
+const pod=rows10.slice(0,3).map((r,i)=>{const v=verdict(r);return`<div class="pod p${i+1}${me(i)?' me':''}"><span class="pod-medal">${i+1}</span>${me(i)?'<span class="you">You</span>':''}<div class="pod-pts"><b>${esc(stageLbl(+r.stage,r.outcome)||'')}</b></div>${lbWho(r)}<span class="pill ${v[0]}" title="${esc(v[2])}">${v[1]}</span>${r.bestWin?`<span class="pod-best">Best win ${esc(r.bestWin)}</span>`:''}<span class="pod-fin">${finTxt(r)}</span></div>`});
 const order=pod.length===3?[pod[1],pod[0],pod[2]]:pod;
 const rest=rows10.slice(3).map((r,k)=>{const i=k+3,v=verdict(r);return`<li class="${me(i)?'me':''}"><span class="lb-rk">${i+1}</span><span class="lb-who">${lbWho(r)}${me(i)?'<span class="you">You</span>':''}</span><span class="lb-mid"><span class="pill ${v[0]}">${v[1]}</span><small>${esc(v[2])}${r.bestWin?' · best '+esc(r.bestWin):''}</small><small>${finTxt(r)}</small></span></li>`}).join('');
 return head+`<div class="podium"${pod.length<3?` style="grid-template-columns:repeat(${pod.length},minmax(0,1fr));max-width:${pod.length*34}%;margin:0 auto"`:''}>${order.join('')}</div>`+(rest?`<ol class="lb-list">${rest}</ol>`:`<p class="lb-empty small">Only ${LB.rows.length} manager${LB.rows.length>1?'s':''} on the board so far. Plenty of room at the top.</p>`)+out}
