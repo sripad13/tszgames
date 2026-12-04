@@ -19,7 +19,7 @@ It follows the post-2024 format:
 
 - `index.html` – the page and its UI (same layout, sign-up gate, daily attempts, sharing and news as the sister games).
 - `engine.js` – the match and competition engine, with no DOM access, so it runs in Node for the tests.
-- `leaderboard/Code.gs` – Google Apps Script backend. Runs are ranked by furthest round, then goal difference, then league phase points.
+- `leaderboard/Code.gs` – Google Apps Script backend. Runs are ranked by furthest round, then league phase finish, then league phase points.
 - `tests/` – `node --test tests/*.test.js` (also run by the deploy workflow).
 - `design/og-image.html` – source for `og-image.jpg`.
 
@@ -31,6 +31,6 @@ It follows the post-2024 format:
 
 ## Data
 
-The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. Difficulty is tuned so an auto-picked side wins the trophy about 18% of the time, close to Opta's 18.6% for Arsenal after matchday 5; a well-managed run should do better. Everything after kick-off is simulated.
+The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. Difficulty matches Save Manchester United: an auto-picked side wins the trophy about 3% of the time and a well-managed one about 6%. No game is won by more than three goals. Everything after kick-off is simulated.
 
 Unofficial fan game. Not affiliated with Arsenal FC, Mikel Arteta or UEFA.

@@ -40,6 +40,7 @@ function run(U) {
     E.autoPick(U);
     const r = E.play(U);
     assert.ok(r && !r.error, 'game plays');
+    assert.ok(Math.abs(r.a - r.b) <= 3, 'margin ' + r.a + '-' + r.b);
   }
   return U;
 }
@@ -62,9 +63,9 @@ test('a full campaign always ends, and the bracket follows UEFA rules', () => {
   }
 });
 
-test('difficulty: an auto-picked side wins it roughly as often as Opta predicted (18.6%)', () => {
+test('difficulty: an auto-picked side rarely wins it (about 3%), and no game is won by more than three goals', () => {
   let wins = 0; const N = 3000;
   for (let n = 0; n < N; n++) if (run(E.newState()).over === 'champions') wins++;
   const r = wins / N;
-  assert.ok(r > .12 && r < .26, 'win rate ' + r);
+  assert.ok(r > .01 && r < .06, 'win rate ' + r);
 });

@@ -8,6 +8,8 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const cl = v => Math.max(0, Math.min(100, v));
 function poi(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; }
 const GC = 3, soft = l => GC * Math.tanh(l / GC);
+// Games stay close: no side wins by more than three goals.
+const MAXM = 3, close = (x, y) => { while (x - y > MAXM) x--; while (y - x > MAXM) y--; return [x, y]; };
 const ME = 'Arsenal';
 
 /* ---------- REAL DATA (4 December 2026, after league phase matchday 5) ---------- */
@@ -81,8 +83,9 @@ const FAM = { GK: 'G', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CM: 'M', A
 const MENT = { def: ['Defensive', .68, .66], bal: ['Balanced', 1, 1], att: ['Attacking', 1.35, 1.33] };
 const PRESS = { low: ['Low block', .94, .9, 6], mid: ['Mid press', 1, 1, 9], high: ['High press', 1.12, .94, 14] };
 // Tuning. FATIGUE scales the fitness a match costs; EASE is taken off the opponent's rating in Arsenal's games.
-// EASE -1 makes every opponent a point stronger: an auto-picked side then wins the trophy about 18% of the time (Opta gave Arsenal 18.6% after matchday 5).
-const TUNE = { FATIGUE: .5, EASE: -1, BASE: 1.25 };
+// Tuned to match Save Manchester United: an auto-picked side wins the trophy about 3% of the time,
+// a well-managed one about 6%. Every opponent plays 5 points above its rating; BASE sets the scoring rate.
+const TUNE = { FATIGUE: .5, EASE: -5, BASE: 1.0 };
 
 const EVENTS = [
   ['Ghosts of Budapest', 'The papers keep replaying May\'s final and the two skewed penalties against PSG.', ['Practise penalties every day', { pens: 1, fit: -4 }], ['Ban the subject at London Colney', { mo: 5 }]],
@@ -169,7 +172,7 @@ function record(U, h, a, gh, ga) {
 // any match not involving Arsenal
 function simScore(h, a, neutral) {
   const rh = TEAMS[h], ra = TEAMS[a], hb = neutral ? 1 : 1.12, ab = neutral ? 1 : .9;
-  return [poi(soft(1.3 * Math.exp((rh - ra) / 14) * hb)), poi(soft(1.3 * Math.exp((ra - rh) / 14) * ab))];
+  return close(poi(soft(1.15 * Math.exp((rh - ra) / 14) * hb)), poi(soft(1.15 * Math.exp((ra - rh) / 14) * ab)));
 }
 function simMatchday(U, md) { for (const [h, a] of FIX[md]) { if (h === ME || a === ME) continue; const [x, y] = simScore(h, a); record(U, h, a, x, y); } }
 
@@ -258,7 +261,8 @@ function play(U) {
   if (U.xi.some(x => x == null)) return { error: 'Fill every position first.' };
   if (U.xi.some(id => !avail(U.pl[id], g.date))) return { error: 'An injured player is in your XI.' };
   const [lu, lt] = lambdas(U, g);
-  let a, b; do { a = poi(soft(lu)); b = poi(soft(lt)); } while (a + b > 9);
+  let a, b; do { a = poi(soft(lu)); b = poi(soft(lt)); } while (a + b > 7);
+  [a, b] = close(a, b);
   const L = { opp: g.opp, venue: g.venue, rd: g.rd, leg: g.leg, label: g.label, date: g.date, a, b, goals: goalList(U, a, 2, 90), inj: [], subs: [], pl: [], note: '' };
   L.r = a > b ? 'W' : a === b ? 'D' : 'L';
   U.gp++; U.gd += a - b; U.date = g.date; U.rec[L.r === 'W' ? 0 : L.r === 'D' ? 1 : 2]++;

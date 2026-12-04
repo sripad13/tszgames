@@ -99,11 +99,11 @@ test('a busy Sheet returns a clear error instead of crashing, and nothing is hal
   assert.strictEqual(g.post(score()).ok, true, 'retry after busy is not blocked by the spam guard');
 });
 
-test('leaderboard is ranked by furthest round, then goal difference, and rank is returned', () => {
+test('leaderboard is ranked by furthest round, then league phase finish, and rank is returned', () => {
   const g = load();
-  g.post(score({ name: 'A', gd: 0 }));
-  g.post(score({ name: 'B', stage: 4, outcome: 'sf', played: 9, gd: -3 }));
-  const r = g.post(score({ name: 'C', gd: 5 }));
+  g.post(score({ name: 'A', position: 9 }));
+  g.post(score({ name: 'B', stage: 4, outcome: 'sf', played: 9, position: 20 }));
+  const r = g.post(score({ name: 'C', position: 3 }));
   assert.strictEqual(r.rank, 2);
   g.clearCache();
   assert.deepStrictEqual(g.get().map(x => x.name), ['B', 'C', 'A']);

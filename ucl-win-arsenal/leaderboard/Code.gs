@@ -102,7 +102,7 @@ function rows_() {
       country: String(r[9] || ''),
       x: String(r[10] || '')
     }))
-    .sort((a, b) => b.stage - a.stage || b.gd - a.gd || b.points - a.points || a.t - b.t);
+    .sort((a, b) => b.stage - a.stage || a.position - b.position || b.points - a.points || a.t - b.t);
 }
 
 function strip_(r) {
@@ -173,6 +173,6 @@ function doPost(e) {
   cache.put(key, '1', 20);
 
   const all = rows_();
-  const rank = all.findIndex(r => r.stage === stage && r.gd === gd && r.name === name && Math.abs(r.t - now.getTime()) < 2000) + 1;
+  const rank = all.findIndex(r => r.stage === stage && r.position === position && r.name === name && Math.abs(r.t - now.getTime()) < 2000) + 1;
   return json_({ ok: true, rank: rank || null, top: top_(all) });
 }
