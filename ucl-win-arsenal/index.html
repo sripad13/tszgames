@@ -327,7 +327,7 @@ else{
 h+=resCard();
 if(U.over){const m=overMsg(),bw=bestWin();
 const ch=U.ko&&U.ko.champ&&U.ko.champ!==ME&&U.over!=='final'?` ${esc(U.ko.champ)} went on to win the trophy.`:'';
-h+=`<div class="ev${U.over==='champions'?' gold':''}"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${ch}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your run is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your run…</p>`):''}${resultShare()}<a class="xbtn mufc-cta cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener">Can you win the league with Chelsea? →</a><a class="xbtn mufc-cta mu" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
+h+=`<div class="ev${U.over==='champions'?' gold':''}"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${ch}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your run is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your run…</p>`):''}${resultShare()}<a class="xbtn mufc-cta cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener">Can you win the league with Chelsea? →</a><a class="xbtn mufc-cta mu" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div><button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
 else{const g=E.nextGame(U),[att,def]=E.strength(U),gn=U.gp+1;
 h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
@@ -339,6 +339,7 @@ ${koContext(g)}
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(E.MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(E.PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
+<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>
 ${muMsg?`<p class="mu-red" style="margin:0">${esc(muMsg)}</p>`:''}</div>`}
 h+=`<div class="log">${U.log.map(esc).join('<br>')}</div>`}
 $('mu').innerHTML=h;const q=s=>$('mu').querySelectorAll(s);
@@ -654,6 +655,7 @@ body{background-color:#0a0f1e;background-image:url("data:image/svg+xml,%3Csvg xm
 .pod-fin{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 @media(max-width:600px){.sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.sub button{font-size:13px;padding:6px 4px;white-space:nowrap;min-width:0}.lb-list li{grid-template-columns:28px minmax(0,1fr);grid-template-areas:"rk who" "rk mid"}}
 .mufc-cta.cfc,.mufc-cta.mu{text-align:center}.mufc-cta.cfc{background:#034694}.mufc-cta.cfc:hover{background:#023476}.mufc-cta.mu{background:#da291c;margin-top:8px}.mufc-cta.mu:hover{background:#b51f14}
+.bmc-wrap{display:flex;justify-content:center;margin:12px 0 0}
 </style>
 <script>{const b=document.getElementById('tszBurger'),n=document.getElementById('tszNav'),c=document.getElementById('tszCar');
 b.onclick=()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};
