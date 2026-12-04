@@ -61,12 +61,12 @@ test('emails never appear in leaderboard responses', () => {
 test('impossible scores are rejected, realistic ones accepted', () => {
   const g = load();
   assert.strictEqual(g.post(score({ points: 95 })).error, 'invalid score');
-  assert.strictEqual(g.post(score({ points: 91 })).error, 'invalid score');
+  assert.strictEqual(g.post(score({ points: 81 })).error, 'invalid score');
   assert.strictEqual(g.post(score({ points: 18 })).error, 'invalid score'); // below Chelsea's starting 19
   assert.strictEqual(g.post(score({ points: 40, played: 5 })).error, 'invalid score'); // 19 + 3*5 = 34 max
   assert.strictEqual(g.post(score({ outcome: 'safe' })).error, 'invalid score');
   assert.strictEqual(g.post(score({ bestWin: '<b>' })).error, 'invalid score');
-  assert.strictEqual(g.post(score({ points: 90 })).ok, true);
+  assert.strictEqual(g.post(score({ points: 80 })).ok, true);
   assert.strictEqual(g.post(score({ name: 'Champ', outcome: 'champions', position: 1, points: 78, bestWin: '3–1 vs Manchester City (H)' })).ok, true);
   assert.strictEqual(g.post(score({ name: 'Leaver', outcome: 'left', points: 25, played: 4 })).ok, true);
 });
@@ -75,6 +75,12 @@ test("countries with apostrophes are accepted (Côte d’Ivoire)", () => {
   const g = load();
   assert.strictEqual(g.post({ type: 'player', name: 'Didier', country: 'Côte d’Ivoire' }).ok, true);
   assert.strictEqual(g.sheets.Players.rows[1][2], 'Côte d’Ivoire');
+});
+
+test('sign-ups are capped per hour', () => {
+  const g = load();
+  for (let i = 0; i < 30; i++) assert.strictEqual(g.post({ type: 'player', name: 'P' + i, country: 'India' }).ok, true);
+  assert.strictEqual(g.post({ type: 'player', name: 'Late', country: 'India' }).ok, false);
 });
 
 test('two players with the same name can save different results back to back', () => {

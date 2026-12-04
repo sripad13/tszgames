@@ -463,7 +463,7 @@ function profileSave(){try{localStorage.setItem('cfc-profile',JSON.stringify(PRO
 // send the sign-up to the Sheet; retried on later visits until the Sheet confirms it
 function profileSync(){if(!LB_URL||!PROFILE||PROFILE.synced)return;const P=PROFILE;
 fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'player',name:P.name,country:P.country,x:P.x||'',email:P.email||''})})
-.then(r=>r.json()).then(d=>{if(d&&d.ok&&PROFILE===P){P.synced=true;profileSave()}}).catch(()=>{})}
+.then(r=>r.json()).then(d=>{if(d&&d.ok&&PROFILE===P){P.synced=true;delete P.email;profileSave()}}).catch(()=>{})}
 (()=>{const sel=$('gC');sel.insertAdjacentHTML('beforeend',COUNTRIES.map(c=>`<option>${esc(c)}</option>`).join(''))})();
 function gateOpen(then){gateThen=then||null;const g=$('gate');
 if(PROFILE){$('gN').value=PROFILE.name;$('gC').value=PROFILE.country;$('gX').value=PROFILE.x||'';$('gE').value=PROFILE.email||''}
@@ -669,7 +669,7 @@ P.querySelector('a.cur').addEventListener('click',e=>{e.preventDefault();set(fal
 <script>
 (function(){
   fetch('/news.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-    var items=(d.items||[]).slice(0,3);if(!items.length)return;
+    var items=(d.items||[]).filter(function(it){return /^https:\/\//.test(it.link||'')}).slice(0,3);if(!items.length)return;
     var ul=document.getElementById('newsL');
     items.forEach(function(it){
       var li=document.createElement('li');
