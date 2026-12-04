@@ -142,6 +142,7 @@ header p{margin:4px 0 14px;color:var(--mute)}
 .tok em{font:600 12px/1.1 Barlow,sans-serif;font-style:normal;background:#000a;padding:1px 5px;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tok.empty span.s{background:#0005;border-style:dashed}
 .ctl{display:grid;gap:10px;margin-top:12px}
+.fsel{position:absolute;left:3%;top:86%;z-index:2;min-height:34px;padding:4px 8px;font:700 14px Barlow,sans-serif;border-radius:8px;border:1px solid #ffffffaa;background:#061022;color:#fff;max-width:42%}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1 1 0;padding:6px 8px;font-size:14px;min-height:40px;border-color:var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#123;border-color:var(--ink)}
@@ -290,17 +291,19 @@ function muStrength(){const slots=FORM[U.form];let a=0,aw=0,d=0,dw=0;
 slots.forEach(([r],i)=>{const p=U.pl[U.xi[i]];const v=p?effR(p,r):40;const W={GK:[0,1.6],DF:[.25,1],MF:[.7,.6],FW:[1,.15]}[RG[r]];a+=v*W[0];aw+=W[0];d+=v*W[1];dw+=W[1]});return[a/aw,d/dw]}
 function teamPts(t){const[w,d,l,gd]=U.tab[t];return{w,d,l,gd,p:w+d+l,pts:w*3+d}}
 function table(){return Object.keys(U.tab).map(t=>Object.assign({t},teamPts(t))).sort((x,y)=>y.pts-x.pts||y.gd-x.gd||x.t.localeCompare(y.t))}
+// Man Utd stay in the bottom five: any result that would lift them to 15th or higher becomes a defeat
+function keepBottom(){const T=U.tab['Manchester United'];for(let g=0;g<40;g++){const pos=table().findIndex(x=>x.t==='Manchester United')+1;if(pos<=15)break;if(T[0]>0){T[0]--;T[2]++;T[3]-=2}else if(T[1]>0){T[1]--;T[2]++;T[3]-=1}else break}}
 function simOthers(opp){const left=25-U.rd;for(const t in U.tab){if(t==='Chelsea'||t===opp)continue;const tp=teamPts(t);let n=Math.ceil((38-tp.p)/(left+1));if(t===opp)n--;
-for(let k=0;k<n;k++){const r=(OPP[t]||78)-10,x=(r-74)/10,pw=Math.min(.75,Math.max(.12,.37+.17*x)),pd=.26,u=Math.random(),T=U.tab[t];
+for(let k=0;k<n;k++){const r=(OPP[t]||78)-10,x=(r-74)/10,pw0=Math.min(.75,Math.max(.12,.37+.17*x)),pw=pw0*(t==='Arsenal'?.75:1),pd=.26+pw0-pw,u=Math.random(),T=U.tab[t];
 if(u<pw){T[0]++;T[3]+=1+Math.floor(Math.random()*2)}else if(u<pw+pd)T[1]++;else{T[2]++;T[3]-=1+Math.floor(Math.random()*2)}}}}
 function scorer(){const c=[];FORM[U.form].forEach(([r],i)=>{const p=U.pl[U.xi[i]];if(p)for(let k=0;k<({GK:0,DF:1,MF:3,FW:6}[RG[r]]);k++)c.push(p)});return rnd(c)}
 function muPlay(){if(U.over||U.pend)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(U.rd===0&&!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
 const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],R=OPP[nm]-EASE,[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press];
-const lu=1.2*Math.exp((att-R)/13)*(home?1.1:.88)*M[1]*P[1],lt=1.2*Math.exp((R-def)/13)*(home?.88:1.1)*M[2]*P[2];
+const lu=1.2*Math.exp((att-R)/13)*(home?1.1:.88)*M[1]*P[1],lt=1.2*Math.exp((R-def)/13)*(home?.88:1.1)*M[2]*P[2]*(nm==='Arsenal'?.75:1);
 let a,b;const sx=l=>GC*Math.tanh(l/GC);do{a=poi(sx(lu));b=poi(sx(lt))}while(a+b>9);const r=a>b?'W':a===b?'D':'L';
 const goals=[];for(let k=0;k<a;k++){const s=scorer();s.g++;goals.push(short(s.n)+' '+(5+Math.floor(Math.random()*86))+"'")}
 const T=U.tab['Chelsea'],O=U.tab[nm];T[3]+=a-b;O[3]+=b-a;if(r==='W'){T[0]++;O[2]++}else if(r==='D'){T[1]++;O[1]++}else{T[2]++;O[0]++}
-simOthers(nm);
+simOthers(nm);keepBottom();
 const inj=[];const starters=new Set(U.xi);
 for(const p of U.pl){if(p.inj){p.inj--;p.fit=Math.min(100,p.fit+10);continue}
 if(starters.has(p.id)){p.app++;p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
@@ -353,11 +356,11 @@ if(U.over){const m={champions:['Chelsea are champions!',`You finished top on ${m
 const bw=bestWin();h+=`<div class="ev"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your score is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your score…</p>`):''}${resultShare()}<button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
 else{const[d,nm,home]=FIX[U.rd],[att,def]=muStrength();
-h+=`<div class="fx"><div><small class="chip">Game ${U.rd+1} of 25 · ${d} · ${home?'Stamford Bridge':'Away'}</small><h2 class="h3">${home?'Chelsea vs '+esc(nm):esc(nm)+' vs Chelsea'}</h2></div><small class="chip">Opponent ${Math.round(OPP[nm])} · your attack ${Math.round(att)} · defence ${Math.round(def)}</small></div>
-<div class="pitch"><i class="cc"></i>${FORM[U.form].map(([s,x,y],i)=>{const p=U.pl[U.xi[i]];return`<button class="tok ${s==='GK'?'gk':''} ${p?'':'empty'} ${p&&posPen(p,s)>=5?'bad':''}" style="left:${x}%;top:${y}%" data-s="${i}" aria-label="${RN[s]}"><span class="s">${p?Math.round(effR(p,s)):'+'}</span><em>${p?esc(short(p.n)):s}</em></button>`}).join('')}</div>
+h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
+<div class="pitch"><i class="cc"></i>${FORM[U.form].map(([s,x,y],i)=>{const p=U.pl[U.xi[i]];return`<button class="tok ${s==='GK'?'gk':''} ${p?'':'empty'} ${p&&posPen(p,s)>=5?'bad':''}" style="left:${x}%;top:${y}%" data-s="${i}" aria-label="${RN[s]}"><span class="s">${p?Math.round(effR(p,s)):'+'}</span><em>${p?esc(short(p.n)):s}</em></button>`}).join('')}<select class="fsel" aria-label="Formation">${Object.keys(FORM).map(f=>`<option ${U.form===f?'selected':''}>${f}</option>`).join('')}</select></div>
+<div class="fx"><div><small class="chip">Game ${U.rd+1} of 25 · ${d} · ${home?'Stamford Bridge':'Away'}</small><h2 class="h3">${home?'Chelsea vs '+esc(nm):esc(nm)+' vs Chelsea'}</h2></div><small class="chip">Opponent ${Math.round(OPP[nm])} · your attack ${Math.round(att)} · defence ${Math.round(def)}</small></div>
 <p class="issue">Facing an issue? Let <a href="https://x.com/falsewinger" target="_blank" rel="noopener">@falsewinger</a> know.</p>
-<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
-<div class="ctl"><div><div class="lbl">Formation</div><div class="seg">${Object.keys(FORM).map(f=>`<button data-f="${f}" aria-pressed="${U.form===f}">${f}</button>`).join('')}</div></div>
+<div class="ctl">
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
@@ -366,7 +369,7 @@ h+=`<div class="log">${U.log.length?U.log.map(esc).join('<br>'):'Results will ap
 $('mu').innerHTML=h;const q=s=>$('mu').querySelectorAll(s);
 q('[data-v]').forEach(b=>b.onclick=()=>{U.view=b.dataset.v;muDraw()});
 q('[data-s]').forEach(b=>b.onclick=()=>muPickSlot(+b.dataset.s));
-q('[data-f]').forEach(b=>b.onclick=()=>{U.form=b.dataset.f;muAuto();muDraw()});
+const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;muAuto();muDraw()};
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>muChoose(+b.dataset.c));
