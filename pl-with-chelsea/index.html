@@ -315,9 +315,9 @@ let a,b;const sx=l=>GC*Math.tanh(l/GC);do{a=poi(sx(lu));b=poi(sx(lt))}while(a+b>
 const goals=[];for(let k=0;k<a;k++){const s=scorer();s.g++;goals.push(short(s.n)+' '+(5+Math.floor(Math.random()*86))+"'")}
 const T=U.tab['Chelsea'],O=U.tab[nm];T[3]+=a-b;O[3]+=b-a;if(r==='W'){T[0]++;O[2]++}else if(r==='D'){T[1]++;O[1]++}else{T[2]++;O[0]++}
 simOthers(nm);keepBottom();
-const inj=[];const starters=new Set(U.xi);
+const inj=[];const starters=new Set(U.xi),keepers=new Set(FORM[U.form].map(([r],i)=>r==='GK'?U.xi[i]:null));
 for(const p of U.pl){if(p.inj){p.inj--;p.fit=Math.min(100,p.fit+10);continue}
-if(starters.has(p.id)){p.app++;p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
+if(starters.has(p.id)){p.app++;if(!keepers.has(p.id)){p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}}
 else p.fit=Math.min(100,p.fit+14)}
 U.mo=cl(U.mo+(r==='W'?9:r==='D'?2:-7));
 const pos=table().findIndex(x=>x.t==='Chelsea')+1;
