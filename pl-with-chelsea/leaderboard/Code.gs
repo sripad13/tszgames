@@ -21,7 +21,7 @@
 const SHEET_NAME = 'Scores';
 const TOP_N = 50;
 const TOP_CACHE_SECONDS = 30;
-const START_POINTS = 19; // Chelsea's points on 4 Dec 2026
+const START_POINTS = 22; // Chelsea's points after the 3-0 win over Liverpool (5 Dec 2026)
 const MAX_POINTS = 80; // realistic ceiling; title-winning seasons end in the 70s
 const HEADERS = ['time', 'name', 'points', 'position', 'outcome', 'gd', 'bestWin', 'played', 'country', 'x'];
 const PLAYERS_SHEET = 'Players';

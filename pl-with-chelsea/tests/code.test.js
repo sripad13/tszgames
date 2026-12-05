@@ -62,8 +62,8 @@ test('impossible scores are rejected, realistic ones accepted', () => {
   const g = load();
   assert.strictEqual(g.post(score({ points: 95 })).error, 'invalid score');
   assert.strictEqual(g.post(score({ points: 81 })).error, 'invalid score');
-  assert.strictEqual(g.post(score({ points: 18 })).error, 'invalid score'); // below Chelsea's starting 19
-  assert.strictEqual(g.post(score({ points: 40, played: 5 })).error, 'invalid score'); // 19 + 3*5 = 34 max
+  assert.strictEqual(g.post(score({ points: 18 })).error, 'invalid score'); // below Chelsea's starting 22
+  assert.strictEqual(g.post(score({ points: 40, played: 5 })).error, 'invalid score'); // 22 + 3*5 = 37 max
   assert.strictEqual(g.post(score({ outcome: 'safe' })).error, 'invalid score');
   assert.strictEqual(g.post(score({ bestWin: '<b>' })).error, 'invalid score');
   assert.strictEqual(g.post(score({ points: 80 })).ok, true);
