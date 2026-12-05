@@ -321,6 +321,7 @@ if(g.rd==='f')return`<p class="ctx">One match for the trophy. Level after 90 min
 return`<p class="ctx">${E.RNAME[g.rd]}, two legs. Second leg ${t.b===ME?'at the Emirates':'away'} on ${E.fmtDate(E.KO_DATES[g.rd][1])}.</p>`}
 function muDraw(){muSave();
 let h=(PROFILE?`<p class="mgr">Manager: <b>${esc(PROFILE.name)}</b>${PROFILE.country?' · '+esc(PROFILE.country):''} <button id="mgrEdit" class="linkbtn">Edit</button><span class="att">${Math.max(0,attLeft())} of ${3+att().bonus} attempts left today</span></p>`:'');
+h=`<div class="howrow"><button id="howBtn" class="how-btn" aria-label="How to play"><span>?</span>How to play</button></div>`+h;
 h+=`<div class="mu-top">${topBoxes().map(([v,l,c])=>`<div><b class="${c||''}">${v}</b><small>${l}</small></div>`).join('')}</div>`;
 const meters=[['Morale',U.mo],['Fan belief',U.fb]].map(([k,v])=>`<div class="meter"><small>${k} · ${Math.round(v)}</small><div><i style="width:${v}%;background:${v<25?'var(--r)':v<50?'var(--y)':'var(--w)'}"></i></div></div>`).join('');
 h+=`<div class="meters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${meters}</div>`;
@@ -357,7 +358,7 @@ const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;E
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>{E.choose(U,+b.dataset.c);muDraw()});
-const A=$('muAuto');if(A)A.onclick=()=>{E.autoPick(U);muDraw()};const MG=$('moreG');if(MG)MG.onclick=moreOpen;const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME_=$('mgrEdit');if(ME_)ME_.onclick=()=>gateOpen();bindResultShare($('mu'))}
+const A=$('muAuto');if(A)A.onclick=()=>{E.autoPick(U);muDraw()};const MG=$('moreG');if(MG)MG.onclick=moreOpen;const HB=$('howBtn');if(HB)HB.onclick=howOpen;const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME_=$('mgrEdit');if(ME_)ME_.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
 const LB_URL='https://script.google.com/macros/s/AKfycbxlbnIKxy_WrhTZ4tVKiM0EXn5fsdqW-vd-e8opVIxkAcRehmRBA1VAgSe12mvT5WllDQ/exec';
@@ -413,6 +414,28 @@ function resultShare(){const t=resultText(false),tx=resultText(true),ic={x:'<pat
 return`<div class="rshare"><p class="rshare-h">Tell the group chat</p><div class="rshare-b"><a class="sb sb-x" data-m="X" aria-label="Share on X" href="https://x.com/intent/post?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">${sv('x')}Post</a><a class="sb sb-wa" data-m="WhatsApp" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${sv('wa')}WhatsApp</a><a class="sb sb-im" data-m="iMessage" href="sms:?&body=${encodeURIComponent(t)}">${sv('im')}iMessage</a></div></div>`}
 function bindResultShare(root){(root||document).querySelectorAll('.rshare .sb').forEach(a=>a.addEventListener('click',()=>{if(typeof gtag==='function')gtag('event','share',{method:a.dataset.m,content_type:'result',item_id:U.over||''})}))}
 function bindShare(after){const x=$('xShare');if(x)x.onclick=()=>{const a=att();if(a.bonus<ATT_MAX_BONUS){a.bonus++;attSave(a)}if(typeof gtag==='function')gtag('event','share',{method:'X',content_type:'game'});setTimeout(()=>{noteClose();muDraw();if(after)after()},400)}}
+/* ---------- HOW TO PLAY (opens on a first visit, and from the How to play button) ---------- */
+function howOpen(){try{localStorage.setItem('afc-howto','1')}catch(e){}
+const tok=(n,name,cls)=>`<span class="ex-tok ${cls||''}"><span class="s">${n}</span><em>${name}</em></span>`;
+noteOpen(`<button class="how-x" id="howX" aria-label="Close">×</button>
+<h2 class="how-h">How To Play</h2><p class="how-sub">Win the Champions League with Arsenal.</p>
+<ul class="how-list"><li>You start 7th in the league phase with three games left. Every fixture, table position and injury is real.</li>
+<li>Pick your XI, formation, mentality and press, then kick off.</li>
+<li>Finish in the top 8 to go straight to the round of 16. 9th to 24th play a two-legged play-off. 25th or lower is out.</li>
+<li>Win every two-legged tie, then the final in Madrid on 5 June.</li></ul>
+<p class="how-ex">Examples</p>
+<div class="how-row">${tok(90,'Saka')}${tok(87,'Ødegaard')}${tok(84,'Havertz')}</div>
+<p class="how-cap"><b>The number</b> is how good the player is in that position today, after fitness and morale.</p>
+<div class="how-row">${tok(74,'White','bad')}</div>
+<p class="how-cap"><b>Grey</b> means the player is out of position, and his rating drops.</p>
+<div class="how-row"><span class="ex-tag on">Attacking</span><span class="ex-tag">Low block</span></div>
+<p class="how-cap"><b>Scouting report.</b> Match both tags before kick-off to get an edge. A tick means you've matched it.</p>
+<div class="how-row bars"><span class="ex-bar"><span class="fbar"><i style="width:92%;background:var(--w)"></i></span>92</span><span class="ex-bar"><span class="fbar"><i style="width:72%;background:var(--y)"></i></span>72</span><span class="ex-bar"><span class="fbar"><i style="width:55%;background:var(--r)"></i></span>55</span></div>
+<p class="how-cap"><b>Fitness.</b> Tired players play worse and get injured more. Rotate between games.</p>
+<hr class="how-hr">
+<p class="how-foot">Most knockout exits come from the penalty spot. You get ${ATT_BASE} attempts a day, and posting the game on X unlocks up to ${ATT_MAX_BONUS} more. New attempts unlock at midnight.</p>
+<button class="note-x pri" id="noteX">Let's play</button>`);
+$('noteX').onclick=noteClose;$('howX').onclick=noteClose;if(typeof gtag==='function')gtag('event','how_to_play_open')}
 function moreOpen(){
 noteOpen(`<p class="gate-k">More games from The Sportzine</p><h2>Play more games</h2>
 <a class="game-card cfc" href="https://xabi.thesportzine.com" target="_blank" rel="noopener"><span class="gc-k">Chelsea · Premier League</span><b>Can you win the league with Chelsea?</b><small>You are Xabi Alonso. Catch Arsenal from 9th.</small></a>
@@ -451,6 +474,7 @@ if(typeof gtag==='function')gtag('event',isNew?'profile_created':'profile_update
 gateClose();muDraw();const t=gateThen;gateThen=null;if(t)t()};
 if(PROFILE)profileSync();
 if(!muLoad())muNew();
+(()=>{let seen=false;try{seen=!!localStorage.getItem('afc-howto')}catch(e){}if(!seen)setTimeout(howOpen,400)})();
 }
 </script>
 
@@ -702,6 +726,27 @@ body{background-color:#0a0f1e;background-image:url("data:image/svg+xml,%3Csvg xm
 .scout-tags{display:flex;gap:8px;flex-wrap:wrap}.scout-tags span{font:700 12px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;border:1px solid #7fd8ff66;color:#c9e9ff}
 .scout-tags span.on{background:#7fd8ff;color:#0a0f1e;border-color:#7fd8ff}
 .scout-tags span.on::before{content:"✓ "}
+/* How to play popup */
+.howrow{display:flex;justify-content:flex-end;margin:0 0 6px}
+.how-btn{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:5px 12px 5px 6px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff0d;color:#fff;font:600 13px Barlow,sans-serif}
+.how-btn span{width:20px;height:20px;border-radius:50%;background:var(--y);color:#111;display:grid;place-items:center;font:800 13px Barlow,sans-serif}
+.note-card{position:relative}
+.how-x{position:absolute;top:8px;right:10px;min-height:0;width:36px;height:36px;padding:0;border:0;background:none;color:#fff;font-size:28px;line-height:1}
+.how-h{font:800 34px/1 "Barlow Condensed",sans-serif!important;text-transform:uppercase;margin:2px 0 4px!important}
+.how-sub{margin:0 0 10px;font-size:18px;color:#fff}
+.how-list{margin:0 0 6px;padding-left:20px;font-size:15px;line-height:1.4}.how-list li{margin:3px 0}
+.how-ex{margin:10px 0 6px;font-weight:700;font-size:16px}
+.how-row{display:flex;gap:16px;align-items:flex-start;margin:6px 0 4px;flex-wrap:wrap}
+.how-cap{margin:2px 0 10px;font-size:14px;color:var(--mute)}.how-cap b{color:#fff}
+.ex-tok{display:flex;flex-direction:column;align-items:center;gap:3px;width:64px}
+.ex-tok .s{width:44px;height:44px;border-radius:50%;background:var(--red);border:2px solid #fff;display:grid;place-items:center;font:800 16px Barlow,sans-serif;box-shadow:0 3px 8px #0006}
+.ex-tok.bad .s{background:#8a8a8a}
+.ex-tok em{font:600 12px/1.1 Barlow,sans-serif;font-style:normal;background:#000a;padding:1px 5px;border-radius:5px;white-space:nowrap}
+.ex-tag{font:700 12px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:5px 11px;border-radius:999px;border:1px solid #7fd8ff66;color:#c9e9ff}
+.ex-tag.on{background:#7fd8ff;color:#0a0f1e;border-color:#7fd8ff}.ex-tag.on::before{content:"✓ "}
+.ex-bar{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.how-hr{border:0;border-top:1px solid #ffffff2a;margin:8px 0 10px}
+.how-foot{margin:0 0 4px;font-size:14px;color:var(--mute)}
 </style>
 <script>{const b=document.getElementById('tszBurger'),n=document.getElementById('tszNav'),c=document.getElementById('tszCar');
 b.onclick=()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)};
