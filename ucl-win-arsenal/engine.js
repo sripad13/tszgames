@@ -83,9 +83,10 @@ const FAM = { GK: 'G', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CM: 'M', A
 const MENT = { def: ['Defensive', .68, .66], bal: ['Balanced', 1, 1], att: ['Attacking', 1.35, 1.33] };
 const PRESS = { low: ['Low block', .94, .9, 6], mid: ['Mid press', 1, 1, 9], high: ['High press', 1.12, .94, 14] };
 // Tuning. FATIGUE scales the fitness a match costs; EASE is taken off the opponent's rating in Arsenal's games.
-// A well-managed run wins the trophy about 6% of the time (real players slightly more), autopilot
-// (auto-pick, default tactics) about 4.5%. Every opponent plays 4 points above its rating; BASE sets the scoring rate.
-const TUNE = { FATIGUE: .5, EASE: -4, BASE: 1.0 };
+// Autopilot (auto-pick ignores fitness, default tactics) wins the trophy about 2% of the time; a manager
+// who rotates tired players wins about 6.5%. FATIGUE scales the fitness a match costs, FITW how much
+// fitness moves a rating, REC the days it takes to recover fully. Opponents play 2.5 points above their rating.
+const TUNE = { FATIGUE: 1.1, EASE: -2.5, BASE: 1.0, FITW: .38, REC: 32 };
 
 const EVENTS = [
   ['Ghosts of Budapest', 'The papers keep replaying May\'s final and the two skewed penalties against PSG.', ['Practise penalties every day', { pens: 1, fit: -4 }], ['Ban the subject at London Colney', { mo: 5 }]],
@@ -119,7 +120,7 @@ function posPen(p, r) {
   if (f === 'D' && pf.has('M') || f === 'M' && (pf.has('D') || pf.has('A')) || f === 'A' && pf.has('M')) return 10;
   return 18;
 }
-const effR = (U, p, slot) => p.r - posPen(p, slot) + (p.fit - 90) * .22 + (U.mo - 50) / 9;
+const effR = (U, p, slot) => p.r - posPen(p, slot) + (p.fit - 90) * TUNE.FITW + (U.mo - 50) / 9;
 
 function newState() {
   const U = {
@@ -135,10 +136,12 @@ function newState() {
   return U;
 }
 
-function autoPick(U) {
+// Auto-pick chooses on ability alone and ignores fitness, so it keeps picking tired players.
+// Managers who rotate by hand get the edge. rotate=true is the fitness-aware pick (used to model them).
+function autoPick(U, rotate) {
   const g = nextGame(U), date = g ? g.date : U.date;
   const slots = FORM[U.form], av = U.pl.filter(p => avail(p, date));
-  const val = (p, r) => effR(U, p, r) - (posPen(p, r) > 0 ? 8 + posPen(p, r) : 0);
+  const val = (p, r) => (rotate ? effR(U, p, r) : p.r - posPen(p, r) + (U.mo - 50) / 9) - (posPen(p, r) > 0 ? 8 + posPen(p, r) : 0);
   const nat = r => av.filter(p => posPen(p, r) === 0).length;
   const xi = slots.map(() => null), used = new Set();
   const order = slots.map((x, i) => i).sort((a, b) => (slots[a][0] === 'GK' ? -1 : 0) - (slots[b][0] === 'GK' ? -1 : 0) || nat(slots[a][0]) - nat(slots[b][0]));
@@ -368,7 +371,7 @@ function betweenGames(U, L) {
   for (const p of U.pl) {
     if (p.back && p.back <= g.date) { if (p.back > U.date) p.fit = Math.min(p.fit, 82 + Math.floor(rnd() * 6)); p.back = null; }
     if (!p.back) {
-      p.fit = Math.round(p.fit + (90 - p.fit) * Math.min(1, days / 21));
+      p.fit = Math.round(p.fit + (90 - p.fit) * Math.min(1, days / TUNE.REC));
       if (p.pos !== 'GK' && rnd() < .012 * weeks) { const back = addDays(U.date, 3 + Math.floor(rnd() * Math.max(7, days))); if (back > g.date) { p.back = back; L.pl.push(short(p.n) + ' (back ' + shortDate(back) + ')'); } }
     }
   }
