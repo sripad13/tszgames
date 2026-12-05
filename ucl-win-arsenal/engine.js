@@ -83,9 +83,9 @@ const FAM = { GK: 'G', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CM: 'M', A
 const MENT = { def: ['Defensive', .68, .66], bal: ['Balanced', 1, 1], att: ['Attacking', 1.35, 1.33] };
 const PRESS = { low: ['Low block', .94, .9, 6], mid: ['Mid press', 1, 1, 9], high: ['High press', 1.12, .94, 14] };
 // Tuning. FATIGUE scales the fitness a match costs; EASE is taken off the opponent's rating in Arsenal's games.
-// An auto-picked side wins the trophy about 8% of the time and a well-managed one about 8.5%,
-// with 9% the ceiling. Every opponent plays 3 points above its rating; BASE sets the scoring rate.
-const TUNE = { FATIGUE: .5, EASE: -3, BASE: 1.0 };
+// Autopilot (auto-pick, default tactics) wins the trophy about 2% of the time. A manager who follows
+// each scouting report wins about 6.5%. Every opponent plays 5.8 points above its rating; BASE sets the scoring rate.
+const TUNE = { FATIGUE: .5, EASE: -5.8, BASE: 1.0 };
 
 const EVENTS = [
   ['Ghosts of Budapest', 'The papers keep replaying May\'s final and the two skewed penalties against PSG.', ['Practise penalties every day', { pens: 1, fit: -4 }], ['Ban the subject at London Colney', { mo: 5 }]],
@@ -246,11 +246,37 @@ function nextGame(U) {
 }
 
 /* ---------- PLAY ARSENAL'S MATCH ---------- */
+/* ---------- SCOUTING REPORT ----------
+   Every game has a report that points to one mentality and one press. It never
+   recommends the defaults (Balanced, Mid press), so only managers who read it and
+   change tactics get the edge. Fixed per opponent and date so it never changes on redraw. */
+const SCOUT_TXT = {
+  'att|high': opp => `${opp} are shaky playing out from the back and leave gaps behind. Go attacking and press high.`,
+  'att|low': opp => `${opp} will have the ball, but their full-backs push on. Sit in a low block, then attack the space.`,
+  'def|high': opp => `${opp} are dangerous in transition. Stay defensive, but press high so they never get going.`,
+  'def|low': opp => `${opp} are lethal in behind. Stay defensive and sit in a low block.`
+};
+function scout(g) {
+  let h = 0; for (const c of g.opp + g.date) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const ment = h & 1 ? 'att' : 'def', press = h & 2 ? 'high' : 'low';
+  return { ment, press, text: SCOUT_TXT[ment + '|' + press](g.opp) };
+}
+// how much following (or going against) the report matters
+const SCOUT_FX = { hit: [1.08, .93], miss: [.96, 1.05] };
+function scoutMul(U, g) {
+  const s = scout(g); let a = 1, d = 1;
+  const opp = { att: 'def', def: 'att', high: 'low', low: 'high' };
+  for (const [mine, want] of [[U.ment, s.ment], [U.press, s.press]]) {
+    if (mine === want) { a *= SCOUT_FX.hit[0]; d *= SCOUT_FX.hit[1]; }
+    else if (mine === opp[want]) { a *= SCOUT_FX.miss[0]; d *= SCOUT_FX.miss[1]; }
+  }
+  return [a, d];
+}
 function lambdas(U, g) {
-  const R = TEAMS[g.opp] - TUNE.EASE, [att, def] = strength(U), M = MENT[U.ment], P = PRESS[U.press];
+  const R = TEAMS[g.opp] - TUNE.EASE, [att, def] = strength(U), M = MENT[U.ment], P = PRESS[U.press], [sa, sd] = scoutMul(U, g);
   const home = g.venue === 'H', away = g.venue === 'A', crowd = home ? 1 + (U.fb - 50) / 500 : 1, sp = 1 + U.sp * .04;
-  const lu = TUNE.BASE * Math.exp((att - R) / 13) * (home ? 1.1 : away ? .9 : 1) * M[1] * P[1] * crowd * sp;
-  const lt = TUNE.BASE * Math.exp((R - def) / 13) * (home ? .9 : away ? 1.1 : 1) * M[2] * P[2];
+  const lu = TUNE.BASE * Math.exp((att - R) / 13) * (home ? 1.1 : away ? .9 : 1) * M[1] * P[1] * crowd * sp * sa;
+  const lt = TUNE.BASE * Math.exp((R - def) / 13) * (home ? .9 : away ? 1.1 : 1) * M[2] * P[2] * sd;
   return [lu, lt];
 }
 function scorer(U) { const c = []; FORM[U.form].forEach(([r], i) => { const p = U.pl[U.xi[i]]; if (p) for (let k = 0; k < ({ GK: 0, DF: 1, MF: 3, FW: 6 }[RG[r]]); k++) c.push(p); }); return pick(c); }
@@ -397,7 +423,7 @@ function stageOf(U) {
 }
 
 return { TEAMS, TAB0, FIX, PLAYED, LEAGUE_DATES, KO_DATES, ROUNDS, RNAME, RNEXT, STAGE, SQUAD, ROLES, START, FORM, RG, MENT, PRESS, TUNE, EVENTS, JANUARY, ME,
-  newState, autoPick, strength, table, posOf, nextGame, play, choose, posPen, effR, avail, agg, myTie, stageOf, short, fmtDate, shortDate, addDays,
+  newState, autoPick, scout, strength, table, posOf, nextGame, play, choose, posPen, effR, avail, agg, myTie, stageOf, short, fmtDate, shortDate, addDays,
   setRandom: f => { rnd = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

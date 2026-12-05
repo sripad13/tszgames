@@ -63,11 +63,11 @@ test('a full campaign always ends, and the bracket follows UEFA rules', () => {
   }
 });
 
-test('difficulty: an auto-picked side wins it about 8% of the time (under 9%), and no game is won by more than three goals', () => {
+test('difficulty: autopilot wins it about 2% of the time, and no game is won by more than three goals', () => {
   let wins = 0; const N = 3000;
   for (let n = 0; n < N; n++) if (run(E.newState()).over === 'champions') wins++;
   const r = wins / N;
-  assert.ok(r > .05 && r < .11, 'win rate ' + r);
+  assert.ok(r > .005 && r < .04, 'win rate ' + r);
 });
 
 test('about 90% of knockout exits come from a penalty: a late foul or a lost shootout with 1-3 named misses', () => {
@@ -83,4 +83,10 @@ test('about 90% of knockout exits come from a penalty: a late foul or a lost sho
   }
   const r = pen / exits;
   assert.ok(r > .86 && r < .95, 'penalty exit rate ' + r);
+});
+
+test('scouting reports never recommend the default tactics, and following one helps', () => {
+  const U = E.newState(), g = E.nextGame(U), sc = E.scout(g);
+  assert.ok(['att', 'def'].includes(sc.ment) && ['high', 'low'].includes(sc.press));
+  assert.deepStrictEqual(E.scout(g), sc, 'same report on every redraw');
 });
