@@ -31,6 +31,6 @@ It follows the post-2024 format:
 
 ## Data
 
-The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. Every game has a scouting report pointing to one mentality and one press (never the defaults); following it gives Arsenal an edge. Autopilot (auto-pick, default tactics) wins the trophy about 2% of the time, a manager who follows the reports about 6.5%. No game is won by more than three goals. Everything after kick-off is simulated.
+The league phase table, all remaining fixtures, Arsenal's results so far, the squad (UEFA List A plus List B youngsters) and injuries are real as of 4 December 2026, after matchday 5. Saka (quad) and Zubimendi (hamstring) are out until 20 December, so they miss Real Madrid; Rice is carrying a dead leg and Saliba is just back from his back injury. Player and team ratings are estimates. A well-managed run wins the trophy about 6% of the time (real players slightly more), autopilot about 4.5%. No game is won by more than three goals. Everything after kick-off is simulated.
 
 Unofficial fan game. Not affiliated with Arsenal FC, Mikel Arteta or UEFA.
