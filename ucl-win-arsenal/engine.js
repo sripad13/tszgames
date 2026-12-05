@@ -342,11 +342,13 @@ function play(U) {
       const [x, y] = agg(t); L.agg = meA ? [x, y] : [y, x]; L.through = t.w === ME; if (t.pen) L.pens = meA ? t.pen : [t.pen[1], t.pen[0]];
     }
   }
-  L.a = a; L.b = b; L.r = a > b ? 'W' : a === b ? 'D' : 'L';
+  L.a = a; L.b = b;
+  // the result counts extra time (a shootout stays a draw)
+  const fa = a + (etA || 0), fb = b + (etB || 0); L.fa = fa; L.fb = fb; L.r = fa > fb ? 'W' : fa === fb ? 'D' : 'L';
   L.goals = goalList(U, a, 2, 90);
   if (etA != null) { L.etA = etA; L.etB = etB; L.goals = L.goals.concat(goalList(U, etA, 91, 120)); }
   U.gp++; U.gd += a - b + (etA || 0) - (etB || 0); U.rec[L.r === 'W' ? 0 : L.r === 'D' ? 1 : 2]++;
-  if (L.r === 'W' && (!U.best || a - b > U.best.a - U.best.b || (a - b === U.best.a - U.best.b && a > U.best.a))) U.best = { a, b, nm: g.opp, v: g.venue };
+  if (L.r === 'W' && (!U.best || fa - fb > U.best.a - U.best.b || (fa - fb === U.best.a - U.best.b && fa > U.best.a))) U.best = { a: fa, b: fb, nm: g.opp, v: g.venue };
   // fitness and injuries
   const starters = new Set(U.xi), keepers = new Set(FORM[U.form].map(([r], i) => r === 'GK' ? U.xi[i] : null)), P = PRESS[U.press];
   for (const p of U.pl) {

@@ -90,3 +90,21 @@ test('scouting reports never recommend the default tactics, and following one he
   assert.ok(['att', 'def'].includes(sc.ment) && ['high', 'low'].includes(sc.press));
   assert.deepStrictEqual(E.scout(g), sc, 'same report on every redraw');
 });
+
+test('a game decided in extra time shows the full score and counts as a win or loss', () => {
+  let seen = 0;
+  for (let n = 0; n < 4000 && seen < 20; n++) {
+    const U = E.newState();
+    for (let i = 0; i < 40 && !U.over; i++) {
+      if (U.pend) { E.choose(U, 0); continue; }
+      E.autoPick(U); const L = E.play(U);
+      if (L.etA != null) {
+        seen++;
+        assert.strictEqual(L.fa, L.a + L.etA); assert.strictEqual(L.fb, L.b + L.etB);
+        assert.strictEqual(L.r, L.fa > L.fb ? 'W' : L.fa === L.fb ? 'D' : 'L');
+        assert.strictEqual(L.goals.length, L.fa, 'every Arsenal goal in the list is in the score');
+      }
+    }
+  }
+  assert.ok(seen > 0);
+});
