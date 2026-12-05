@@ -57,6 +57,18 @@ function cleanName_(v) { return String(v || '').replace(/[<>"'`]/g, '').replace(
 function cleanCountry_(v) { const c = String(v || '').replace(/[<>"`]/g, '').trim().slice(0, 40); return /^[A-Za-zÀ-ÿ .,&()'’-]{2,40}$/.test(c) ? c : ''; }
 function cleanX_(v) { const x = String(v || '').trim().replace(/^@+/, ''); return /^[A-Za-z0-9_]{1,15}$/.test(x) ? x : ''; }
 
+// Rude-word filter for sign-up fields (same list as index.html). Catches leetspeak, separators and stretched letters.
+const VULGAR_WORDS_ = ['fuk', 'fck', 'sht', 'ass', 'cunt', 'cock', 'dick', 'piss', 'prick', 'tit', 'wank', 'bloody'];
+const VULGAR_PARTS_ = ['fuck', 'shit', 'bitch', 'bastard', 'pussy', 'asshole', 'motherfuck', 'nigger', 'nigga', 'faggot', 'whore', 'slut', 'wanker', 'twat', 'bollocks'];
+function isVulgar_(s) {
+  if (!s) return false;
+  const map = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
+  const t = String(s).toLowerCase().replace(/[013457@$!]/g, c => map[c]);
+  if (t.split(/[^a-z]+/).some(w => VULGAR_WORDS_.indexOf(w) > -1)) return true;
+  const flat = t.replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
+  return VULGAR_PARTS_.some(w => flat.indexOf(w.replace(/(.)\1+/g, '$1')) > -1);
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -74,6 +86,7 @@ function savePlayer_(d) {
   const email = String(d.email || '').trim().slice(0, 80);
   if (!name || !country) return json_({ ok: false, error: 'invalid player' });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json_({ ok: false, error: 'invalid email' });
+  if (isVulgar_(name) || isVulgar_(x) || isVulgar_(email)) return json_({ ok: false, error: 'rude words not allowed' });
   const cache = CacheService.getScriptCache();
   const key = 'p:' + name.toLowerCase() + ':' + email.toLowerCase();
   if (cache.get(key)) return json_({ ok: true });
@@ -140,6 +153,7 @@ function doPost(e) {
 
   const valid =
     name.length >= 1 &&
+    !isVulgar_(name) &&
     points >= START_POINTS && points <= MAX_POINTS &&
     position >= 1 && position <= 20 &&
     gd >= -120 && gd <= 120 &&

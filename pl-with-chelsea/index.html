@@ -233,7 +233,7 @@ const FIX=[['Sat 5 Dec','Liverpool',1],['Sat 12 Dec','Manchester City',0],['Sat 
 // BlueCo's deadline: top six after this many games (Aston Villa away, 27 Feb)
 const SACK_RD=14;
 // match fitness cost multiplier (1 = original) and opponent rating handicap in Chelsea's games
-const FATIGUE=.35,EASE=.5;
+const FATIGUE=.35,EASE=.1;
 const FORM={'4-2-3-1':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['CM',34,56],['CM',66,56],['LW',16,35],['AM',50,38],['RW',84,35],['ST',50,15]],
 '4-3-3':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['CM',26,50],['CM',50,54],['CM',74,50],['LW',16,24],['ST',50,17],['RW',84,24]],
 '4-4-2':[['GK',50,90],['LB',14,70],['CB',37,74],['CB',63,74],['RB',86,70],['LW',13,46],['CM',37,50],['CM',63,50],['RW',87,46],['ST',37,20],['ST',63,20]],
@@ -366,7 +366,7 @@ else if(U.view==='table'){h+=`<table class="sq tbl"><tr><th class="n">#</th><th>
 else{
 if(U.last){const L=U.last;h+=`<div class="res-card"><small class="chip">Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${L.home?'Chelsea '+L.a+'–'+L.b+' '+esc(L.nm):esc(L.nm)+' '+L.b+'–'+L.a+' Chelsea'}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
 if(U.over){const m={champions:['Chelsea are champions!',`You finished top on ${me.pts} points, ${me.pts-tb[1].pts} clear of ${esc(tb[1].t)}. The Bridge has its first title since 2017.`],top4:['Champions League secured.',`You finished ${ord(pos)} on ${me.pts} points, ${tb[0].pts-me.pts} behind champions ${esc(tb[0].t)}. Not the title, but BlueCo will take it.`],missed:['No title. No Champions League.',`Chelsea finished ${ord(pos)} on ${me.pts} points, ${tb[0].pts-me.pts} behind champions ${esc(tb[0].t)}.`],sacked:['You have been sacked.','BlueCo lost patience before the end of the season.'],sackedGW:['You have been sacked.',`Chelsea were ${ord(pos)} after the trip to Villa in February. BlueCo needed the top six.`]}[U.over];
-const bw=bestWin();h+=`<div class="ev"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your score is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your score…</p>`):''}${resultShare()}<a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Save Manchester United from relegation →</a>${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}<button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div>`;if(LB_URL)h+=lbHtml()}
+const bw=bestWin();h+=`<div class="ev"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your score is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your score…</p>`):''}${resultShare()}<a class="xbtn arsenal-cta" href="https://arsenal.thesportzine.com" target="_blank" rel="noopener">Can you win the Champions League with Arsenal? →</a><a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="ev-row">${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}<button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
 else{const[d,nm,home]=FIX[U.rd],[att,def]=muStrength();
 h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
@@ -377,7 +377,7 @@ h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to sw
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
-${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}
+<div class="ev-row">${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}<button id="pmg">Play More Games</button></div>
 ${muMsg?`<p class="mu-red" style="margin:0">${esc(muMsg)}</p>`:''}</div>`}
 h+=`<div class="log">${U.log.length?U.log.map(esc).join('<br>'):'Results will appear here.'}</div>`}
 $('mu').innerHTML=h;const q=s=>$('mu').querySelectorAll(s);
@@ -387,7 +387,7 @@ const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;m
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>muChoose(+b.dataset.c));
-const A=$('muAuto');if(A)A.onclick=()=>{muAuto();muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME=$('mgrEdit');if(ME)ME.onclick=()=>gateOpen();bindResultShare($('mu'))}
+const A=$('muAuto');if(A)A.onclick=()=>{muAuto();muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const PM=$('pmg');if(PM)PM.onclick=moreOpen;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME=$('mgrEdit');if(ME)ME.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
 const LB_URL='https://script.google.com/macros/s/AKfycbzBLVV8rDRNvpZZhq5T_CGQjH7Q4a6e90KPUhqORMgFsc3rlRN2j9demc0fy3UIhuELXw/exec';
@@ -438,6 +438,10 @@ function attUse(){const a=att();a.used++;attSave(a);if(typeof gtag==='function')
 /* ---------- POPUPS ---------- */
 function noteOpen(html){$('noteC').innerHTML=html;$('note').hidden=false;document.body.style.overflow='hidden';const f=$('noteC').querySelector('a,button');if(f)setTimeout(()=>f.focus(),30)}
 function noteClose(){$('note').hidden=true;document.body.style.overflow=''}
+function moreOpen(){noteOpen(`<p class="gate-k">More games</p><h2>Play more games</h2><p class="gate-sub">Two more games from The Sportzine.</p>`+
+`<a class="xbtn arsenal-cta" href="https://arsenal.thesportzine.com" target="_blank" rel="noopener">Can you win the Champions League with Arsenal? →</a>`+
+`<a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a>`+
+`<div class="note-row"><button class="note-x" id="noteX">Close</button></div>`);$('noteX').onclick=noteClose}
 function shareBtn(label){return`<a class="xbtn" id="xShare" href="${SHARE_URL}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>${label}</a>`}
 function resultText(x){const tb=table(),pos=tb.findIndex(t=>t.t==='Chelsea')+1,me=tb[pos-1],o=U.over||'',bw=bestWin(),sfx=['','st','nd','rd'][pos%10<4&&Math.floor(pos/10)!==1?pos%10:0]||'th',url='https://xabi.thesportzine.com/',rk=U.rank?` #${U.rank} on the leaderboard.`:'';
 const line=o==='champions'?`I won the Premier League with Chelsea! 🏆🔵 Finished top on ${me.pts} points.`:o==='top4'?`I took Chelsea to ${pos}${sfx} and the Champions League 🔵 ${me.pts} points, no title.`:o==='missed'?`I couldn't win the league with Chelsea 😬 Finished ${pos}${sfx} on ${me.pts} points.`:`Sacked as Chelsea manager after ${U.rd} games in charge 🫠 ${me.pts} points.`;
@@ -453,7 +457,7 @@ noteOpen(`<p class="gate-k">Daily limit reached</p><h2>You've used today's ${ATT
 bindShare();$('noteX').onclick=noteClose}
 function sackOpen(){const tb=table(),me=tb.find(x=>x.t==='Chelsea'),why=U.over==='sackedGW'?`Chelsea were <b>${ord(tb.indexOf(me)+1)}</b> after the trip to Villa in February. BlueCo's target was the top six, and they have decided to make a change.`:`Results and morale collapsed, and BlueCo ran out of patience with ${U.rd} games played.`;
 noteOpen(`<p class="gate-k">Statement from BlueCo</p><h2>You have been sacked</h2><p class="gate-sub">${why}</p><p class="gate-sub">Your ${me.pts} points ${LB_URL?'are being added to the leaderboard':'are your final total'}.</p>`+
-resultShare()+`<a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Save Manchester United from relegation →</a><div class="note-row">${LB_URL?'<button class="pri" id="noteLb">See the leaderboard</button>':''}<button id="noteX">Close</button></div>`+
+resultShare()+`<a class="xbtn arsenal-cta" href="https://arsenal.thesportzine.com" target="_blank" rel="noopener">Can you win the Champions League with Arsenal? →</a><a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="note-row">${LB_URL?'<button class="pri" id="noteLb">See the leaderboard</button>':''}<button id="noteX">Close</button></div>`+
 (attLeft()>0?'':`<p class="gate-note">That was your last attempt today. Post the game on X to unlock another:</p>${att().bonus<ATT_MAX_BONUS?shareBtn('Post on X for 1 more attempt'):''}`));
 bindResultShare($('noteC'));$('noteX').onclick=noteClose;if($('noteLb'))$('noteLb').onclick=()=>{noteClose();U.view='lb';lbLoad();muDraw()};bindShare()}
 /* ---------- PLAYER PROFILE ---------- */
@@ -472,9 +476,17 @@ function gateOpen(then){gateThen=then||null;const g=$('gate');
 if(PROFILE){$('gN').value=PROFILE.name;$('gC').value=PROFILE.country;$('gX').value=PROFILE.x||'';$('gE').value=PROFILE.email||''}
 $('gErr').textContent='';g.hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('gN').focus(),30)}
 function gateClose(){$('gate').hidden=true;document.body.style.overflow=''}
+// Blocks rude words in sign-up fields. Matches leetspeak (f*ck, sh1t), separators (f.u.c.k) and stretched letters (fuuuck).
+const VULGAR_WORDS=['fuk','fck','sht','ass','cunt','cock','dick','piss','prick','tit','wank','bloody'];
+const VULGAR_PARTS=['fuck','shit','bitch','bastard','pussy','asshole','motherfuck','nigger','nigga','faggot','whore','slut','wanker','twat','bollocks'];
+function isVulgar(s){if(!s)return false;
+const t=String(s).toLowerCase().replace(/[013457@$!]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t','@':'a','$':'s','!':'i'})[c]);
+if(t.split(/[^a-z]+/).some(w=>VULGAR_WORDS.includes(w)))return true;
+const flat=t.replace(/[^a-z]/g,'').replace(/(.)\1+/g,'$1');
+return VULGAR_PARTS.some(w=>flat.includes(w.replace(/(.)\1+/g,'$1')))}
 $('gateF').onsubmit=e=>{e.preventDefault();
 const name=$('gN').value.replace(/[<>"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,20),country=$('gC').value,x=$('gX').value.trim().replace(/^@+/,''),email=$('gE').value.trim();
-const err=!name?'Please enter your name.':!country?'Please choose your country.':(x&&!/^[A-Za-z0-9_]{1,15}$/.test(x))?'X usernames use only letters, numbers and _ (up to 15).':(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))?'That email address doesn’t look right.':'';
+const err=!name?'Please enter your name.':!country?'Please choose your country.':(x&&!/^[A-Za-z0-9_]{1,15}$/.test(x))?'X usernames use only letters, numbers and _ (up to 15).':(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))?'That email address doesn’t look right.':(isVulgar(name)||isVulgar(x)||isVulgar(email))?'Please keep rude words out of your name, X handle and email.':'';
 if(err){$('gErr').textContent=err;return}
 const isNew=!PROFILE;PROFILE={name,country,x,email,synced:false};profileSave();profileSync();
   if(location.pathname==='/')history.replaceState(null,'','/play-xabi');
@@ -584,7 +596,12 @@ button.pri:hover{background:#1f68c8}
 .xbtn:hover{background:#e8e8e8}
 .mufc-cta{background:#da291c;color:#fff;margin-top:10px}
 .mufc-cta:hover{background:#b81d12}
+.arsenal-cta{background:#ef0107;color:#fff;margin-top:10px}
+.arsenal-cta:hover{background:#c70006}
 .bmc-wrap{display:flex;justify-content:center;margin:12px 0 0}
+.ev-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:12px}
+.ev-row .bmc-wrap{margin:0}
+.ev-row #muR{margin:0}
 .issue{margin:10px 0 0;font-size:14px;color:#ffffffb0;text-align:center}.issue a{color:#f2c230;font-weight:600;text-decoration:none}.issue a:hover{text-decoration:underline}
 .news{margin:22px 0 10px;border-top:1px solid #ffffff22;padding-top:14px}
 .news-h{font:800 26px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#fff;margin:0 0 6px}

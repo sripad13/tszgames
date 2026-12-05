@@ -103,3 +103,32 @@ test('leaderboard is ranked by points then goal difference, and rank is returned
   g.clearCache();
   assert.deepStrictEqual(g.get().map(x => x.name), ['B', 'C', 'A']);
 });
+
+test('rude words are rejected in sign-up fields and score names', () => {
+  const g = load();
+  assert.strictEqual(g.post({ type: 'player', name: 'F.u.c.k', country: 'India' }).ok, false);
+  assert.strictEqual(g.post({ type: 'player', name: 'Sam', country: 'India', x: 'sh1t_head' }).ok, false);
+  assert.strictEqual(g.post({ type: 'player', name: 'Sam', country: 'India', email: 'a@fuuuck.com' }).ok, false);
+  assert.strictEqual(g.post(score({ name: 'Bitch' })).ok, false);
+  assert.strictEqual(g.post({ type: 'player', name: 'Sam', country: 'India' }).ok, true);
+  assert.strictEqual(g.post(score({ name: 'Sam' })).ok, true);
+});
+
+test('ordinary names still pass the rude-word filter', () => {
+  const g = load();
+  assert.strictEqual(g.post({ type: 'player', name: 'Cassidy Classic', country: 'Wales', x: 'assistant_fan' }).ok, true);
+  assert.strictEqual(g.post({ type: 'player', name: 'Scunthorpe Fan', country: 'France' }).ok, true);
+});
+
+test('index.html client filter matches the same words', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('const VULGAR_WORDS=');
+  const end = html.indexOf("$('gateF').onsubmit");
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end), ctx);
+  const bad = ['cunt', 'F.u.c.k', 'sh1t', 'fuuuck', 'b1tch', 'a$$hole', 'Ass', 'x@fuck.com'];
+  const good = ['Cassidy', 'Scunthorpe Fan', 'Classic', 'Hato', 'Ana Lopez'];
+  for (const s of bad) assert.strictEqual(vm.runInContext('isVulgar(' + JSON.stringify(s) + ')', ctx), true, s);
+  for (const s of good) assert.strictEqual(vm.runInContext('isVulgar(' + JSON.stringify(s) + ')', ctx), false, s);
+});
