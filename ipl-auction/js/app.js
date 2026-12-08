@@ -140,6 +140,8 @@
       </button>`;
     }).join('');
     $('#startBtn').disabled = !multi && picked.length !== 1;
+    $('#pickScout').hidden = !picked.length;
+    if (picked.length) $('#pickScout').textContent = `Scout report: ${picked[picked.length - 1]}`;
     $('#startBtn').textContent = picked.length ? `Start as ${picked.join(' + ')}` : (multi ? 'Watch the auction' : 'Start auction');
   }
   $('#teamGrid').addEventListener('click', e => {
@@ -271,9 +273,7 @@
     $('#lotCard').style.setProperty('--rc', ROLE_TINT[p.role]);
     renderCard(p);
     renderSeats(p, lot, hammered);
-    $('#lotChips').innerHTML = [
-      p.country, p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped', `Base ${fmt(p.base)}`,
-    ].map(c => `<span class="chip">${esc(c)}</span>`).join('') + (p.overseas ? '<span class="chip">✈ Overseas</span>' : '');
+    $('#lotChips').innerHTML = [p.country, `Base ${fmt(p.base)}`].map(c => `<span class="chip">${esc(c)}</span>`).join('');
 
     const star = $('#starBtn');
     const starred = p.id in game.starred;
@@ -332,8 +332,9 @@
     renderLog();
     $('#pauseBtn').textContent = paused ? 'Resume' : 'Pause';
     // In a private room only the host runs the clock, and nobody can skip ahead for everyone.
-    $('.toolbar').hidden = net.role === 'client';
-    $('#skipSetBtn').hidden = $('#moreBtn').parentElement.hidden = net.role === 'host';
+    $('.toolbar').hidden = false;
+    $$('.toolbar .seg, #pauseBtn').forEach(el => { el.hidden = net.role === 'client'; });
+    $('#skipSetBtn').hidden = $('#moreBtn').parentElement.hidden = !!net.role;
     $('#roomTag').hidden = !net.role;
     if (net.role) $('#roomTag').textContent = `Room ${net.code} · ${roomPeers().length} here`;
     broadcast();
@@ -350,14 +351,14 @@
   };
   const ROLE_TINT = { BAT: '#2f6bff', WK: '#7a4dff', AR: '#00a07a', PACE: '#e0532a', SPIN: '#c48a00' };
   const ROLE_SHORT = { BAT: 'BATTER', WK: 'KEEPER', AR: 'ALL-ROUNDER', PACE: 'PACE', SPIN: 'SPIN' };
+  // Header line above the name: role · number · capped · set · overseas.
   function renderCard(p) {
-    const el = $('#pcard');
+    const el = $('#scrHead');
     if (el.dataset.pid === p.id) return;
     el.dataset.pid = p.id;
-    el.className = 'pcard';
-    el.style.setProperty('--rc', ROLE_TINT[p.role]);
-    el.innerHTML = `<div class="pc-top"><span class="pc-no">#${p.sr}</span><span>${esc(p.set)}</span></div><svg viewBox="0 0 64 64" aria-hidden="true">${ICON[p.role]}</svg><div class="pc-role">${ROLE_SHORT[p.role]}</div>${p.overseas ? '<div class="pc-os">OS</div>' : ''}`;
-    void el.offsetWidth; el.classList.add('deal');
+    const cap = p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped';
+    el.innerHTML = `<span class="hd-role" style="--rc:${ROLE_TINT[p.role]}">${ROLE_SHORT[p.role]}</span><span class="hd-no">#${p.sr}</span><span>${cap}</span><span>Set ${esc(p.set)}</span>${p.overseas ? '<span class="hd-os">✈ Overseas</span>' : ''}`;
+    el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
   }
 
   function renderSeats(p, lot, hammered) {
@@ -410,9 +411,15 @@
       if (game.starred[p.id] && game.proxyTeam === h) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
       const disabled = !live || leading || !!why || max < amt || sent;
       const label = sent ? 'Paddle up…' : leading ? 'Your paddle is up' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
+      // What this team would be left with if it wins at the price on the button (or the current bid when leading).
+      const at = leading ? lot.bid : amt;
+      const leftPurse = game.teams[h].purse - at;
+      const leftSlots = 25 - E.count(game, h) - 1;
+      const leftOS = 8 - E.overseasCount(game, h) - (p.overseas ? 1 : 0);
+      const after = !why && max >= at ? `<small>${leading ? 'If it holds' : 'If it wins'}: ${fmt(Math.max(0, leftPurse))} left · ${leftSlots} ${leftSlots === 1 ? 'slot' : 'slots'} · ${leftOS} OS</small>` : '';
       return `<div class="human-row">
         ${mine.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
-        <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}>${label}</button>
+        <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}><span>${label}</span>${after}</button>
         <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''}>${passed ? 'Passed' : 'Pass'}</button>
         <span class="note">${note}</span>
       </div>`;
@@ -620,13 +627,14 @@
           ${!host && net.role === 'client' ? '<p class="hint">No host in this room yet. Check the code with whoever created it.</p>' : ''}
         </div>
         <div class="card">
-          <h3 class="h3">Pick your franchise</h3>
+          <div class="row between center" style="margin-bottom:10px"><h3 class="h3" style="margin:0">Pick your franchise</h3><button class="btn" id="lobbyScout">Scout report</button></div>
           <div class="pick-grid">${DATA.teams.map(t => `<button class="pick${net.myTeam === t.id ? ' on' : ''}" data-pick="${t.id}" ${taken[t.id] ? 'disabled' : ''} title="${esc(t.name)}">${paddle(t.id)}<span>${taken[t.id] ? esc(taken[t.id]) : fmt(t.purse)}</span></button>`).join('')}</div>
         </div>
       </div>
       ${net.role === 'host' ? `<div class="start-bar"><button class="btn primary lg" id="roomStart" ${ready ? '' : 'disabled'}>Start auction</button></div><p class="hint" style="text-align:center">${why}</p>` : `<p class="hint" style="text-align:center">${net.myTeam ? 'Ready. The host will start the auction.' : 'Pick a franchise, then wait for the host to start.'}</p>`}`;
     $('#copyCode').onclick = async () => { try { await navigator.clipboard.writeText(net.code); toast('Code copied'); } catch { toast(`The code is ${net.code}`); } };
     $('#leaveRoom').onclick = () => leaveRoom();
+    $('#lobbyScout').onclick = () => openScout(net.myTeam || 'CSK');
     $$('[data-pick]', box).forEach(b => b.onclick = () => {
       net.myTeam = b.dataset.pick;
       net.ch.presence({ tm: net.myTeam }).catch(() => {});
@@ -788,6 +796,107 @@
     net.ch.presence({ a }).catch(() => toast('Could not reach the room'));
     renderRoom();
   }
+
+  // ---------- scout report ----------
+  // What a franchise needed walking into the auction, what is still open, and who the scouts like.
+  const ROLE_WANT = { BAT: 'Batters', WK: 'Wicketkeepers', AR: 'All-rounders', PACE: 'Pace bowlers', SPIN: 'Spinners' };
+  let scoutTeam = null;
+  function scoutNeeds(roles, open, osOpen) {
+    const T = E.constants.TARGET;
+    // Share the open slots out by how far each role is below a balanced 25.
+    const gaps = Object.keys(T).map(r => ({ r, have: roles[r], want: T[r], gap: Math.max(0, T[r] - roles[r]) }));
+    const total = gaps.reduce((a, g) => a + g.gap, 0) || 1;
+    gaps.forEach(g => {
+      g.need = g.gap === 0 ? 0 : Math.max(1, Math.round(g.gap / total * open));
+      g.level = g.gap >= 3 ? 'High' : g.gap === 2 ? 'Medium' : g.gap === 1 ? 'Low' : '—';
+    });
+    return gaps.sort((a, b) => b.gap - a.gap);
+  }
+  function scoutReport(teamId) {
+    const t = TEAM[teamId];
+    const startRoles = { BAT: 0, WK: 0, AR: 0, PACE: 0, SPIN: 0 };
+    DATA.retained[teamId].forEach(r => startRoles[r.role]++);
+    const startOS = DATA.retained[teamId].filter(r => r.overseas).length;
+    const startSize = DATA.retained[teamId].length;
+    const live = game && game.teams[teamId];
+    const roles = live ? E.roleCounts(game, teamId) : startRoles;
+    const purse = live ? game.teams[teamId].purse : t.purse;
+    const size = live ? E.count(game, teamId) : startSize;
+    const os = live ? E.overseasCount(game, teamId) : startOS;
+    const open = 25 - size, osOpen = 8 - os;
+    const startNeeds = scoutNeeds(startRoles, t.slots, t.osSlots);
+    const nowNeeds = scoutNeeds(roles, open, osOpen);
+    const nowBy = Object.fromEntries(nowNeeds.map(n => [n.r, n]));
+    const progressed = live && (game.idx > 0 || game.phase !== 'live');
+
+    // Recommendations: players still to come, in the roles this team needs, that it can afford.
+    const wanted = new Set(nowNeeds.filter(n => n.gap > 0).map(n => n.r));
+    const weight = r => (nowBy[r]?.gap || 0);
+    const maxBid = Math.max(0, purse - 30 * Math.max(0, 17 - size));
+    const pool = DATA.players.filter(p => {
+      if (game && game.results[p.id]?.status === 'sold') return false;
+      if (p.overseas && osOpen <= 0) return false;
+      return wanted.has(p.role) || !wanted.size;
+    }).map(p => {
+      const fair = E.fairValue(p);
+      const r = v => v >= 100 ? Math.round(v / 25) * 25 : Math.round(v / 5) * 5;
+      const lo = Math.max(p.base, r(fair * 0.8)), hi = Math.max(p.base, r(fair * 1.25));
+      return { p, fair, lo, hi, score: p.rating + weight(p.role) * 4 };
+    }).filter(x => x.lo <= maxBid);
+    const marquee = pool.filter(x => x.p.rating >= 74 && x.lo <= purse * 0.7).sort((a, b) => b.score - a.score).slice(0, 4);
+    const used = new Set(marquee.map(x => x.p.id));
+    const value = pool.filter(x => !used.has(x.p.id) && x.p.rating >= 60 && x.hi <= Math.max(200, purse * 0.2)).sort((a, b) => (b.p.rating / b.hi) - (a.p.rating / a.hi) || b.score - a.score).slice(0, 4);
+    value.forEach(x => used.add(x.p.id));
+    const backup = pool.filter(x => !used.has(x.p.id) && x.p.base <= 50 && x.hi <= 150).sort((a, b) => b.score - a.score).slice(0, 4);
+    const top = nowNeeds.filter(n => n.gap > 0).slice(0, 2).map(n => ROLE_WANT[n.r].toLowerCase());
+    const plan = open <= 0 ? 'Squad is full. Nothing more to buy.'
+      : `${fmt(purse)} for ${open} open ${open === 1 ? 'slot' : 'slots'} (${fmt(Math.floor(purse / Math.max(1, open)))} a slot on average). ` +
+        (marquee[0] && purse >= 1200 ? `There is room for one big signing up to about ${fmt(Math.round(purse * 0.55 / 25) * 25)}, keeping the rest for depth. ` : purse < 1000 ? 'Money is tight: go for value and uncapped depth rather than a bidding war. ' : '') +
+        (top.length ? `Priority: ${top.join(', then ')}.` : 'The squad is balanced; buy the best available.') +
+        (osOpen <= 0 ? ' No overseas slots left.' : ` ${osOpen} overseas ${osOpen === 1 ? 'slot' : 'slots'} open.`);
+    const row = x => `<li><span class="name">${x.p.id in (game?.starred || {}) ? '★ ' : ''}${esc(x.p.name)}${x.p.overseas ? '<span class="os"> ✈</span>' : ''}<span class="sub">${ROLE_ONE[x.p.role]} · Set ${esc(x.p.set)} · base ${fmt(x.p.base)}</span></span><span class="amt">${range(x.lo, x.hi)}</span>${game ? `<button class="icon-btn star sm" data-sstar="${x.p.id}" aria-pressed="${x.p.id in game.starred}" aria-label="Star ${esc(x.p.name)}">${x.p.id in game.starred ? '★' : '☆'}</button>` : ''}</li>`;
+    const group = (title, list, empty) => `<div class="scout-group"><h3 class="h3">${title}</h3><ol class="log scout-list">${list.length ? list.map(row).join('') : `<li class="empty-li">${empty}</li>`}</ol></div>`;
+    return `
+      <div class="scout-head" style="--c:${t.color}">${paddle(teamId)}<div><b>${esc(t.name)}</b><div class="hint" style="margin:2px 0 0">${progressed ? 'Needs at the start, and what is still open now' : 'Needs going into the auction'}</div></div></div>
+      <div class="stats scout-stats">
+        <div class="stat"><b>${fmt(t.purse)}</b><span>purse at the start${progressed ? ` · ${fmt(purse)} now` : ''}</span></div>
+        <div class="stat"><b>${t.slots}</b><span>open slots at the start${progressed ? ` · ${open} now` : ''}</span></div>
+        <div class="stat"><b>${t.osSlots}</b><span>overseas slots at the start${progressed ? ` · ${osOpen} now` : ''}</span></div>
+        <div class="stat"><b>${startSize}</b><span>retained players${startSize >= 18 ? ' · minimum 18 met' : ` · needs ${18 - startSize} to reach 18`}</span></div>
+      </div>
+      <table class="needs"><thead><tr><th>Role</th><th class="num">Retained</th><th class="num">Balanced 25</th><th>Need at start</th>${progressed ? '<th>Still open</th>' : ''}</tr></thead>
+        <tbody>${startNeeds.map(n => `<tr><td>${ROLE_WANT[n.r]}</td><td class="num">${n.have}</td><td class="num">${n.want}</td><td><span class="lvl lvl-${n.level.toLowerCase().replace('—', 'none')}">${n.gap ? `${n.level} · ${n.gap}` : 'Covered'}</span></td>${progressed ? `<td>${nowBy[n.r].gap ? `${nowBy[n.r].gap} more` : '<span class="muted">Covered</span>'}</td>` : ''}</tr>`).join('')}</tbody></table>
+      <div class="scout-plan"><b>Scouts' plan</b><p>${plan}</p></div>
+      <div class="scout-groups">
+        ${group('Marquee targets', marquee, 'No marquee player fits this purse.')}
+        ${group('Value picks', value, 'No value picks left in these roles.')}
+        ${group('Cheap depth', backup, 'No cheap options left.')}
+      </div>
+      <p class="hint">Price ranges are the scouts' estimate of what it will take, not a promise. ${game ? 'Star a player here to be reminded when he comes up.' : 'Start the auction to star players.'}</p>`;
+  }
+  function range(lo, hi) {
+    if (lo === hi) return fmt(lo);
+    if (lo >= 100) return `₹${(lo / 100).toFixed(2).replace(/\.?0+$/, '')}–${(hi / 100).toFixed(2).replace(/\.?0+$/, '')} Cr`;
+    if (hi < 100) return `₹${lo}–${hi} L`;
+    return `${fmt(lo)}–${fmt(hi)}`;
+  }
+  function openScout(teamId) {
+    scoutTeam = teamId || myTeams()[0] || picked[0] || 'CSK';
+    $('#scout').hidden = false;
+    renderScout();
+    $('#scoutClose').focus();
+  }
+  function renderScout() {
+    $('#scoutTabs').innerHTML = DATA.teams.map(t => `<button role="tab" aria-selected="${t.id === scoutTeam}" data-scout="${t.id}"><span class="dot" style="background:${t.color}"></span>${t.id}</button>`).join('');
+    $('#scoutBody').innerHTML = scoutReport(scoutTeam);
+  }
+  $('#scoutTabs').addEventListener('click', e => { const b = e.target.closest('[data-scout]'); if (b) { scoutTeam = b.dataset.scout; renderScout(); } });
+  $('#scoutBody').addEventListener('click', e => { const b = e.target.closest('[data-sstar]'); if (b) { toggleStar(b.dataset.sstar); renderScout(); } });
+  $('#scoutClose').onclick = () => { $('#scout').hidden = true; };
+  $('#scout').addEventListener('click', e => { if (e.target.id === 'scout') $('#scout').hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scout').hidden) $('#scout').hidden = true; });
+  $('#roomScout').onclick = () => openScout();
+  $('#pickScout').onclick = () => openScout(picked[picked.length - 1]);
 
   // ---------- squads ----------
   function squadOf(teamId) {

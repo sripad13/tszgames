@@ -61,6 +61,7 @@
 
 
       <div class="start-bar">
+        <button class="btn lg scout-open" id="pickScout" hidden>Scout report</button>
         <button class="btn primary lg" id="startBtn" disabled>Start auction</button>
       </div>
 
@@ -107,17 +108,19 @@
           <article class="screen" id="lotCard" aria-live="polite">
             <div class="scr-glow" id="scrGlow" aria-hidden="true"></div>
             <div class="scr-grid">
-              <div class="pcard" id="pcard" aria-hidden="true"></div>
-              <div class="scr-main">
-                <div class="lot-top">
+              <div class="scr-row scr-top">
+                <div class="scr-head" id="scrHead"></div>
+                <div class="label" id="bidLabel">Base price</div>
+              </div>
+              <div class="scr-row scr-main">
+                <div class="name-wrap">
+                  <h2 class="lot-name" id="lotName"></h2>
                   <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
                 </div>
-                <h2 class="lot-name" id="lotName"></h2>
-                <div class="chips" id="lotChips"></div>
-              </div>
-              <div class="scr-bid">
-                <div class="label" id="bidLabel">Base price</div>
                 <div class="bid" id="bidAmt">—</div>
+              </div>
+              <div class="scr-row scr-sub">
+                <div class="chips" id="lotChips"></div>
                 <div class="leader" id="leader"></div>
               </div>
             </div>
@@ -141,6 +144,7 @@
           </div>
           <button class="btn ghost" id="pauseBtn">Pause</button>
           <button class="btn ghost" id="skipSetBtn" title="Pass on everyone left in this set">Skip set</button>
+          <button class="btn ghost scout-open" id="roomScout">Scout report</button>
           <div class="menu">
             <button class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
             <div class="menu-list" id="moreMenu" hidden>
@@ -208,6 +212,17 @@
   <footer class="foot wrap">
     <p>Unofficial fan game. Not affiliated with the IPL or BCCI. Data from the published IPL 2027 retention lists and auction register. Team colours are plain swatches, not official marks.</p>
   </footer>
+
+ <div class="dialog scout-dialog" id="scout" hidden role="dialog" aria-modal="true" aria-labelledby="scoutTitle">
+    <div class="scout-box card">
+      <div class="scout-top">
+        <h2 class="h2" id="scoutTitle">Scout report</h2>
+        <button class="icon-btn" id="scoutClose" aria-label="Close">✕</button>
+      </div>
+      <div class="team-tabs" id="scoutTabs" role="tablist"></div>
+      <div id="scoutBody"></div>
+    </div>
+  </div>
 
  <div class="dialog" id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogMsg">
     <div class="dialog-box card">

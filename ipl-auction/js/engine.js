@@ -298,7 +298,7 @@
     return {
       newGame, startLot, step, humanBid, humanPass, hammer, fastForward,
       nextAmount, maxBid, mulberry, count, overseasCount, roleCounts, eligible, activeHumans, fairValue,
-      byId, constants: { SQUAD_MIN, SQUAD_MAX, OS_MAX, RESERVE_PER_SLOT, OS_SALARY_CAP },
+      byId, constants: { SQUAD_MIN, SQUAD_MAX, OS_MAX, RESERVE_PER_SLOT, OS_SALARY_CAP, TARGET },
     };
   }
 
