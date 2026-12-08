@@ -23,7 +23,7 @@
 
   // ---------- state ----------
   let game = load();
-  let prefs = Object.assign({ speed: 1, theme: null, sound: false, sort: 'az' }, safeParse(localStorage.getItem(PREF)));
+  let prefs = Object.assign({ speed: 1, theme: null, sound: false, sort: 'az' }, (() => { try { return safeParse(localStorage.getItem(PREF)); } catch { return {}; } })());
   let picked = [];
   let paused = false;
   let timer = null;
@@ -34,11 +34,26 @@
 
   function safeParse(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
   function load() {
-    const g = safeParse(localStorage.getItem(KEY));
+    let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
+    const g = safeParse(raw);
     return g && g.v === 1 && g.queue ? g : null;
   }
   function save() { try { game ? localStorage.setItem(KEY, JSON.stringify(game)) : localStorage.removeItem(KEY); } catch {} }
   function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch {} }
+
+  // In-page confirm (native dialogs are blocked in some embeds).
+  function ask(msg, yes = 'Yes') {
+    return new Promise(res => {
+      const d = $('#dialog');
+      $('#dialogMsg').textContent = msg;
+      $('#dialogYes').textContent = yes;
+      d.hidden = false;
+      $('#dialogYes').focus();
+      const done = v => { d.hidden = true; $('#dialogYes').onclick = $('#dialogNo').onclick = null; res(v); };
+      $('#dialogYes').onclick = () => done(true);
+      $('#dialogNo').onclick = () => done(false);
+    });
+  }
 
   function toast(msg) {
     const t = $('#toast');
@@ -136,8 +151,8 @@
   });
   $('#multiToggle').onchange = () => { if (!$('#multiToggle').checked) picked = picked.slice(0, 1); renderTeams(); };
   $('#teamSort').onchange = e => { prefs.sort = e.target.value; savePrefs(); renderTeams(); };
-  $('#startBtn').onclick = () => {
-    if (game && game.phase !== 'done' && !confirm('Start a new auction? Your current one will be lost.')) return;
+  $('#startBtn').onclick = async () => {
+    if (game && game.phase !== 'done' && !(await ask('Start a new auction? Your current one will be lost.', 'Start new'))) return;
     game = E.newGame({ humans: picked.slice(), shuffle: $('#optShuffle').checked });
     shownLot = null; lastEvent = null; paused = false;
     save();
@@ -383,9 +398,9 @@
   $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'accelerated', 'Accelerated round'); };
   $('#toEndBtn').onclick = () => { menu.hidden = true; fastForward(null); };
   $('#sound').onclick = () => { prefs.sound = !prefs.sound; savePrefs(); renderRoom(); beep(); };
-  $('#restartBtn').onclick = () => {
+  $('#restartBtn').onclick = async () => {
     menu.hidden = true;
-    if (!confirm('Throw away this auction and pick again?')) return;
+    if (!(await ask('Throw away this auction and pick again?', 'Restart'))) return;
     clearTimeout(timer); game = null; save(); picked = []; go('teams');
   };
 
@@ -571,14 +586,21 @@
             <div class="actions"><button class="btn primary" id="dlCard">Download image</button><button class="btn" id="shareCard">Share</button></div></div>` : ''}
           <div class="card"><h3 class="h3">Top buys</h3><ol class="log">${sold.slice(0, 12).map(x => `<li><span class="name">${esc(x.p.name)}</span>${swatch(x.team)}<span class="amt">${fmt(x.price)}</span></li>`).join('') || '<li class="empty-li">None yet.</li>'}</ol></div>
           <div class="card"><h3 class="h3">Best of the unsold</h3><ol class="log">${topUnsold.map(p => `<li><span class="name">${esc(p.name)}</span><span class="chip">${ROLE_ONE[p.role]}</span><span class="muted">${fmt(p.base)}</span></li>`).join('') || '<li class="empty-li">None.</li>'}</ol></div>
-          <div class="card"><h3 class="h3">Export</h3><div class="actions" style="margin:0"><button class="btn" id="csvBtn">Download CSV</button><button class="btn" id="jsonBtn">Download JSON</button><a class="btn ghost" href="#teams" id="newBtn">New auction</a></div></div>
+          <div class="card"><h3 class="h3">Export</h3><div class="actions" style="margin:0"><button class="btn" id="csvBtn">Download CSV</button><button class="btn" id="jsonBtn">Download JSON</button><button class="btn" id="copyCsvBtn">Copy CSV</button><button class="btn ghost" id="newBtn">New auction</button></div></div>
         </div>
       </div>`;
 
     if (me) { drawCard(me, myRank); $('#dlCard').onclick = () => downloadCard(me); $('#shareCard').onclick = () => shareCard(me); }
     $('#csvBtn').onclick = exportCSV;
     $('#jsonBtn').onclick = () => download('ipl-2027-mock-auction.json', new Blob([JSON.stringify(exportRows(), null, 2)], { type: 'application/json' }));
-    $('#newBtn').onclick = e => { if (game.phase !== 'done' && !confirm('Start over? This auction will be lost.')) { e.preventDefault(); return; } game = null; save(); picked = []; };
+    $('#newBtn').onclick = async () => {
+      if (game.phase !== 'done' && !(await ask('Start over? This auction will be lost.', 'Start over'))) return;
+      game = null; save(); picked = []; go('teams');
+    };
+    $('#copyCsvBtn').onclick = async () => {
+      try { await navigator.clipboard.writeText(csvText()); toast('CSV copied to clipboard'); }
+      catch { toast('Copy was blocked here. Try Download CSV.'); }
+    };
   }
 
   function myCard(h, rank) {
@@ -652,11 +674,12 @@
       return { order: p.sr, set: p.set, player: p.name, country: p.country, role: ROLE_ONE[p.role], base_lakh: p.base, status: r.status || 'not reached', team: r.team || '', price_lakh: r.price || '' };
     });
   }
-  function exportCSV() {
+  function exportCSV() { download('ipl-2027-mock-auction.csv', new Blob([csvText()], { type: 'text/csv' })); }
+  function csvText() {
     const rows = exportRows();
     const head = Object.keys(rows[0]);
     const csv = [head.join(',')].concat(rows.map(r => head.map(k => /[",]/.test(String(r[k])) ? `"${String(r[k]).replace(/"/g, '""')}"` : r[k]).join(','))).join('\n');
-    download('ipl-2027-mock-auction.csv', new Blob([csv], { type: 'text/csv' }));
+    return csv;
   }
 
   // ---------- boot ----------
@@ -664,7 +687,7 @@
   if (!location.hash && game && game.phase !== 'done') location.hash = 'room';
   onRoute();
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch {}
 })();

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>IPL 2027 Mock Auction</title>
+  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Minimal light and dark design, like a cricket auction simulator or fantasy auction room.">
   <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams.">
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
@@ -202,6 +203,13 @@
   <footer class="foot wrap">
     <p>Unofficial fan game. Not affiliated with the IPL or BCCI. Data from the published IPL 2027 retention lists and auction register. Team colours are plain swatches, not official marks.</p>
   </footer>
+
+ <div class="dialog" id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogMsg">
+    <div class="dialog-box card">
+      <p id="dialogMsg"></p>
+      <div class="actions"><button class="btn" id="dialogNo">Cancel</button><button class="btn primary" id="dialogYes">Yes</button></div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
