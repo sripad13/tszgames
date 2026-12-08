@@ -216,8 +216,6 @@ input[type="number"] { width: 96px; }
 .star.sm { width: 34px; height: 34px; font-size: 15px; }
 .label { font: 600 14px var(--display); color: rgba(255,255,255,.7); letter-spacing: .08em; text-transform: uppercase; }
 .bid { font: 700 clamp(46px, 7vw, 84px)/.9 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(242,193,78,.35); white-space: nowrap; flex: none; }
-.bid.bump { animation: bump .25s ease-out; }
-@keyframes bump { from { transform: scale(1.08); } }
 .leader { display: flex; align-items: center; gap: 10px; font: 600 18px var(--display); letter-spacing: .02em; min-height: 30px; color: #fff; }
 .leader .paddle { --size: 30px; transform: rotate(-10deg); }
 
@@ -575,7 +573,6 @@ button.link { font-weight: inherit; }
   .human-row .bid-btn, .human-row .pass-btn { height: 66px; min-height: 66px; }
   .human-row .bid-btn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: 12.5px; }
   .human-row .note { height: 32px; overflow: hidden; line-height: 16px; }
-  .bid.bump { animation: none; }
 }
 
 @media (max-width: 760px) {

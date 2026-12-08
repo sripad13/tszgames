@@ -360,12 +360,7 @@
     const leader = lot?.leader;
     $('#bidLabel').textContent = hammered && res?.status === 'sold' ? 'Sold for' : leader ? 'Current bid' : 'Base price';
     const shown = leader ? lot.bid : p.base;
-    if (bidEl.dataset.v !== String(shown)) {
-      bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump');
-      const from = bidEl.dataset.pid === p.id ? +bidEl.dataset.v || shown : shown;
-      countTo(bidEl, from, shown);
-    }
-    bidEl.dataset.v = shown; bidEl.dataset.pid = p.id;
+    bidEl.textContent = fmt(shown);
     $('#leader').innerHTML = leader ? `${paddle(leader)}<span>${myTeams().includes(leader) ? 'Your paddle' : esc(TEAM[leader].name) + (netName(leader) ? ' · ' + esc(netName(leader)) : '')}</span>` : '<span class="muted">No paddles up yet</span>';
 
     const call = $('#callLine');
@@ -493,19 +488,7 @@
     if (lot && lastEvent?.type === 'bid') renderSeats.lastKey = lot.pid + ':' + lastEvent.amt;
   }
 
-  // Bids roll up to their new amount.
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  function countTo(el, from, to) {
-    cancelAnimationFrame(el._raf);
-    if (calm.matches || from === to) { el.textContent = fmt(to); return; }
-    const t0 = performance.now(), dur = 320;
-    const tick = now => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = fmt(k < 1 ? Math.round((from + (to - from) * e) / 5) * 5 : to);
-      if (k < 1) el._raf = requestAnimationFrame(tick);
-    };
-    el._raf = requestAnimationFrame(tick);
-  }
   // Confetti in the buyer's colours when the hammer falls.
   function celebrate(team, mine) {
     if (calm.matches) return;
