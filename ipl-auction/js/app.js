@@ -277,6 +277,7 @@
     const nameEl = $('#lotName');
     if (nameEl.dataset.pid !== p.id) { nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal'); }
     nameEl.textContent = p.name;
+    nameEl.dataset.profile = p.id;
     $('#lotCard').style.setProperty('--rc', ROLE_TINT[p.role]);
     renderCard(p);
     renderSeats(p, lot, hammered);
@@ -303,6 +304,18 @@
     const card = $('#lotCard');
     bar.className = 'callbar';
     bar.dataset.n = '0';
+    const clock = $('#clock');
+    const going = !hammered && lastEvent?.type === 'going';
+    if (!going) { clock.classList.remove('run'); clock.dataset.lot = ''; }
+    else if (lastEvent.n === 1 || clock.dataset.lot !== (lot?.pid + ':' + lot?.bid)) {
+      // One clock across "going once" and "going twice": it runs out as the hammer falls.
+      const sp = net.role === 'client' ? net.hostSpeed || 1 : prefs.speed;
+      const ms = GOING[sp] * (lastEvent.n === 1 ? 2 : 1);
+      clock.dataset.lot = lot?.pid + ':' + lot?.bid;
+      clock.classList.remove('run'); void clock.offsetWidth;
+      clock.style.setProperty('--ms', ms + 'ms');
+      clock.classList.add('run');
+    }
     stamp.hidden = true;
     card.classList.remove('flash-sold');
     if (hammered && res) {
@@ -341,7 +354,9 @@
     // In a private room only the host runs the clock, and nobody can skip ahead for everyone.
     $('.toolbar').hidden = false;
     $$('.toolbar .seg, #pauseBtn').forEach(el => { el.hidden = net.role === 'client'; });
-    $('#skipSetBtn').hidden = $('#moreBtn').parentElement.hidden = !!net.role;
+    $('#skipSetBtn').hidden = !!net.role;
+    $('#moreBtn').parentElement.hidden = net.role === 'client';
+    $$('#toStarBtn, #toAccelBtn, #toEndBtn').forEach(b => { b.hidden = !!net.role; });
     $('#roomTag').hidden = !net.role;
     if (net.role) $('#roomTag').textContent = `Room ${net.code} · ${roomPeers().length} here`;
     broadcast();
@@ -364,7 +379,7 @@
     if (el.dataset.pid === p.id) return;
     el.dataset.pid = p.id;
     const cap = p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped';
-    el.innerHTML = `<span class="hd-role" style="--rc:${ROLE_TINT[p.role]}">${ROLE_SHORT[p.role]}</span><span class="hd-no">#${p.sr}</span><span>${cap}</span><span>Set ${esc(p.set)}</span>${p.overseas ? '<span class="hd-os">✈ Overseas</span>' : ''}`;
+    el.innerHTML = `<span class="hd-role" style="--rc:${ROLE_TINT[p.role]}">${ROLE_SHORT[p.role]}</span><span class="hd-no">#${p.sr}</span><span>${cap}</span><span>Age ${p.age}</span><span>Set ${esc(p.set)}</span>${p.overseas ? '<span class="hd-os">✈ Overseas</span>' : ''}`;
     el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
   }
 
@@ -452,7 +467,7 @@
   function renderUpNext() {
     const start = game.lot ? game.idx + 1 : game.idx + (shownLot && game.results[shownLot.pid] ? 0 : 1);
     const next = game.queue.slice(start, start + 6).map(id => byId[id]);
-    $('#upNext').innerHTML = next.length ? next.map(p => `<li><span class="name">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}</span><span class="chip">${p.set}</span><span class="muted">${fmt(p.base)}</span></li>`).join('')
+    $('#upNext').innerHTML = next.length ? next.map(p => `<li><span class="name"><button class="link" data-profile="${p.id}">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}</button></span><span class="chip">${p.set}</span><span class="muted">${fmt(p.base)}</span></li>`).join('')
       : '<li class="empty-li">Last player of this round.</li>';
   }
   function renderLog() {
@@ -493,6 +508,22 @@
   };
   $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'recall' || s.phase === 'accelerated', 'Final round'); };
   $('#toEndBtn').onclick = () => { menu.hidden = true; fastForward(null); };
+  $('#endNowBtn').onclick = async () => {
+    menu.hidden = true;
+    if (!game || game.phase === 'done') return;
+    if (!(await ask('End the auction now? Players not yet called are left out, and grades use what each team has bought.', 'End now'))) return;
+    endEarly();
+  };
+  function endEarly() {
+    clearTimeout(timer);
+    const reached = game.phase === 'live' ? game.idx : DATA.players.length;
+    game.endedEarly = { ph: game.phase, i: game.idx, reached };
+    if (game.lot) game.lot = null;
+    shownLot = null; lastEvent = null;
+    game.phase = 'done';
+    game.recall = null;
+    finish();
+  }
   $('#sound').onclick = () => { prefs.sound = !prefs.sound; savePrefs(); renderRoom(); beep(); };
   $('#restartBtn').onclick = async () => {
     menu.hidden = true;
@@ -517,6 +548,86 @@
     else if (e.key === 's') toggleStar(currentPid());
   });
   document.addEventListener('visibilitychange', () => { if (net.role === 'host') return; if (document.hidden) clearTimeout(timer); else if (route === 'room') schedule(500); });
+
+  // ---------- player profile ----------
+  function openProfile(pid) {
+    const p = byId[pid]; if (!p) return;
+    profPid = pid;
+    $('#profile').hidden = false;
+    renderProfile();
+    updateFab();
+    $('#profClose').focus();
+  }
+  let profPid = null;
+  function renderProfile() {
+    const p = byId[profPid];
+    const cap = p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped';
+    const fair = E.fairValue(p);
+    const r = v => v >= 100 ? Math.round(v / 25) * 25 : Math.round(v / 5) * 5;
+    const lo = Math.max(p.base, r(fair * 0.8)), hi = Math.max(p.base, r(fair * 1.25));
+    const res = game?.results[p.id];
+    let status = 'Not yet called';
+    if (res?.status === 'sold') status = `Sold to ${TEAM[res.team].name} for ${fmt(res.price)}${p.overseas && res.price > 1800 ? ' (salary capped at ₹18 Cr)' : ''}`;
+    else if (game?.lot?.pid === p.id) status = 'On the block right now';
+    else if (res?.status === 'unsold') status = game.phase === 'recall' ? 'Unsold · can be called back in the final round' : 'Unsold';
+    else if (game && game.phase === 'done') status = 'Not reached';
+    else if (game) {
+      const at = game.queue.indexOf(p.id);
+      if (at > game.idx) status = `Comes up in ${at - game.idx} ${at - game.idx === 1 ? 'lot' : 'lots'} (set ${esc(p.set)})`;
+    }
+    // Teams that need this role most and could still afford him.
+    const fits = DATA.teams.map(t => {
+      const roles = game ? E.roleCounts(game, t.id) : DATA.retained[t.id].reduce((a, x) => (a[x.role]++, a), { BAT: 0, WK: 0, AR: 0, PACE: 0, SPIN: 0 });
+      const gap = E.constants.TARGET[p.role] - roles[p.role];
+      const purse = game ? game.teams[t.id].purse : t.purse;
+      const os = game ? 8 - E.overseasCount(game, t.id) : t.osSlots;
+      const full = game ? E.count(game, t.id) >= 25 : false;
+      return { t, gap, purse, ok: !full && purse >= p.base && (!p.overseas || os > 0) };
+    }).filter(x => x.ok && x.gap > 0).sort((a, b) => b.gap - a.gap || b.purse - a.purse).slice(0, 4);
+    const starred = game && p.id in game.starred;
+    const canProxy = game && starred && game.proxyTeam && !res && game.phase !== 'done' && net.role !== 'client';
+    $('#profBody').innerHTML = `
+      <div class="prof-head" style="--rc:${ROLE_TINT[p.role]}">
+        <div class="scr-head"><span class="hd-role">${ROLE_SHORT[p.role]}</span><span class="hd-no">#${p.sr}</span><span>${cap}</span><span>Set ${esc(p.set)}</span>${p.overseas ? '<span class="hd-os">✈ Overseas</span>' : ''}</div>
+        <h2 class="prof-name" id="profName">${esc(p.name)}</h2>
+      </div>
+      <div class="stats prof-stats">
+        <div class="stat"><b>${p.age}</b><span>age</span></div>
+        <div class="stat"><b>${esc(p.country)}</b><span>country</span></div>
+        <div class="stat"><b>${fmt(p.base)}</b><span>base price</span></div>
+        <div class="stat"><b>${lo === hi ? fmt(lo) : range(lo, hi)}</b><span>scouts' estimate</span></div>
+      </div>
+      <p class="prof-status"><b>Status</b> ${status}</p>
+      <div class="prof-fit"><b>Who needs a ${ROLE_ONE[p.role].toLowerCase()}</b>
+        ${fits.length ? `<ul>${fits.map(f => `<li>${swatch(f.t.id)} <span>short by ${f.gap} · ${fmt(f.purse)} in hand</span></li>`).join('')}</ul>` : '<p class="hint">No team with room is short in this role.</p>'}
+      </div>
+      <p class="hint">Base price, age, set and capped status are from the BCCI auction register. The estimate is this game's scouts, not a prediction.</p>
+      <div class="actions">
+        ${game ? `<button class="btn" id="profStar">${starred ? '★ Starred' : '☆ Star this player'}</button>` : ''}
+        ${canProxy ? `<label class="prof-max">Auto-bid up to <input type="number" id="profMax" min="0" step="0.05" inputmode="decimal" placeholder="Cr" value="${game.starred[p.id] ? game.starred[p.id] / 100 : ''}"> Cr</label>` : ''}
+      </div>`;
+    const st = $('#profStar');
+    if (st) st.onclick = () => { toggleStar(p.id); renderProfile(); };
+    const mx = $('#profMax');
+    if (mx) mx.onchange = () => {
+      const cr = parseFloat(mx.value);
+      const lakh = isFinite(cr) && cr > 0 ? Math.round(cr * 100) : 0;
+      if (lakh && lakh < p.base) { toast(`Max bid must be at least ${fmt(p.base)}`); mx.value = ''; game.starred[p.id] = 0; }
+      else { game.starred[p.id] = lakh; if (lakh) toast(`Will bid up to ${fmt(lakh)} for ${p.name}`); }
+      save();
+    };
+  }
+  const closeProfile = () => { $('#profile').hidden = true; updateFab(); };
+  $('#profClose').onclick = closeProfile;
+  $('#profile').addEventListener('click', e => { if (e.target.id === 'profile') closeProfile(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#profile').hidden) closeProfile(); });
+  // Any player name marked with data-profile opens the profile.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-profile]');
+    if (!b || e.target.closest('#profile')) return;
+    e.preventDefault();
+    openProfile(b.dataset.profile);
+  });
 
   // ---------- final round: call back unsold players ----------
   let recallPicks = new Set();
@@ -572,7 +683,7 @@
           const on = locked || recallPicks.has(p.id) || (host && friendPicks[p.id]);
           return `<tr class="${on ? 'on' : ''}">
             <td><input type="checkbox" data-recall="${p.id}" ${on ? 'checked' : ''} ${locked || (host && friendPicks[p.id] && !recallPicks.has(p.id)) ? 'disabled' : ''} aria-label="Call back ${esc(p.name)}"></td>
-            <td><div class="pname">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}${p.overseas ? '<span class="os"> ✈</span>' : ''}</div><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'} · Set ${esc(p.set)}</div></td>
+            <td><div class="pname"><button class="link" data-profile="${p.id}">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}</button>${p.overseas ? '<span class="os"> ✈</span>' : ''}</div><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'} · Age ${p.age} · Set ${esc(p.set)}</div></td>
             <td>${ROLE_ONE[p.role]}</td>
             <td class="num">${fmt(p.base)}</td>
             <td>${by}${fr}${recallPicks.has(p.id) ? ' <span class="chip">You</span>' : ''}${!by && !fr && !recallPicks.has(p.id) ? '<span class="muted">—</span>' : ''}</td>
@@ -783,7 +894,8 @@
     const ev = lastEvent ? { t: lastEvent.type, n: lastEvent.n || 0, tm: lastEvent.team || null, a: lastEvent.amt || 0, au: lastEvent.auto ? 1 : 0 } : null;
     const rc = game.phase === 'recall' && game.recall ? Object.fromEntries(Object.entries(game.recall.ai).map(([pid, t]) => [pid.slice(1), t])) : undefined;
     const aq = game.accQueue ? game.accQueue.map(id => +id.slice(1)) : undefined;
-    return { s: game.seed, hu: game.humans, ph: game.phase, i: game.idx, so, lot: L, hm, ev, sp: prefs.speed, pa: paused ? 1 : 0, rc, aq };
+    const ee = game.endedEarly ? { ph: game.endedEarly.ph, i: game.endedEarly.i } : undefined;
+    return { s: game.seed, hu: game.humans, ph: game.phase, i: game.idx, so, lot: L, hm, ev, sp: prefs.speed, pa: paused ? 1 : 0, rc, aq, ee };
   }
 
   // Guest: rebuild a full game from the host's snapshot.
@@ -801,14 +913,15 @@
       (acc ? soldAcc : soldLive)[pid] = { status: 'sold', team, price, bids };
     }
     const results = {}, log = [];
-    const liveDone = st.ph === 'live' ? st.i : liveQ.length;
+    const ee = st.ee && typeof st.ee.i === 'number' ? st.ee : null;
+    const liveDone = st.ph === 'live' ? st.i : ee && ee.ph === 'live' ? ee.i : liveQ.length;
     for (let k = 0; k < liveDone; k++) {
       const pid = liveQ[k];
       results[pid] = soldLive[pid] || { status: 'unsold' };
       log.unshift({ pid, ...results[pid], phase: 'live' });
     }
     const accQ = (st.aq || []).map(n => 'p' + n).filter(pid => byId[pid]);
-    const accDone = st.ph === 'accelerated' ? st.i : st.ph === 'done' ? accQ.length : 0;
+    const accDone = st.ph === 'accelerated' ? st.i : ee ? (ee.ph === 'accelerated' ? ee.i : 0) : st.ph === 'done' ? accQ.length : 0;
     for (let k = 0; k < accDone; k++) {
       const pid = accQ[k];
       if (soldAcc[pid]) results[pid] = soldAcc[pid];
@@ -818,6 +931,7 @@
     if (st.aq) g.accQueue = accQ;
     if (st.ph === 'recall') g.recall = { ai: Object.fromEntries(Object.entries(st.rc || {}).map(([n, t]) => ['p' + n, (t || []).filter(x => TEAM[x])])) };
     g.phase = st.ph; g.idx = st.i; g.results = results; g.log = log;
+    if (ee) g.endedEarly = { ph: ee.ph, i: ee.i, reached: ee.ph === 'live' ? ee.i : DATA.players.length };
     g.starred = net.stars;
     let L = null;
     if (st.lot && byId['p' + st.lot.p]) {
@@ -955,7 +1069,7 @@
         (marquee[0] && purse >= 1200 ? `There is room for one big signing up to about ${fmt(Math.round(purse * 0.55 / 25) * 25)}, keeping the rest for depth. ` : purse < 1000 ? 'Money is tight: go for value and uncapped depth rather than a bidding war. ' : '') +
         (top.length ? `Priority: ${top.join(', then ')}.` : 'The squad is balanced; buy the best available.') +
         (osOpen <= 0 ? ' No overseas slots left.' : ` ${osOpen} overseas ${osOpen === 1 ? 'slot' : 'slots'} open.`);
-    const row = x => `<li><span class="name">${x.p.id in (game?.starred || {}) ? '★ ' : ''}${esc(x.p.name)}${x.p.overseas ? '<span class="os"> ✈</span>' : ''}<span class="sub">${ROLE_ONE[x.p.role]} · Set ${esc(x.p.set)} · base ${fmt(x.p.base)}</span></span><span class="amt">${range(x.lo, x.hi)}</span>${game ? `<button class="icon-btn star sm" data-sstar="${x.p.id}" aria-pressed="${x.p.id in game.starred}" aria-label="Star ${esc(x.p.name)}">${x.p.id in game.starred ? '★' : '☆'}</button>` : ''}</li>`;
+    const row = x => `<li><span class="name"><button class="link" data-profile="${x.p.id}">${x.p.id in (game?.starred || {}) ? '★ ' : ''}${esc(x.p.name)}</button>${x.p.overseas ? '<span class="os"> ✈</span>' : ''}<span class="sub">${ROLE_ONE[x.p.role]} · Set ${esc(x.p.set)} · base ${fmt(x.p.base)}</span></span><span class="amt">${range(x.lo, x.hi)}</span>${game ? `<button class="icon-btn star sm" data-sstar="${x.p.id}" aria-pressed="${x.p.id in game.starred}" aria-label="Star ${esc(x.p.name)}">${x.p.id in game.starred ? '★' : '☆'}</button>` : ''}</li>`;
     const group = (title, list, empty) => `<div class="scout-group"><h3 class="h3">${title}</h3><ol class="log scout-list">${list.length ? list.map(row).join('') : `<li class="empty-li">${empty}</li>`}</ol></div>`;
     return `
       <div class="scout-head" style="--c:${t.color}">${paddle(teamId)}<div><b>${esc(t.name)}</b><div class="hint" style="margin:2px 0 0">${progressed ? 'Needs at the start, and what is still open now' : 'Needs going into the auction'}</div></div></div>
@@ -1006,7 +1120,7 @@
   function updateFab() {
     const view = route === 'how' ? 'teams' : route;
     const has = view !== 'teams' || picked.length || myTeams().length;
-    $('#scoutFab').hidden = !has || !$('#scout').hidden || !$('#dialog').hidden;
+    $('#scoutFab').hidden = !has || !$('#scout').hidden || !$('#dialog').hidden || !$('#profile').hidden;
     document.body.dataset.route = view;
   }
   // ---------- squads ----------
@@ -1060,6 +1174,7 @@
     if (r?.status === 'sold') return { key: 'sold', html: myTeams().includes(r.team) ? `<span class="st-mine">In your squad · ${fmt(r.price)}</span>` : `<span class="st-sold">Sold · ${fmt(r.price)}</span> ${swatch(r.team)}` };
     if (r?.status === 'unsold') return { key: 'unsold', html: '<span class="st-unsold">Unsold</span>' };
     if (game?.lot?.pid === p.id) return { key: 'up', html: '<span class="chip">On the block</span>' };
+    if (game?.phase === 'done') return { key: 'up', html: '<span class="st-up">Not reached</span>' };
     return { key: 'up', html: '<span class="st-up">Yet to come</span>' };
   }
   function renderPlayers() {
@@ -1075,6 +1190,7 @@
     if (sort === 'base') list.sort((a, b) => b.base - a.base || a.sr - b.sr);
     if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'age') list.sort((a, b) => a.age - b.age);
     $('#pCount').textContent = `${list.length} of ${DATA.players.length} players` + (game ? '' : ' · start an auction to star players and set max bids');
     $('#pBody').innerHTML = list.map(p => {
       const starred = game && p.id in game.starred;
@@ -1082,7 +1198,7 @@
       const canProxy = starred && s.key === 'up' && game.humans.length;
       return `<tr class="${game?.lot?.pid === p.id ? 'current' : ''}">
         <td><button class="icon-btn star" data-star="${p.id}" aria-pressed="${!!starred}" aria-label="Star ${esc(p.name)}" ${game ? '' : 'disabled'}>${starred ? '★' : '☆'}</button></td>
-        <td><div class="pname">${esc(p.name)}${p.overseas ? '<span class="os"> ✈</span>' : ''}</div><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'}</div></td>
+        <td><button class="pname link" data-profile="${p.id}">${esc(p.name)}${p.overseas ? '<span class="os"> ✈</span>' : ''}</button><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'} · ${p.age}</div></td>
         <td><span class="chip">${p.set}</span></td>
         <td>${ROLE_ONE[p.role]}</td>
         <td class="num">${fmt(p.base)}</td>
@@ -1143,6 +1259,7 @@
     const topUnsold = DATA.players.filter(p => game.results[p.id]?.status === 'unsold').sort((a, b) => b.rating - a.rating).slice(0, 8);
 
     box.innerHTML = `
+      ${done && game.endedEarly ? `<div class="card resume early"><div><b>Ended early</b><div class="hint" style="margin:2px 0 0">${game.endedEarly.ph === 'live' ? `Stopped after ${game.endedEarly.i} of ${DATA.players.length} players; ${DATA.players.length - game.endedEarly.i} were never called.` : 'Stopped during the final round.'} Grades use what each team bought, so unspent purses and open slots still cost points.</div></div></div>` : ''}
       ${done ? '' : `<div class="card resume"><div><b>Auction in progress</b><div class="hint" style="margin:2px 0 0">${progressText()} · these are results so far</div></div><a class="btn primary" href="#room">Back to the room</a></div>`}
       <div class="stats">
         <div class="stat"><b>${sold.length}</b><span>players sold</span></div>

@@ -529,3 +529,33 @@ table.recall td:last-child { white-space: normal; }
   body[data-route="room"] .fab > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   body[data-route="room"] .fab-icon { width: 32px; height: 32px; }
 }
+
+/* Clickable player names (open the profile) */
+.name-btn, button.link { all: unset; cursor: pointer; }
+.name-btn { font: inherit; color: inherit; text-wrap: balance; }
+.name-btn:hover, button.link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: rgba(242,193,78,.6); }
+.name-btn:focus-visible, button.link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+button.link { font-weight: inherit; }
+.players button.pname { font-weight: 600; }
+
+/* Going once / twice countdown: drains as the hammer comes down */
+.callbar { overflow: hidden; }
+.clock { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.06); opacity: 0; transition: opacity .2s; }
+.clock i { display: block; height: 100%; width: 100%; transform-origin: left center; background: linear-gradient(90deg, #ff5a3c, var(--saffron), var(--gold)); }
+.clock.run { opacity: 1; }
+.clock.run i { animation: drain var(--ms, 2000ms) linear forwards; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Player profile */
+.profile-box { max-width: 560px; }
+.prof-head { padding: 16px; border-radius: 14px; margin-bottom: 14px; background: linear-gradient(120deg, color-mix(in srgb, var(--rc) 45%, var(--room-2)), var(--room-2) 85%); }
+.prof-name { font: 700 clamp(30px, 6vw, 44px)/1 var(--display); margin: 12px 0 0; }
+.prof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.prof-stats .stat b { font-size: 22px; }
+.prof-status { margin: 0 0 12px; }
+.prof-status b, .prof-fit b { display: block; font: 700 15px var(--display); color: var(--gold); letter-spacing: .04em; margin-bottom: 4px; }
+.prof-fit ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.prof-fit li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.prof-max { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; }
+
+.resume.early { border-color: rgba(255,138,31,.45); background: rgba(255,138,31,.08); }

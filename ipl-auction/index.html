@@ -87,6 +87,7 @@
         <details class="faq"><summary>What is a max bid?</summary><p>Star a player on the Players page and set a max. When he comes up, the game bids for you up to that amount, even while you fast-forward.</p></details>
         <details class="faq"><summary>How do private rooms work?</summary><p>One person creates a room and shares its 5-letter code. Friends open this same page, enter the code and pick a franchise each (2 to 10 players). The host starts the auction; computer teams take any franchise nobody picked. Everyone must have the page open at the same time, and a team whose player leaves is handed to the computer.</p></details>
         <details class="faq"><summary>How are grades worked out?</summary><p>Every team starts at 100 and loses points for specific problems: overpaying against a player's value, leaving money unspent, gaps by role, open slots left empty, or a big purse with no marquee signing. Good-value buys win a few points back. The results page lists each deduction.</p></details>
+        <details class="faq"><summary>Can I stop before the end?</summary><p>Yes. Choose More, then End auction now. Players not yet called are left out, and grades are worked out from what each team bought.</p></details>
         <details class="faq"><summary>Is my game saved?</summary><p>Solo and same-device games are saved in this browser after every lot. Private rooms live only while the host has the page open.</p></details>
       </section>
     </section>
@@ -113,7 +114,7 @@
               </div>
               <div class="scr-row scr-main">
                 <div class="name-wrap">
-                  <h2 class="lot-name" id="lotName"></h2>
+                  <h2 class="lot-name"><button class="name-btn" id="lotName" title="Player profile"></button></h2>
                   <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
                 </div>
                 <div class="bid" id="bidAmt">—</div>
@@ -126,6 +127,7 @@
             <div class="callbar" id="callBar">
               <div class="pips" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="call" id="callLine">&nbsp;</div>
+              <div class="clock" id="clock" aria-hidden="true"><i></i></div>
             </div>
             <div class="stamp" id="stamp" hidden></div>
           </article>
@@ -150,6 +152,7 @@
               <button id="toAccelBtn">Jump to the final round</button>
               <button id="toEndBtn">Simulate to the end</button>
               <button id="sound">Sound: off</button>
+              <button id="endNowBtn">End auction now (keep grades)</button>
               <button id="restartBtn" class="danger">Restart auction</button>
             </div>
           </div>
@@ -195,7 +198,7 @@
         <select id="pRole" aria-label="Role"><option value="">All roles</option><option value="BAT">Batters</option><option value="WK">Wicketkeepers</option><option value="AR">All-rounders</option><option value="PACE">Pace</option><option value="SPIN">Spin</option></select>
         <select id="pOrigin" aria-label="Origin"><option value="">India & overseas</option><option value="in">India</option><option value="os">Overseas</option></select>
         <select id="pStatus" aria-label="Status"><option value="">Any status</option><option value="up">Yet to come</option><option value="sold">Sold</option><option value="unsold">Unsold</option><option value="star">Starred</option></select>
-        <select id="pSort" aria-label="Sort"><option value="order">Auction order</option><option value="price">Price paid</option><option value="base">Base price</option><option value="rating">Rating</option><option value="name">Name</option></select>
+        <select id="pSort" aria-label="Sort"><option value="order">Auction order</option><option value="price">Price paid</option><option value="base">Base price</option><option value="rating">Rating</option><option value="name">Name</option><option value="age">Age (youngest first)</option></select>
       </div>
       <p class="hint" id="pCount"></p>
       <div class="table-wrap">
@@ -224,6 +227,13 @@
       </div>
       <div class="team-tabs" id="scoutTabs" role="tablist"></div>
       <div id="scoutBody"></div>
+    </div>
+  </div>
+
+ <div class="dialog scout-dialog" id="profile" hidden role="dialog" aria-modal="true" aria-labelledby="profName">
+    <div class="scout-box card profile-box">
+      <div class="scout-top"><span class="h3" style="margin:0">Player profile</span><button class="icon-btn" id="profClose" aria-label="Close">✕</button></div>
+      <div id="profBody"></div>
     </div>
   </div>
 
