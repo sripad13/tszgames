@@ -769,7 +769,7 @@
     roomApi = r || null;
     // Off claude.ai (GitHub Pages, the custom domain): use the public relay instead.
     if (!c && window.MqttRoom && typeof WebSocket !== 'undefined') {
-      roomApi = { transport: 'relay', join: n => window.MqttRoom.join(n) };
+      roomApi = { transport: 'relay' };
       roomDiag.use = 'online relay';
     }
     if (roomApi && roomApi.transport !== 'relay') {
@@ -810,12 +810,12 @@
       const hosted = !!(window.claude && typeof window.claude.use === 'function');
       box.innerHTML = `<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">${hosted
         ? 'Online rooms could not connect in this view. Open the game in its own browser tab on claude.ai while signed in (not the chat side panel), then try again. Friends need access to the page too.'
-        : 'Online rooms work only in the copy of this game hosted on claude.ai. Here you can still play on one device with "Same device".'}</div><div class="diag">${esc(diagText())}</div></div>${hosted ? '<button class="btn" id="netRetry">Try again</button>' : ''}</div>`;
+        : 'Online rooms work only in the copy of this game hosted on claude.ai. Here you can still play on one device with "Same device".'}</div></div>${hosted ? '<button class="btn" id="netRetry">Try again</button>' : ''}</div>`;
       const rt = $('#netRetry'); if (rt) rt.onclick = () => connectRoomApi();
       return;
     }
     box.innerHTML = `<div class="card net-card">
-      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div><div class="diag">${esc(diagText())}</div></div>
+      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div></div>
       <div class="net-form">
         <input id="netName" maxlength="18" placeholder="Your name" aria-label="Your name" value="${esc(net.name || prefs.name || '')}">
         <button class="btn primary" id="netCreate">Create room</button>
@@ -839,7 +839,23 @@
     let ch = null, filter = false;
     const btns = $$('#netCreate, #netJoin'); btns.forEach(b => { b.disabled = true; });
     if (roomApi.transport === 'relay') toast('Connecting to the room…');
-    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); roomDiag.join = ch.server ? 'relay ' + ch.server : 'own room'; }
+    try {
+      if (roomApi.transport === 'relay') {
+        // The host takes the first relay that echoes back, and writes it into the code's first
+        // character; guests read it from there, so a room never splits across relays.
+        const count = window.MqttRoom.brokers().length;
+        const conn = await window.MqttRoom.open(role === 'host' ? {} : { index: CODE_CHARS.indexOf(code[0]) % count });
+        if (role === 'host') {
+          const firsts = [...CODE_CHARS].filter((ch0, i) => i % count === conn.index);
+          code = firsts[Math.floor(Math.random() * firsts.length)] + code.slice(1);
+        }
+        ch = conn.room('ipl27-' + code.toLowerCase());
+        roomDiag.join = 'relay ' + conn.server;
+      } else {
+        ch = await roomApi.join('ipl27-' + code.toLowerCase());
+        roomDiag.join = 'own room';
+      }
+    }
     catch (e) {
       if (roomApi.transport === 'relay') {
         roomDiag.err = String(e && (e.code || e.message) || 'failed');
@@ -851,6 +867,7 @@
       ch = roomApi; filter = true; roomDiag.join = 'shared lobby (' + String(e && e.code || 'refused') + ')'; // fall back to the shared lobby, filtered by code
     }
     btns.forEach(b => { b.disabled = false; });
+    try { console.info('[room]', diagText(), '· code', code); } catch {}
     if (ch.onConnection) { try { ch.onConnection(ok => { roomDiag.link = ok; if (route === 'lobby') renderLobby(); }); } catch {} }
     Object.assign(net, { role, code, ch, filter, name, myTeam: null, lastSeq: {}, teamOf: {}, seq: 0, lastSnap: '', started: false, hostSeen: Date.now(), pending: null, stars: {} });
     clearTimeout(timer);
@@ -891,7 +908,6 @@
           <div class="h3">Private room</div>
           <div class="room-code">${esc(net.code)}</div>
           <div class="hint">Friends open this page, choose Join and enter this code. 2 to 10 players; the computer plays every franchise nobody picks.</div>
-          <div class="diag">${esc(diagText())} · people here: ${roomPeers().length}</div>
         </div>
         <div class="row gap-s"><button class="btn" id="copyCode">Copy code</button><button class="btn ghost danger" id="leaveRoom">Leave room</button></div>
       </div>
@@ -1158,7 +1174,7 @@
         (marquee[0] && purse >= 1200 ? `There is room for one big signing up to about ${fmt(Math.round(purse * 0.55 / 25) * 25)}, keeping the rest for depth. ` : purse < 1000 ? 'Money is tight: go for value and uncapped depth rather than a bidding war. ' : '') +
         (top.length ? `Priority: ${top.join(', then ')}.` : 'The squad is balanced; buy the best available.') +
         (osOpen <= 0 ? ' No overseas slots left.' : ` ${osOpen} overseas ${osOpen === 1 ? 'slot' : 'slots'} open.`);
-    const row = x => `<li><span class="name"><button class="link" data-profile="${x.p.id}">${x.p.id in (game?.starred || {}) ? '★ ' : ''}${esc(x.p.name)}</button>${x.p.overseas ? '<span class="os"> ✈</span>' : ''}<span class="sub">${ROLE_ONE[x.p.role]} · Set ${esc(x.p.set)} · base ${fmt(x.p.base)}</span></span><span class="amt">${range(x.lo, x.hi)}</span>${game ? `<button class="icon-btn star sm" data-sstar="${x.p.id}" aria-pressed="${x.p.id in game.starred}" aria-label="Star ${esc(x.p.name)}">${x.p.id in game.starred ? '★' : '☆'}</button>` : ''}</li>`;
+    const row = x => `<li><span class="name"><button class="link" data-profile="${x.p.id}">${x.p.id in (game?.starred || {}) ? '★ ' : ''}${esc(x.p.name)}</button>${x.p.overseas ? '<span class="os"> ✈</span>' : ''}<span class="sub">${ROLE_ONE[x.p.role]} · Set&nbsp;${esc(x.p.set)} · <span style="white-space:nowrap">base ${fmt(x.p.base)}</span></span></span><span class="amt">${range(x.lo, x.hi)}</span>${game ? `<button class="icon-btn star sm" data-sstar="${x.p.id}" aria-pressed="${x.p.id in game.starred}" aria-label="Star ${esc(x.p.name)}">${x.p.id in game.starred ? '★' : '☆'}</button>` : ''}</li>`;
     const group = (title, list, empty) => `<div class="scout-group"><h3 class="h3">${title}</h3><ol class="log scout-list">${list.length ? list.map(row).join('') : `<li class="empty-li">${empty}</li>`}</ol></div>`;
     return `
       <div class="scout-head" style="--c:${t.color}">${paddle(teamId)}<div><b>${esc(t.name)}</b><div class="hint" style="margin:2px 0 0">${progressed ? 'Needs at the start, and what is still open now' : 'Needs going into the auction'}</div></div></div>

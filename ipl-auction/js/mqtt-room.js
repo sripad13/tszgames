@@ -3,14 +3,19 @@
  *
  * Gives the game the same small interface as claude.ai's `room` capability
  * (presence, peers, onPeers, onConnection, connected, leave), carried over a
- * public MQTT broker on WebSockets. Each player publishes ONE retained message
- * on their own topic (their presence); everyone subscribes to the room's topics.
- * A last-will message clears a player who drops off, and a heartbeat hides
- * anyone silent for over a minute.
+ * public MQTT broker on secure WebSockets.
  *
- * Brokers are tried in order. To use your own (recommended for heavy use),
- * set window.IPL_ROOM_BROKERS = ['wss://your-broker/mqtt'] before this file,
- * or add ?broker=wss://... to the page address for testing.
+ * Deliberately uses only the plainest MQTT: ONE topic per room (no wildcards,
+ * no retained messages, which public brokers often restrict). Everyone
+ * publishes their whole state on that topic when it changes and every 3 s;
+ * newcomers are answered at once; anyone silent for 12 s counts as gone.
+ *
+ * A broker only counts as working once our own test message comes back
+ * through it. The host's working broker is written into the room code's first
+ * character, so everyone in a room uses the same broker.
+ *
+ * Use your own broker by setting window.IPL_ROOM_BROKERS = ['wss://.../mqtt']
+ * before this file, or ?broker=wss://a,wss://b in the page address for testing.
  */
 (function (root) {
   const DEFAULT_BROKERS = [
@@ -18,9 +23,9 @@
     'wss://broker.emqx.io:8084/mqtt',
     'wss://test.mosquitto.org:8081/mqtt',
   ];
-  const PREFIX = 'thesportzine/ipl27-mock/v1/';
-  const HEARTBEAT_MS = 20000;
-  const STALE_MS = 65000;
+  const PREFIX = 'thesportzine/ipl27-mock/v2/';
+  const BEAT_MS = 3000;
+  const GONE_MS = 12000;
   const MAX_BYTES = 8192;
 
   let libPromise = null;
@@ -41,128 +46,172 @@
   function brokers() {
     try {
       const q = new URLSearchParams(location.search).get('broker');
-      if (q && /^wss?:\/\//.test(q)) return [q];
+      if (q) { const list = q.split(',').filter(u => /^wss?:\/\//.test(u)); if (list.length) return list; }
     } catch {}
     return Array.isArray(root.IPL_ROOM_BROKERS) && root.IPL_ROOM_BROKERS.length ? root.IPL_ROOM_BROKERS : DEFAULT_BROKERS;
   }
 
   const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  const enc = new TextEncoder(), dec = new TextDecoder();
 
-  function connectOne(mqtt, url, opts) {
+  // Connect, subscribe to a private probe topic, and wait for our own message to come back.
+  function tryBroker(mqtt, url, me) {
     return new Promise((resolve, reject) => {
-      const client = mqtt.connect(url, opts);
-      const t = setTimeout(() => { client.end(true); reject(new Error('timeout')); }, 7000);
-      client.once('connect', () => { clearTimeout(t); resolve(client); });
-      client.once('error', e => { clearTimeout(t); client.end(true); reject(e); });
+      const client = mqtt.connect(url, {
+        clientId: 'ipl27_' + me + '_' + rid(4), clean: true, keepalive: 30,
+        reconnectPeriod: 2000, connectTimeout: 7000,
+      });
+      const probe = PREFIX + 'probe/' + me;
+      const nonce = rid(10);
+      let done = false;
+      const onMsg = (topic, buf) => {
+        if (topic === probe && dec.decode(buf) === nonce && !done) {
+          done = true; clearTimeout(t);
+          client.removeListener('message', onMsg);
+          client.unsubscribe(probe);
+          resolve(client);
+        }
+      };
+      const fail = e => { if (done) return; done = true; clearTimeout(t); client.removeListener('message', onMsg); client.end(true); reject(e); };
+      const t = setTimeout(() => fail(new Error('no echo from ' + url)), 9000);
+      client.once('error', fail);
+      client.once('connect', () => {
+        client.subscribe(probe, { qos: 0 }, (err, granted) => {
+          if (err || !granted || !granted.length || granted[0].qos > 2) return fail(err || new Error('subscribe refused'));
+          client.publish(probe, nonce, { qos: 0 });
+        });
+      });
+      client.on('message', onMsg);
     });
   }
 
-  async function join(name) {
+  // Open a working connection. With `index`, use only that broker (the room's).
+  async function open(opts = {}) {
     const mqtt = await loadLib();
+    const list = brokers();
     const me = rid(12);
-    const base = PREFIX + String(name).toLowerCase().replace(/[^a-z0-9_.-]/g, '') + '/';
-    const myTopic = base + 'p/' + me;
-    const opts = {
-      clientId: 'ipl27_' + me,
-      clean: true,
-      keepalive: 30,
-      reconnectPeriod: 2000,
-      connectTimeout: 7000,
-      will: { topic: myTopic, payload: '', retain: true, qos: 1 },
-    };
-    let client = null, lastErr = null, usedUrl = '';
-    for (const url of brokers()) {
-      try { client = await connectOne(mqtt, url, opts); usedUrl = url; break; }
-      catch (e) { lastErr = e; }
+    const order = typeof opts.index === 'number' ? [opts.index % list.length] : list.map((_, i) => i);
+    let lastErr = null;
+    for (const i of order) {
+      for (let attempt = 0; attempt < (order.length === 1 ? 3 : 1); attempt++) {
+        try {
+          const client = await tryBroker(mqtt, list[i], me);
+          return {
+            index: i, count: list.length,
+            server: list[i].replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''),
+            room: name => makeRoom(client, me, name, list[i]),
+            close: () => client.end(true),
+          };
+        } catch (e) { lastErr = e; }
+      }
     }
-    if (!client) { const e = new Error('no room server reachable'); e.code = 'upstream_error'; e.cause = lastErr; throw e; }
+    const e = new Error('no room server reachable'); e.code = 'upstream_error'; e.cause = lastErr;
+    throw e;
+  }
 
-    let mine = {};
-    let mineStamp = Date.now();
-    const others = new Map(); // peer -> { presence, updatedAt, seen }
-    const peerSubs = new Set();
-    const connSubs = new Set();
+  function makeRoom(client, me, name, url) {
+    const topic = PREFIX + String(name).toLowerCase().replace(/[^a-z0-9_.-]/g, '') + '/bus';
+    let mine = {}, mineJson = '{}', mineStamp = Date.now();
+    const others = new Map(); // peer -> { presence, json, updatedAt, seen }
+    const peerSubs = new Set(), connSubs = new Set();
     let snapshot = Object.freeze([]);
     let pending = { joined: [], left: [], updated: [] };
-    let raf = 0;
-    let lastPub = 0, pubTimer = 0;
-    let closed = false;
+    let flushTimer = 0, pubTimer = 0, lastPub = 0, closed = false;
 
-    const asPeer = (peer, presence, updatedAt, isMe) => Object.freeze({
-      peer, by: null, isMe, sameTab: isMe, kind: 'viewer', guest: false, presence, updatedAt,
-    });
+    const asPeer = (peer, presence, updatedAt, isMe) => Object.freeze({ peer, by: null, isMe, sameTab: isMe, kind: 'viewer', guest: false, presence, updatedAt });
     function rebuild() {
-      const now = Date.now();
       const list = [asPeer(me, Object.freeze({ ...mine }), mineStamp, true)];
-      for (const [peer, o] of others) if (now - o.seen < STALE_MS) list.push(asPeer(peer, o.presence, o.updatedAt, false));
+      for (const [peer, o] of others) list.push(asPeer(peer, o.presence, o.updatedAt, false));
       snapshot = Object.freeze(list);
     }
-    function deliver() {
-      raf = 0;
+    function flush() {
+      flushTimer = 0;
       rebuild();
       const change = { peers: snapshot, joined: pending.joined, left: pending.left, updated: pending.updated };
       pending = { joined: [], left: [], updated: [] };
       peerSubs.forEach(fn => { try { fn(change); } catch (e) { console.error(e); } });
     }
-    const queue = () => { if (!raf) raf = setTimeout(deliver, 16); };
+    const queue = () => { if (!flushTimer) flushTimer = setTimeout(flush, 16); };
 
-    function publishNow() {
-      lastPub = Date.now();
-      pubTimer = 0;
-      if (closed) return;
-      const body = JSON.stringify({ ...mine, _hb: Date.now() });
-      client.publish(myTopic, body, { retain: true, qos: 0 });
+    function send(kind) {
+      if (closed && kind !== 'bye') return;
+      lastPub = Date.now(); clearTimeout(pubTimer); pubTimer = 0;
+      const body = kind === 'bye' ? { p: me, k: 'bye' } : { p: me, k: 'state', d: mine };
+      try { client.publish(topic, JSON.stringify(body), { qos: 0 }); } catch {}
     }
-    function schedulePublish() {
-      const wait = Math.max(0, 120 - (Date.now() - lastPub)); // at most ~8 a second
-      if (!pubTimer) pubTimer = setTimeout(publishNow, wait);
+    function soon() { // at most ~8 messages a second
+      if (pubTimer) return;
+      pubTimer = setTimeout(() => send('state'), Math.max(0, 120 - (Date.now() - lastPub)));
     }
 
-    client.on('message', (topic, buf) => {
-      if (!topic.startsWith(base + 'p/')) return;
-      const peer = topic.slice(base.length + 2);
-      if (!peer || peer === me) return;
-      if (!buf || !buf.length) {
-        if (others.delete(peer)) { pending.left.push({ peer }); queue(); }
+    function onMessage(t, buf) {
+      if (t !== topic || !buf || buf.length > MAX_BYTES) return;
+      let m;
+      try { m = JSON.parse(dec.decode(buf)); } catch { return; }
+      if (!m || typeof m.p !== 'string' || m.p === me || m.p.length > 40) return;
+      if (m.k === 'bye') {
+        if (others.delete(m.p)) { pending.left.push({ peer: m.p }); queue(); }
         return;
       }
-      if (buf.length > MAX_BYTES) return;
-      let data;
-      try { data = JSON.parse(new TextDecoder().decode(buf)); } catch { return; }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-      const hb = typeof data._hb === 'number' ? data._hb : Date.now();
-      delete data._hb;
-      // A retained message from a player long gone (no heartbeat since) is ignored.
-      if (Date.now() - hb > STALE_MS * 2) return;
-      const known = others.has(peer);
-      others.set(peer, { presence: Object.freeze(data), updatedAt: Date.now(), seen: Date.now() });
-      (known ? pending.updated : pending.joined).push({ peer });
-      queue();
-    });
-    client.on('connect', () => { connSubs.forEach(fn => fn(true)); publishNow(); });
-    client.on('close', () => connSubs.forEach(fn => fn(false)));
-    client.on('offline', () => connSubs.forEach(fn => fn(false)));
+      if (m.k !== 'state' || !m.d || typeof m.d !== 'object' || Array.isArray(m.d)) return;
+      const json = JSON.stringify(m.d);
+      const prev = others.get(m.p);
+      if (!prev) {
+        others.set(m.p, { presence: Object.freeze(m.d), json, updatedAt: Date.now(), seen: Date.now() });
+        pending.joined.push({ peer: m.p }); queue();
+        soon(); // say hello back so the newcomer sees us straight away
+      } else {
+        prev.seen = Date.now();
+        if (prev.json !== json) {
+          others.set(m.p, { presence: Object.freeze(m.d), json, updatedAt: Date.now(), seen: Date.now() });
+          pending.updated.push({ peer: m.p }); queue();
+        }
+      }
+    }
+    client.on('message', onMessage);
+    const onConnect = () => { connSubs.forEach(fn => fn(true)); client.subscribe(topic, { qos: 0 }); send('state'); };
+    const onDown = () => connSubs.forEach(fn => fn(false));
+    client.on('connect', onConnect);
+    client.on('close', onDown);
+    client.on('offline', onDown);
+    client.subscribe(topic, { qos: 0 });
 
-    await new Promise((resolve, reject) => client.subscribe(base + 'p/+', { qos: 0 }, e => (e ? reject(e) : resolve())));
-
-    // Heartbeat: keep my presence fresh, and drop anyone who went quiet.
-    const hb = setInterval(() => {
+    // Heartbeat, and drop anyone who has gone quiet.
+    const beat = setInterval(() => {
       if (closed) return;
-      publishNow();
+      send('state');
       const now = Date.now();
-      for (const [peer, o] of others) if (now - o.seen > STALE_MS) { others.delete(peer); pending.left.push({ peer }); }
-      queue();
-    }, HEARTBEAT_MS);
-    // Others' heartbeats refresh `seen` through the message handler above.
+      for (const [peer, o] of others) if (now - o.seen > GONE_MS) { others.delete(peer); pending.left.push({ peer }); }
+      if (pending.left.length) queue();
+    }, BEAT_MS);
 
-    const api = {
-      name, transport: 'mqtt', server: usedUrl.replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''),
+    // Phones drop sockets while locked: on waking or regaining the network, reconnect at once.
+    let lastWake = 0;
+    const wake = () => {
+      if (closed || document.hidden || Date.now() - lastWake < 3000) return;
+      lastWake = Date.now();
+      if (!client.connected) { try { client.reconnect(); } catch {} return; }
+      let answered = false;
+      client.publish(topic, JSON.stringify({ p: me, k: 'state', d: mine }), { qos: 1 }, () => { answered = true; });
+      setTimeout(() => { if (!answered && !closed) { try { client.end(true, {}, () => client.reconnect()); } catch {} } }, 4000);
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('focus', wake);
+    const bye = () => { if (!closed) send('bye'); };
+    window.addEventListener('pagehide', bye);
+
+    rebuild();
+    return {
+      name, transport: 'mqtt', server: url.replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''),
       presence(patch) {
         if (closed) return Promise.reject({ code: 'invalid_argument', message: 'room left' });
-        for (const [k, v] of Object.entries(patch || {})) { if (v === null) delete mine[k]; else mine[k] = v; }
-        if (JSON.stringify(mine).length > MAX_BYTES - 64) return Promise.reject({ code: 'invalid_argument', message: 'presence too large' });
-        mineStamp = Date.now();
-        schedulePublish();
+        const next = { ...mine };
+        for (const [k, v] of Object.entries(patch || {})) { if (v === null) delete next[k]; else next[k] = v; }
+        const json = JSON.stringify(next);
+        if (enc.encode(json).length > MAX_BYTES - 200) return Promise.reject({ code: 'invalid_argument', message: 'presence too large' });
+        mine = next; mineStamp = Date.now();
+        if (json !== mineJson) { mineJson = json; soon(); }
         queue();
         return Promise.resolve();
       },
@@ -178,34 +227,21 @@
       on() { return () => {}; },
       async leave() {
         if (closed) return;
+        send('bye');
         closed = true;
-        clearInterval(hb); clearTimeout(pubTimer);
-        await new Promise(res => client.publish(myTopic, '', { retain: true, qos: 1 }, () => res()));
+        clearInterval(beat); clearTimeout(pubTimer); clearTimeout(flushTimer);
+        client.removeListener('message', onMessage);
+        client.removeListener('connect', onConnect);
+        document.removeEventListener('visibilitychange', wake);
+        window.removeEventListener('online', wake);
+        window.removeEventListener('focus', wake);
+        window.removeEventListener('pagehide', bye);
+        await new Promise(res => setTimeout(res, 150));
         client.end(false);
         peerSubs.clear(); connSubs.clear();
       },
     };
-    // Phones drop sockets while locked. On waking or regaining the network,
-    // reconnect at once instead of waiting for the keep-alive to notice.
-    let lastWake = 0;
-    const wake = () => {
-      if (closed || document.hidden || Date.now() - lastWake < 3000) return;
-      lastWake = Date.now();
-      if (!client.connected) { try { client.reconnect(); } catch {} }
-      else {
-        // The socket may look open but be dead: a quick publish; if no answer comes, force a new connection.
-        let answered = false;
-        client.publish(myTopic, JSON.stringify({ ...mine, _hb: Date.now() }), { retain: true, qos: 1 }, () => { answered = true; });
-        setTimeout(() => { if (!answered && !closed) { try { client.end(true, {}, () => client.reconnect()); } catch {} } }, 4000);
-      }
-    };
-    document.addEventListener('visibilitychange', wake);
-    window.addEventListener('online', wake);
-    window.addEventListener('focus', wake);
-    window.addEventListener('pagehide', () => { if (!closed) { try { client.publish(myTopic, '', { retain: true, qos: 0 }); } catch {} } });
-    rebuild();
-    return api;
   }
 
-  root.MqttRoom = { join, brokers, load: loadLib };
+  root.MqttRoom = { open, brokers, load: loadLib };
 })(window);

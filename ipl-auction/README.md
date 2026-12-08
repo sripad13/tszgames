@@ -49,7 +49,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 
 ## How private rooms connect
 
-- **On GitHub Pages / iplauction.thesportzine.com:** through a free public MQTT relay over secure WebSockets (`js/mqtt-room.js`, with the MQTT.js library bundled in `js/vendor/`). No account or server needed. The relays tried in order are HiveMQ, EMQX and Mosquitto public brokers. Room messages (names, team picks, bids) travel through a public service and are not private; the 5-letter code only keeps rooms apart.
+- **On GitHub Pages / iplauction.thesportzine.com:** through a free public MQTT relay over secure WebSockets (`js/mqtt-room.js`, with the MQTT.js library bundled in `js/vendor/`). No account or server needed. It uses only plain publish/subscribe on one topic per room (no wildcards or retained messages, which public relays often restrict); everyone repeats their state every 3 seconds. The host takes the first relay that echoes a test message back (HiveMQ, then EMQX, then Mosquitto) and the room code's first character records it, so all players land on the same relay. Room messages (names, team picks, bids) travel through a public service and are not private; the code only keeps rooms apart.
 - **Your own relay (recommended if many people play):** create a free MQTT broker (for example HiveMQ Cloud or EMQX Serverless) with WebSocket access, then add this line to `index.html` before `js/mqtt-room.js`:
   ```html
   <script>window.IPL_ROOM_BROKERS = ['wss://YOUR-BROKER-HOST:8884/mqtt'];</script>
@@ -57,7 +57,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
   For a quick test you can also add `?broker=wss://...` to the page address.
 - **On claude.ai:** the hosted copy uses claude.ai's own live room feature instead.
 
-A small status line under the Private room box shows which way it connected, so problems can be reported.
+For troubleshooting, the browser console logs which relay a room connected through (`[room] …`).
 
 ## Rules modelled
 

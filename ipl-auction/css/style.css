@@ -595,3 +595,15 @@ button.link { font-weight: inherit; }
 }
 
 .diag { margin-top: 6px; font: 500 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #9fb0d6; opacity: .85; }
+
+/* Scout picks: name, details and price stacked; star on the right; no inner scroll */
+.scout-list { max-height: none; overflow: visible; }
+.scout-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name star" "amt star";
+  column-gap: 10px; row-gap: 4px; align-items: center; padding: 10px 0;
+}
+.scout-list li.empty-li { display: block; }
+.scout-list .name { grid-area: name; min-width: 0; }
+.scout-list .name button.link { font-weight: 600; }
+.scout-list .amt { grid-area: amt; font: 700 17px var(--display); color: var(--gold); white-space: nowrap; }
+.scout-list .star { grid-area: star; align-self: center; width: 36px; height: 36px; }
