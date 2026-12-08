@@ -281,19 +281,24 @@
       <path d="${d}" fill="none" stroke="#e10600" stroke-width="13" stroke-dasharray="5 5" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="#f2f2f2" stroke-width="13" stroke-dasharray="5 5" stroke-dashoffset="5" stroke-linejoin="round" opacity=".9"/>
       <path d="${d}" fill="none" stroke="${wet ? '#2e333b' : '#3b3e46'}" stroke-width="9.5" stroke-linejoin="round" id="trackPath"/>
-      <path id="drsZone" fill="none" stroke="#00d26a" stroke-width="9.5" stroke-linecap="round" opacity=".35"/>
+      <g id="aeroZones"></g>
       <path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".8" stroke-dasharray="2 7"/>
       <g id="sfLine"></g>
       <g id="cars"></g>
       ${wet ? '<g class="rain">' + Array.from({ length: 46 }, (_, i) => `<line x1="${(i * 37) % 600}" y1="${(i * 53) % 380}" x2="${(i * 37) % 600 - 6}" y2="${(i * 53) % 380 + 14}"/>`).join('') + '</g>' : ''}
       <text x="18" y="30" class="trk-name">${esc(race.circuit.toUpperCase())}</text>
       <text x="18" y="48" class="trk-sub">${race.laps} LAPS · ${T.km.toFixed(3)} KM · ${TYPE[race.type].toUpperCase()}</text>
-      <text x="584" y="370" text-anchor="end" class="trk-note">DRS zone in green</text>`;
+      <text x="584" y="370" text-anchor="end" class="trk-note">Straight Mode zones in blue</text>`;
     trackEl = $('#trackPath');
     trackLen = trackEl.getTotalLength();
-    let drs = '';
-    for (let k = 0; k <= 24; k++) { const p = trackEl.getPointAtLength(trackLen * (0.9 + 0.1 * k / 24) % trackLen || 0); drs += (k ? ' L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }
-    $('#drsZone').setAttribute('d', drs);
+    // Active aero: wings open to Straight Mode on the long straights.
+    const N = 360, P = Array.from({ length: N }, (_, i) => trackEl.getPointAtLength(trackLen * i / N));
+    const head = i => { const a = P[(i + 1) % N], b = P[i]; return Math.atan2(a.y - b.y, a.x - b.x); };
+    const turn = i => { let d = head((i + 4) % N) - head((i - 4 + N) % N); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+    const straight = P.map((_, i) => turn(i) < 0.12);
+    const runs = []; let start = -1;
+    for (let i = 0; i < N * 2; i++) { const k = i % N; if (straight[k] && start < 0) start = i; if ((!straight[k] || i === N * 2 - 1) && start >= 0) { if (i - start >= N * 0.06 && start < N) runs.push([start, i]); start = -1; } }
+    $('#aeroZones').innerHTML = runs.slice(0, 6).map(([a, b]) => `<path d="${Array.from({ length: b - a - 2 }, (_, j) => { const q = P[(a + 1 + j) % N]; return (j ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' ')}" fill="none" stroke="#3aa0ff" stroke-width="9.5" stroke-linecap="round" opacity=".38"/>`).join('');
     const p0 = trackEl.getPointAtLength(0), p1 = trackEl.getPointAtLength(3);
     const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
     $('#sfLine').innerHTML = `<rect x="-2" y="-8" width="4" height="16" fill="url(#chq)" transform="translate(${p0.x.toFixed(1)} ${p0.y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
@@ -386,7 +391,7 @@
       el.children[0].textContent = r.out ? '' : i + 1;
       el.children[2].textContent = r.gap;
       el.children[3].innerHTML = r.tyre ? tyre(r.tyre) : '';
-      el.classList.toggle('out', !!r.out); el.classList.toggle('pit', !!r.pit); el.classList.toggle('fl', !!r.fl); el.classList.toggle('drs', !!r.drs);
+      el.classList.toggle('out', !!r.out); el.classList.toggle('pit', !!r.pit); el.classList.toggle('fl', !!r.fl); el.classList.toggle('ovt', !!r.ovt);
       const was = +el.dataset.i;
       if (!calm.matches && el.dataset.i !== undefined && was !== i && !r.out && r.flash !== false) { const c = i < was ? 'gain' : 'loss'; el.classList.remove('gain', 'loss'); void el.offsetWidth; el.classList.add(c); }
       el.dataset.i = i;
@@ -481,11 +486,11 @@
           lastTxt = now;
           const rows = live.map((r, i) => {
             const was = prevPos[r.e.driver];
-            if (t > 0.04 && was != null && r.e.team === 'YOU' && i < was && !live.some(x => x.inPit) && now - (told[r.e.driver] || 0) > 1800 / Math.max(0.3, SPEEDS[speed]) && (told[r.e.driver] = now) && (SFX.pass(), 1)) tick(`🔼 Lap ${lap}: ${esc(surname(r.e.name))} up to P${i + 1}`, true);
+            if (t > 0.04 && was != null && r.e.team === 'YOU' && i < was && !live.some(x => x.inPit) && now - (told[r.e.driver] || 0) > 1800 / Math.max(0.3, SPEEDS[speed]) && (told[r.e.driver] = now) && (SFX.pass(), 1)) tick(`⚡ Lap ${lap}: ${esc(surname(r.e.name))} uses Overtake Mode, up to P${i + 1}`, true);
             if (t > 0.04 && i === 0 && was != null && was !== 0) tick(`🏁 Lap ${lap}: ${esc(surname(r.e.name))} takes the lead`, r.e.team === 'YOU');
             prevPos[r.e.driver] = i;
             if (r.inPit && r.e.team === 'YOU' && !pitTold.has(r.e.driver)) { pitTold.add(r.e.driver); SFX.pit(); tick(`🔧 Lap ${lap}: ${esc(surname(r.e.name))} pits for ${TYRE[r.e.end][0]}s${r.e.note ? ' — slow stop!' : ''}`, true); }
-            return { driver: r.e.driver, gap: i === 0 ? (t === 1 ? 'WINNER' : 'LEADER') : r.inPit ? 'PIT' : '+' + (r.g - leadG).toFixed(1), tyre: sprint ? r.e.start : r.pitted ? r.e.end : r.e.start, pit: r.inPit, fl: t === 1 && r.e.driver === sess.fastest, drs: i > 0 && !sc && r.g - live[i - 1].g < 0.6 && t > 0.05, flash: !live.some(x => x.inPit) };
+            return { driver: r.e.driver, gap: i === 0 ? (t === 1 ? 'WINNER' : 'LEADER') : r.inPit ? 'PIT' : '+' + (r.g - leadG).toFixed(1), tyre: sprint ? r.e.start : r.pitted ? r.e.end : r.e.start, pit: r.inPit, fl: t === 1 && r.e.driver === sess.fastest, ovt: i > 0 && !sc && r.g - live[i - 1].g < 1 && t > 0.05, flash: !live.some(x => x.inPit) };
           });
           dead.forEach(r => rows.push({ driver: r.e.driver, gap: 'OUT', out: true }));
           updateTower(rows);

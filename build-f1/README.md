@@ -5,7 +5,7 @@ A free browser game at **https://buildf1.thesportzine.com**. Spend a $225M budge
 ## Features
 
 - **Garage**: side-view car in your livery and number, parts glow as you pick them, telemetry dials, and a projection (30 simulated seasons) of your likely finish and title chance.
-- **Race weekends**: pick a strategy (Push, Balanced, Save the car), then Sprint, qualifying, five red lights and a live race on the real circuit layout with a timing tower (gaps, tyres, DRS, pit stops, retirements), safety cars, rain, a chequered flag and a podium.
+- **Race weekends**: pick a strategy (Push, Balanced, Save the car), then Sprint, qualifying, five red lights and a live race on the real circuit layout with a timing tower (gaps, tyres, Overtake Mode, pit stops, retirements), Straight Mode active-aero zones on the map, safety cars, rain, a chequered flag and a podium.
 - **Sound**: engine, start lights, pit guns, overtakes, crashes, crowd and fanfare, all synthesised with Web Audio (toggle in the header).
 - **Results**: final standings, points chart through the season and a share card (Share / X / WhatsApp).
 

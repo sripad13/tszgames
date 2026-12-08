@@ -420,7 +420,7 @@ body:not([data-screen="build"]) .budget-bar { display: none; }
 .tr.loss { animation: loss .8s ease-out; }
 @keyframes gain { from { background: rgba(0,210,106,.45); } }
 @keyframes loss { from { background: rgba(255,90,80,.35); } }
-.tr.drs .tc::after { content: "DRS"; margin-left: 3px; font-size: 8px; color: #111; background: var(--green); padding: 0 3px; border-radius: 3px; vertical-align: 1px; }
+.tr.ovt .tc::after { content: "⚡OVT"; margin-left: 3px; font-size: 8px; color: #111; background: #3aa0ff; padding: 0 3px; border-radius: 3px; vertical-align: 1px; }
 .tr .tc { white-space: nowrap; overflow: visible; }
 .tr { grid-template-columns: 22px 4px 58px 1fr 18px; }
 /* cars */
