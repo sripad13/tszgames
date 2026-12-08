@@ -1461,14 +1461,30 @@
         </div>
         <div style="display:grid;gap:16px">
           ${me ? `<div class="card"><h3 class="h3">Share card</h3><canvas id="shareCanvas" width="1080" height="1350"></canvas>
-            <div class="actions"><button class="btn primary" id="dlCard">Download image</button><button class="btn" id="shareCard">Share</button></div></div>` : ''}
+            <div class="actions share-actions">
+              <a class="btn share-x" id="shareX" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> Share on X</a>
+              <a class="btn share-wa" id="shareWa" target="_blank" rel="noopener noreferrer"><span class="wa-dot" aria-hidden="true"></span> Share on WhatsApp</a>
+              <button class="btn" id="shareCard" hidden>Share image</button>
+            </div>
+            <p class="hint" id="shareHint"></p></div>` : ''}
           <div class="card"><h3 class="h3">Top buys</h3><ol class="log">${sold.slice(0, 12).map(x => `<li><span class="name">${esc(x.p.name)}</span>${swatch(x.team)}<span class="amt">${fmt(x.price)}</span></li>`).join('') || '<li class="empty-li">None yet.</li>'}</ol></div>
           <div class="card"><h3 class="h3">Best of the unsold</h3><ol class="log">${topUnsold.map(p => `<li><span class="name">${esc(p.name)}</span><span class="chip">${ROLE_ONE[p.role]}</span><span class="muted">${fmt(p.base)}</span></li>`).join('') || '<li class="empty-li">None.</li>'}</ol></div>
           <div class="card"><h3 class="h3">Export</h3><div class="actions" style="margin:0"><button class="btn" id="csvBtn">Download CSV</button><button class="btn" id="jsonBtn">Download JSON</button><button class="btn" id="copyCsvBtn">Copy CSV</button><button class="btn ghost" id="newBtn">New auction</button></div></div>
         </div>
       </div>`;
 
-    if (me) { drawCard(me); document.fonts?.ready.then(() => drawCard(me)); $('#dlCard').onclick = () => downloadCard(me); $('#shareCard').onclick = () => shareCard(me); }
+    if (me) {
+      drawCard(me); document.fonts?.ready.then(() => drawCard(me));
+      const text = shareText(me), url = SITE_URL;
+      $('#shareX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
+      $('#shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
+      // Phones can attach the card image itself through the share sheet.
+      const probe = typeof File !== 'undefined' ? new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' }) : null;
+      const canFiles = !!(probe && navigator.canShare && navigator.canShare({ files: [probe] }));
+      $('#shareCard').hidden = !canFiles;
+      $('#shareCard').onclick = () => shareCard(me);
+      $('#shareHint').textContent = canFiles ? 'X and WhatsApp share your buys as text with a link. Share image attaches the card.' : 'X and WhatsApp share your buys as text with a link to the game.';
+    }
     $('#csvBtn').onclick = exportCSV;
     $('#jsonBtn').onclick = () => download('ipl-2027-mock-auction.json', new Blob([JSON.stringify(exportRows(), null, 2)], { type: 'application/json' }));
     $('#newBtn').onclick = async () => {
@@ -1507,17 +1523,39 @@
 
   // ---------- share card ----------
   // Share card: the team and a big, readable list of its buys.
-  const iconImgs = {};
-  function roleIcon(role) {
-    if (!iconImgs[role]) {
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${ICON[role]}</svg>`);
-      iconImgs[role] = new Promise(res => { img.onload = () => res(img); img.onerror = () => res(null); });
-    }
-    return iconImgs[role];
-  }
   const cardPrice = l => l >= 100 ? '₹' + ((l / 100) % 1 ? (l / 100).toFixed(2) : String(l / 100)) + ' CRORE' : '₹' + l + ' LAKH';
-  const baseWords = l => l >= 100 ? '₹' + String(+(l / 100).toFixed(2)) + ' crore' : '₹' + l + ' lakh';
+  const baseShort = l => l >= 100 ? '₹' + String(+(l / 100).toFixed(2)) + ' CR' : '₹' + l + ' L';
+  // Colour helpers for the team-coloured card.
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const mixC = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // Same hue, lifted to a bright, saturated tone so dark team colours stay readable on the card.
+  function brighten(h) {
+    let [r, g, b] = rgb(h).map(v => v / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hue = 0;
+    if (d) hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+    const S = Math.max(0.65, d ? d / (1 - Math.abs(mx + mn - 1)) : 0), L = 0.68;
+    const C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((hue / 60) % 2 - 1)), m = L - C / 2;
+    const [a1, b1, c1] = hue < 60 ? [C, X, 0] : hue < 120 ? [X, C, 0] : hue < 180 ? [0, C, X] : hue < 240 ? [0, X, C] : hue < 300 ? [X, 0, C] : [C, 0, X];
+    return '#' + [a1, b1, c1].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  // Indian or overseas, drawn in the icon circle.
+  function drawOrigin(x, cx, cy, overseas, accent) {
+    if (overseas) {
+      x.fillStyle = accent; x.font = '600 46px "Barlow", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('✈', cx + 2, cy + 16); x.textAlign = 'left';
+      return;
+    }
+    x.save(); x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI * 2); x.clip();
+    x.fillStyle = '#ff9933'; x.fillRect(cx - 30, cy - 30, 60, 20);
+    x.fillStyle = '#ffffff'; x.fillRect(cx - 30, cy - 10, 60, 20);
+    x.fillStyle = '#138808'; x.fillRect(cx - 30, cy + 10, 60, 20);
+    x.strokeStyle = '#000080'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 7, 0, Math.PI * 2); x.stroke();
+    x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI * 2); x.stroke();
+  }
   async function drawCard(h) {
     const c = $('#shareCanvas'); if (!c) return;
     const t = TEAM[h], s = game.teams[h];
@@ -1525,30 +1563,48 @@
     const MAX = 9;
     const rows = all.length > MAX ? all.slice(0, MAX - 1) : all;
     const extra = all.length - rows.length;
-    const ROW = 148, TOP = 410;
+    const ROW = 148;
+    // Long team names go on two lines rather than shrinking; everything below moves down.
+    const NAME_MAX = W => W - 400;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = '700 88px "Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+    const twoLines = probe.measureText(t.name.toUpperCase()).width > NAME_MAX(1080) * 1.12;
+    const dy = twoLines ? 74 : 0;
+    const TOP = 410 + dy;
     const nRows = Math.max(1, rows.length + (extra ? 1 : 0));
     const W = 1080, H = TOP + nRows * ROW + 40 + 150;
-    const icons = await Promise.all(['BAT', 'WK', 'AR', 'PACE', 'SPIN'].map(roleIcon));
-    const iconFor = r => icons[['BAT', 'WK', 'AR', 'PACE', 'SPIN'].indexOf(r)];
     c.width = W; c.height = H;
+    // Team theme: the team's colour for the background, a readable version of it for accents.
+    const tc = t.color;
+    const accent = lum(tc) < 0.35 ? brighten(tc) : tc;
+    const accentInk = lum(accent) > 0.45 ? '#141005' : '#ffffff';
     const x = c.getContext('2d');
     const cond = (w, px) => `${w} ${px}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
     const sans = (w, px) => `${w} ${px}px "Barlow", ui-sans-serif, Arial, sans-serif`;
 
     // Background
     const bg = x.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#16224a'); bg.addColorStop(.35, '#0b1124'); bg.addColorStop(1, '#070b18');
+    bg.addColorStop(0, mixC(tc, '#000000', 0.35)); bg.addColorStop(.4, mixC(tc, '#05070d', 0.72)); bg.addColorStop(1, mixC(tc, '#05070d', 0.88));
     x.fillStyle = bg; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,138,31,.14)'; x.beginPath(); x.arc(90, -60, 360, 0, Math.PI * 2); x.fill();
+    x.fillStyle = mixC(tc, '#ffffff', 0.2) + '33'; x.beginPath(); x.arc(W - 120, -80, 420, 0, Math.PI * 2); x.fill();
 
     // Header: event, team, spend
     x.textAlign = 'left';
-    x.fillStyle = '#f2c14e'; x.font = cond(700, 36); x.fillText('IPL 2027 MOCK AUCTION', 60, 100);
-    let size = 88; x.font = cond(700, size);
-    while (x.measureText(t.name.toUpperCase()).width > W - 330 && size > 44) { size -= 4; x.font = cond(700, size); }
-    x.fillStyle = '#ffffff'; x.fillText(t.name.toUpperCase(), 60, 190);
+    x.fillStyle = accent; x.font = cond(700, 36); x.fillText('IPL 2027 MOCK AUCTION', 60, 100);
+    x.fillStyle = '#ffffff';
+    if (twoLines) {
+      const words = t.name.toUpperCase().split(' ');
+      const last = words.pop();
+      let size = 84; x.font = cond(700, size);
+      while (Math.max(x.measureText(words.join(' ')).width, x.measureText(last).width) > NAME_MAX(W) && size > 50) { size -= 4; x.font = cond(700, size); }
+      x.fillText(words.join(' '), 60, 186); x.fillText(last, 60, 186 + 76);
+    } else {
+      let size = 88; x.font = cond(700, size);
+      while (x.measureText(t.name.toUpperCase()).width > NAME_MAX(W) && size > 50) { size -= 4; x.font = cond(700, size); }
+      x.fillText(t.name.toUpperCase(), 60, 190);
+    }
     x.fillStyle = 'rgba(235,238,245,.72)'; x.font = sans(500, 34);
-    x.fillText(`${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left · squad ${E.count(game, h)}`, 60, 248);
+    x.fillText(`${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left · squad ${E.count(game, h)}`, 60, 248 + dy);
     // The team's paddle
     x.save(); x.translate(W - 150, 150); x.rotate(-0.15);
     x.fillStyle = '#2a2d36'; roundRect(x, -10, 56, 20, 96, 6); x.fill();
@@ -1558,17 +1614,17 @@
     x.restore(); x.textAlign = 'left';
 
     // "YOUR BUYS" heading with a count pill
-    x.fillStyle = '#ffffff'; x.font = cond(700, 74); x.fillText('YOUR BUYS', 60, 362);
+    x.fillStyle = '#ffffff'; x.font = cond(700, 74); x.fillText('YOUR BUYS', 60, 362 + dy);
     const hw = x.measureText('YOUR BUYS').width;
-    x.fillStyle = '#f2c14e'; roundRect(x, 60 + hw + 26, 318, 62, 50, 25); x.fill();
-    x.fillStyle = '#1a1405'; x.font = cond(700, 38); x.textAlign = 'center'; x.fillText(String(all.length), 60 + hw + 57, 356); x.textAlign = 'left';
+    x.fillStyle = accent; roundRect(x, 60 + hw + 26, 318 + dy, 62, 50, 25); x.fill();
+    x.fillStyle = accentInk; x.font = cond(700, 38); x.textAlign = 'center'; x.fillText(String(all.length), 60 + hw + 57, 356 + dy); x.textAlign = 'left';
 
     // Panel
     const px0 = 36, pw = W - 72, ph = nRows * ROW;
     const pg = x.createLinearGradient(0, TOP, 0, TOP + ph);
-    pg.addColorStop(0, '#24211b'); pg.addColorStop(.25, '#1b1d24'); pg.addColorStop(1, '#171a22');
+    pg.addColorStop(0, 'rgba(10,12,18,.62)'); pg.addColorStop(1, 'rgba(10,12,18,.78)');
     x.fillStyle = pg; roundRect(x, px0, TOP, pw, ph, 36); x.fill();
-    x.strokeStyle = 'rgba(242,193,78,.7)'; x.lineWidth = 3; roundRect(x, px0, TOP, pw, ph, 36); x.stroke();
+    x.strokeStyle = accent; x.globalAlpha = .75; x.lineWidth = 3; roundRect(x, px0, TOP, pw, ph, 36); x.stroke(); x.globalAlpha = 1;
 
     if (!all.length) {
       x.fillStyle = 'rgba(235,238,245,.8)'; x.font = sans(600, 44); x.fillText('No buys this time.', 110, TOP + ROW / 2 + 15);
@@ -1579,24 +1635,22 @@
       if (i) { x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px0, y0); x.lineTo(px0 + pw, y0); x.stroke(); }
       // role icon
       x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(110, mid, 44, 0, Math.PI * 2); x.fill();
-      const img = iconFor(p.role); if (img) x.drawImage(img, 110 - 26, mid - 26, 52, 52);
+      drawOrigin(x, 110, mid, p.overseas, accent);
       // price (right)
       const price = cardPrice(b.price);
       // Prices get at most ~31% of the width, so names always have room.
       let ps = 60; x.font = cond(700, ps);
       while (x.measureText(price).width > 330 && ps > 34) { ps -= 2; x.font = cond(700, ps); }
-      x.fillStyle = '#f2c14e'; x.textAlign = 'right';
+      x.fillStyle = accent; x.textAlign = 'right';
       x.fillText(price, W - 66, mid + ps * 0.36);
       const priceW = x.measureText(price).width;
       x.textAlign = 'left';
       const room = W - 66 - priceW - 40 - 180;
       // name (+ overseas mark) and the details line
       x.font = sans(700, 46); x.fillStyle = '#ffffff';
-      const nm = trim(x, p.name, room - (p.overseas ? 50 : 0));
-      x.fillText(nm, 180, mid - 6);
-      if (p.overseas) { const nw = x.measureText(nm).width; x.fillStyle = '#f2c14e'; x.font = sans(600, 36); x.fillText('✈', 180 + nw + 14, mid - 8); }
+      x.fillText(trim(x, p.name, room), 180, mid - 6);
       x.font = sans(400, 33); x.fillStyle = 'rgba(200,206,220,.82)';
-      x.fillText(trim(x, `${ROLE_ONE[p.role]}, ${p.country}, base ${baseWords(p.base)}`, room), 180, mid + 44);
+      x.fillText(trim(x, `${ROLE_ONE[p.role]}, ${p.country}, base ${baseShort(p.base)}`, room), 180, mid + 44);
     });
     if (extra) {
       const y0 = TOP + rows.length * ROW;
@@ -1605,18 +1659,26 @@
     }
 
     // Footer
-    x.fillStyle = '#f2c14e'; x.font = cond(700, 40); x.fillText('iplauction.thesportzine.com', 60, H - 82);
+    x.fillStyle = accent; x.font = cond(700, 40); x.fillText('iplauction.thesportzine.com', 60, H - 82);
     x.fillStyle = 'rgba(235,238,245,.5)'; x.font = sans(400, 24); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 60, H - 42);
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function trim(x, text, max) { let t = text; while (x.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t === text ? t : t + '…'; }
   function cardBlob() { return new Promise(r => $('#shareCanvas').toBlob(r, 'image/png')); }
   async function downloadCard(h) { download(`mock-auction-${h}.png`, await cardBlob()); }
+  const SITE_URL = 'https://iplauction.thesportzine.com/';
+  function shareText(h) {
+    const s = game.teams[h];
+    const top = s.bought.slice().sort((a, b) => b.price - a.price).slice(0, 3).map(b => `${byId[b.pid].name} ${fmt(b.price)}`);
+    return top.length
+      ? `My ${TEAM[h].name} buys in the IPL 2027 mock auction: ${top.join(', ')}${s.bought.length > 3 ? ` and ${s.bought.length - 3} more` : ''}. Can you build a better squad?`
+      : `I ran the IPL 2027 mock auction as ${TEAM[h].name}. Can you build a better squad?`;
+  }
   async function shareCard(h) {
     const blob = await cardBlob();
     const file = new File([blob], `mock-auction-${h}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'My IPL 2027 mock auction' }); } catch {}
+      try { await navigator.share({ files: [file], title: 'My IPL 2027 mock auction', text: shareText(h) + ' ' + SITE_URL }); } catch {}
     } else { download(file.name, blob); toast('Sharing is not supported here, so the image was downloaded'); }
   }
   let dl = null;

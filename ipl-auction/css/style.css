@@ -617,3 +617,12 @@ button.link { font-weight: inherit; }
 .speed-btn { min-width: 118px; }
 .speed-btn .speed-label { color: var(--muted); font-weight: 500; }
 .speed-btn b { color: var(--gold); font-family: var(--display); font-size: 17px; letter-spacing: .02em; }
+
+.share-actions .btn { gap: 8px; }
+.share-x { background: #000; border-color: #333; color: #fff; }
+.share-x:hover { background: #1a1a1a; }
+.share-x span { font-size: 18px; font-weight: 700; }
+.share-wa { background: #1fa855; border-color: #1fa855; color: #fff; }
+.share-wa:hover { background: #22b85d; }
+.wa-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; position: relative; }
+.wa-dot::after { content: ""; position: absolute; left: -3px; bottom: -3px; width: 7px; height: 7px; background: #fff; clip-path: polygon(0 100%, 100% 30%, 40% 0); }
