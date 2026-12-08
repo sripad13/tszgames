@@ -19,12 +19,12 @@
     if (l >= 100) return '₹' + (l / 100).toFixed(2).replace(/\.?0+$/, '') + ' Cr';
     return '₹' + l + ' L';
   }
-  const disc = (id, label = id) => `<span class="disc" style="--c:${TEAM[id].color};--ink:${TEAM[id].ink}">${label}</span>`;
+  const paddle = id => `<span class="paddle" style="--c:${TEAM[id].color};--ink:${TEAM[id].ink}"><span class="head">${id}</span><span class="stick"></span></span>`;
   const swatch = id => `<span class="swatch" style="background:${TEAM[id].color};color:${TEAM[id].ink}">${id}</span>`;
 
   // ---------- state ----------
   let game = load();
-  let prefs = Object.assign({ speed: 1, felt: 'green', sound: false, sort: 'az' }, (() => { try { return safeParse(localStorage.getItem(PREF)); } catch { return {}; } })());
+  let prefs = Object.assign({ speed: 1, sound: false, sort: 'az' }, (() => { try { return safeParse(localStorage.getItem(PREF)); } catch { return {}; } })());
   let picked = [];
   let paused = false;
   let timer = null;
@@ -64,13 +64,7 @@
     toast._t = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
-  // ---------- table felt ----------
-  function applyFelt() {
-    document.documentElement.dataset.felt = prefs.felt;
-    $$('.felt-pick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.felt === prefs.felt)));
-  }
-  $$('.felt-pick button').forEach(b => b.onclick = () => { prefs.felt = b.dataset.felt; savePrefs(); applyFelt(); });
-  applyFelt();
+
 
   // ---------- sound ----------
   let audio;
@@ -124,9 +118,9 @@
     $('#teamSort').value = prefs.sort;
     $('#teamGrid').innerHTML = list.map(t => {
       const r = DATA.retained[t.id];
-      return `<button class="team-card" style="--c:${t.color};--ink:${t.ink}" data-team="${t.id}" aria-pressed="${picked.includes(t.id)}">
+      return `<button class="team-card" style="--c:${t.color}" data-team="${t.id}" aria-pressed="${picked.includes(t.id)}">
         <span class="check" aria-hidden="true">${picked.includes(t.id) ? '✓' : ''}</span>
-        <div class="tc-head">${disc(t.id)}<div><div class="tc-id">${t.id}</div><div class="tc-name">${esc(t.name)}</div></div></div>
+        <div class="tc-head">${paddle(t.id)}<div><div class="tc-id">${t.id}</div><div class="tc-name">${esc(t.name)}</div></div></div>
         <dl>
           <dt>Purse</dt><dd>${fmt(t.purse)}</dd>
           <dt>Open slots</dt><dd>${t.slots}</dd>
@@ -136,7 +130,7 @@
       </button>`;
     }).join('');
     $('#startBtn').disabled = !multi && picked.length !== 1;
-    $('#startBtn').textContent = picked.length ? `Deal me in as ${picked.join(' + ')}` : (multi ? 'Watch the table' : 'Deal me in');
+    $('#startBtn').textContent = picked.length ? `Start as ${picked.join(' + ')}` : (multi ? 'Watch the auction' : 'Start auction');
   }
   $('#teamGrid').addEventListener('click', e => {
     const card = e.target.closest('[data-team]');
@@ -279,10 +273,12 @@
     bidEl.dataset.v = shown;
     bidEl.textContent = fmt(shown);
     const stack = $('#stack');
-    const chipsN = leader ? Math.min(7, Math.max(1, Math.ceil(Math.sqrt(lot.bid / 40)))) : 3;
     stack.className = 'stack' + (leader ? '' : ' empty');
-    stack.style.setProperty('--c', leader ? TEAM[leader].color : 'transparent');
-    stack.innerHTML = '<i></i>'.repeat(chipsN);
+    const pk = leader ? leader + lot.bid : 'none';
+    if (stack.dataset.k !== pk) {
+      stack.dataset.k = pk;
+      stack.innerHTML = leader ? paddle(leader) : '<span class="paddle" style="--c:#5b6b94"><span class="head"></span><span class="stick"></span></span>';
+    }
     $('#leader').innerHTML = leader ? `${swatch(leader)}<span>${game.humans.includes(leader) ? 'You' : esc(TEAM[leader].name)}</span>` : '';
 
     const call = $('#callLine');
@@ -293,15 +289,15 @@
       if (res.status === 'sold') {
         call.classList.add('sold');
         const capped = p.overseas && res.price > 1800 ? ' · salary capped at ₹18 Cr' : '';
-        call.textContent = `SOLD to ${res.team} for ${fmt(res.price)}${capped}`;
+        call.textContent = `SOLD! ${res.team} for ${fmt(res.price)}${capped}`;
         void card.offsetWidth; card.classList.add('flash-sold');
       } else { call.classList.add('unsold'); call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · returns in the accelerated round'; }
     } else if (lastEvent?.type === 'going') {
       call.textContent = lastEvent.n === 1 ? 'Going once…' : 'Going twice…';
     } else if (lastEvent?.type === 'wait') {
-      call.textContent = leader ? 'Your call: raise or fold' : 'Your call: open the betting or fold';
+      call.textContent = leader ? 'Your call: bid or pass' : 'Your call: open the bidding or pass';
     } else if (lot && !leader) {
-      call.textContent = 'Cards are out. Opening at base price…';
+      call.textContent = 'Opening at base price…';
     } else call.innerHTML = '&nbsp;';
 
     renderControls(p, lot, hammered);
@@ -313,24 +309,33 @@
     $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === prefs.speed)));
     $('#sound').textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off');
   }
-  const SUIT = { BAT: ['♠', '', 'BAT'], WK: ['♣', '', 'WK'], AR: ['♦', 'red', 'AR'], PACE: ['♥', 'red', 'PACE'], SPIN: ['✦', 'gold', 'SPIN'] };
+  // Simple line icons for each role, drawn in the player tile.
+  const ICON = {
+    BAT: '<path d="M44 8l12 12-26 26-8 2 2-8z" fill="#fff" fill-opacity=".9"/><path d="M16 48l-8 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    WK: '<g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M20 22v34M32 22v34M44 22v34"/><path d="M18 16h12M34 16h12"/></g>',
+    AR: '<path d="M40 6l10 10-22 22-7 2 2-7z" fill="#fff" fill-opacity=".9"/><path d="M17 41l-7 7" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="46" cy="46" r="10" fill="#fff"/><path d="M39 40q7 6 14 0M39 52q7-6 14 0" stroke="#c0262d" stroke-width="2" fill="none"/>',
+    PACE: '<circle cx="38" cy="32" r="16" fill="#fff"/><path d="M27 22q11 10 22 0M27 42q11-10 22 0" stroke="#c0262d" stroke-width="2.5" fill="none"/><g stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"><path d="M6 24h10M2 32h12M6 40h10"/></g>',
+    SPIN: '<circle cx="32" cy="32" r="15" fill="#fff"/><path d="M21 23q11 9 22 0M21 41q11-9 22 0" stroke="#c0262d" stroke-width="2.5" fill="none"/><path d="M52 18a24 24 0 0 1-4 30" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M44 46l4 3 3-5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+  };
+  const ROLE_TINT = { BAT: '#2f6bff', WK: '#7a4dff', AR: '#00a07a', PACE: '#e0532a', SPIN: '#c48a00' };
+  const ROLE_SHORT = { BAT: 'BATTER', WK: 'KEEPER', AR: 'ALL-ROUNDER', PACE: 'PACE', SPIN: 'SPIN' };
   function renderCard(p) {
     const el = $('#pcard');
-    const [pip, tone, short] = SUIT[p.role];
     if (el.dataset.pid === p.id) return;
     el.dataset.pid = p.id;
-    el.className = 'pcard ' + tone;
-    el.innerHTML = `<div class="corner tl">${short}<span>${pip}</span></div><div class="pip">${pip}</div><div class="corner br">${short}<span>${pip}</span></div>${p.overseas ? '<div class="os-tag">OVERSEAS</div>' : ''}`;
+    el.className = 'pcard';
+    el.style.setProperty('--rc', ROLE_TINT[p.role]);
+    el.innerHTML = `<div class="pc-top">${esc(p.set)}</div><svg viewBox="0 0 64 64" aria-hidden="true">${ICON[p.role]}</svg><div class="pc-role">${ROLE_SHORT[p.role]}</div>${p.overseas ? '<div class="pc-os">OS</div>' : ''}`;
     void el.offsetWidth; el.classList.add('deal');
   }
 
-  // Ten seats on the rail, clockwise from top left.
+  // Ten franchise tables around the stage, clockwise from top left.
   const SEAT_POS = [[22, 'top'], [41, 'top'], [59, 'top'], [78, 'top'], ['right'], [78, 'bot'], [59, 'bot'], [41, 'bot'], [22, 'bot'], ['left']];
   function seatStyle(i) {
     const s = SEAT_POS[i];
-    if (s[0] === 'left') return 'left:44px;top:50%';
-    if (s[0] === 'right') return 'left:calc(100% - 44px);top:50%';
-    return `left:${s[0]}%;top:${s[1] === 'top' ? '50px' : 'calc(100% - 50px)'}`;
+    if (s[0] === 'left') return 'left:30px;top:50%';
+    if (s[0] === 'right') return 'left:calc(100% - 30px);top:50%';
+    return `left:${s[0]}%;top:${s[1] === 'top' ? '36px' : 'calc(100% - 44px)'}`;
   }
   function renderSeats(p, lot, hammered) {
     const live = lot && game.lot === lot && !hammered;
@@ -344,8 +349,9 @@
       else if (lead) inHand = true;
       else if (E.eligible(game, t.id, p) || E.maxBid(game, t.id) < amt) inHand = false;
       else inHand = human ? !lot.passed.includes(t.id) : (lot.vals[t.id] || 0) >= amt;
-      const cls = ['seat', lead ? 'lead' : '', inHand ? '' : 'folded', human ? 'me' : ''].join(' ');
-      return `<div class="${cls}" style="${seatStyle(i)}" title="${esc(t.name)} · ${inHand ? 'in the hand' : 'out'}">${disc(t.id)}<span class="purse">${fmt(s.purse)}</span></div>`;
+      const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id;
+      const cls = ['seat', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', human ? 'me' : ''].join(' ');
+      return `<div class="${cls}" style="${seatStyle(i)}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still bidding' : 'out'}">${paddle(t.id)}<span class="purse">${human && game.humans.length === 1 ? '<span class="you">You · </span>' : ''}${fmt(s.purse)}</span></div>`;
     }).join('');
   }
 
@@ -364,11 +370,11 @@
       let note = `Purse ${fmt(game.teams[h].purse)} · max bid ${fmt(Math.max(0, max))} · squad ${E.count(game, h)}/25 · overseas ${E.overseasCount(game, h)}/8`;
       if (game.starred[p.id]) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
       const disabled = !live || leading || !!why || max < amt;
-      const label = leading ? 'You lead the pot' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : (live && lot.leader ? `Raise to ${fmt(amt)}` : `Open at ${fmt(amt)}`);
+      const label = leading ? 'Your paddle is up' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
       return `<div class="human-row">
         ${game.humans.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
         <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}>${label}</button>
-        <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''} title="Pass on this player">${passed ? 'Folded' : 'Fold'}</button>
+        <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''}>${passed ? 'Passed' : 'Pass'}</button>
         <span class="note">${note}</span>
       </div>`;
     }).join('');
@@ -474,8 +480,8 @@
     all.forEach(x => roles[x.role].push(x));
     const isMe = game?.humans.includes(squadTeam);
     $('#squadBody').innerHTML = `
-      <div class="squad-head">
-        ${disc(team.id)}
+      <div class="squad-head" style="--c:${team.color}">
+        ${paddle(team.id)}
         <div><div class="h3">${isMe ? 'Your squad' : 'Squad'}</div><h2>${esc(team.name)}</h2></div>
       </div>
       <div class="stats">
@@ -652,7 +658,7 @@
         <div><div class="h3">${game.humans.length > 1 ? esc(TEAM[h].name) : 'Your auction'}</div>
           <div class="grade">${rank.grade}</div>
           <div class="hint" style="margin:6px 0 0">Ranked ${rank.rank} of 10 · ${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left</div></div>
-        ${disc(h)}
+        ${paddle(h)}
       </div>
       <div class="badges">${badges.map(([b, d]) => `<div class="badge"><b>${esc(b)}</b>${esc(d)}</div>`).join('')}</div>
       <ol class="log">${buys.map(b => `<li><span class="name">${esc(byId[b.pid].name)}</span><span class="chip">${ROLE_ONE[byId[b.pid].role]}</span><span class="amt">${fmt(b.price)}</span></li>`).join('') || '<li class="empty-li">No buys yet.</li>'}</ol>
@@ -665,41 +671,42 @@
     const x = c.getContext('2d');
     const t = TEAM[h], s = game.teams[h];
     const W = c.width, H = c.height;
-    const css = getComputedStyle(document.documentElement);
-    const g = x.createRadialGradient(W / 2, H * 0.35, 80, W / 2, H * 0.45, H * 0.8);
-    g.addColorStop(0, css.getPropertyValue('--felt').trim() || '#1f7048');
-    g.addColorStop(1, css.getPropertyValue('--felt-2').trim() || '#0f4429');
-    x.fillStyle = '#2c140a'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#5a2c15'; roundRect(x, 14, 14, W - 28, H - 28, 60); x.fill();
-    x.fillStyle = g; roundRect(x, 44, 44, W - 88, H - 88, 40); x.fill();
-    x.strokeStyle = 'rgba(232,192,102,.5)'; x.lineWidth = 3; roundRect(x, 56, 56, W - 112, H - 112, 32); x.stroke();
-    x.fillStyle = t.color; x.beginPath(); x.arc(W - 170, 170, 62, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#fff'; x.lineWidth = 10; x.setLineDash([18, 22]); x.beginPath(); x.arc(W - 170, 170, 52, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
-    x.fillStyle = t.ink; x.textAlign = 'center'; x.font = `700 40px "Barlow Condensed", sans-serif`; x.fillText(t.id, W - 170, 184); x.textAlign = 'left';
+        const g = x.createRadialGradient(W / 2, 0, 60, W / 2, H * 0.4, H);
+    g.addColorStop(0, '#2a52c4'); g.addColorStop(1, '#070f24');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,138,31,.18)'; x.beginPath(); x.arc(120, -40, 420, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(242,193,78,.45)'; x.lineWidth = 3; roundRect(x, 40, 40, W - 80, H - 80, 36); x.stroke();
+    // the team's paddle, raised
+    x.save(); x.translate(W - 190, 200); x.rotate(-0.15);
+    x.fillStyle = '#e4ded1'; roundRect(x, -9, 50, 18, 110, 6); x.fill();
+    x.fillStyle = t.color; x.beginPath(); x.arc(0, 0, 74, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath(); x.arc(0, 0, 66, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = t.ink; x.textAlign = 'center'; x.font = `700 44px "Barlow Condensed", sans-serif`; x.fillText(t.id, 0, 15);
+    x.restore(); x.textAlign = 'left';
     const font = (w, px) => `${w} ${px}px "Barlow Condensed", ui-sans-serif, Arial, sans-serif`;
-    x.fillStyle = '#e8c066'; x.font = font(600, 36); x.fillText('IPL 2027 MOCK AUCTION', 100, 130);
+    x.fillStyle = '#f2c14e'; x.font = font(600, 36); x.fillText('IPL 2027 MOCK AUCTION', 100, 130);
     let size = 92; x.font = font(800, size);
     while (x.measureText(t.name).width > W - 420 && size > 40) { size -= 4; x.font = font(800, size); }
-    x.fillStyle = '#f7f1e3'; x.fillText(t.name, 100, 230);
-    x.fillStyle = '#e8c066'; x.font = font(700, 240); x.fillText(rank.grade, 100, 480);
-    x.fillStyle = '#f7f1e3'; x.font = font(600, 44);
+    x.fillStyle = '#f5f3ee'; x.fillText(t.name, 100, 230);
+    x.fillStyle = '#f2c14e'; x.font = font(700, 240); x.fillText(rank.grade, 100, 480);
+    x.fillStyle = '#f5f3ee'; x.font = font(600, 44);
     x.fillText(`Ranked ${rank.rank} of 10`, 100, 545);
-    x.fillStyle = 'rgba(247,241,227,.75)'; x.font = font(500, 34);
+    x.fillStyle = 'rgba(245,243,238,.75)'; x.font = font(500, 34);
     x.fillText(`${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left`, 100, 598);
-    x.strokeStyle = 'rgba(232,192,102,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(100, 650); x.lineTo(W - 100, 650); x.stroke();
+    x.strokeStyle = 'rgba(242,193,78,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(100, 650); x.lineTo(W - 100, 650); x.stroke();
     const buys = s.bought.slice().sort((a, b) => b.price - a.price).slice(0, 8);
     let y = 720;
     x.font = font(600, 44);
-    if (!buys.length) { x.fillStyle = 'rgba(247,241,227,.7)'; x.fillText('No buys. Folded every hand.', 100, y); }
+    if (!buys.length) { x.fillStyle = 'rgba(245,243,238,.7)'; x.fillText('No buys. Watched from the table.', 100, y); }
     buys.forEach(b => {
-      x.fillStyle = '#f7f1e3'; x.textAlign = 'left'; x.fillText(trim(x, byId[b.pid].name, 600), 100, y);
-      x.fillStyle = '#e8c066'; x.textAlign = 'right'; x.fillText(fmt(b.price), W - 100, y);
+      x.fillStyle = '#f5f3ee'; x.textAlign = 'left'; x.fillText(trim(x, byId[b.pid].name, 600), 100, y);
+      x.fillStyle = '#f2c14e'; x.textAlign = 'right'; x.fillText(fmt(b.price), W - 100, y);
       y += 66;
     });
     x.textAlign = 'left';
     const badges = badgesFor(h).slice(0, 3).map(b => b[0]).join(' · ');
-    x.fillStyle = '#e8c066'; x.font = font(600, 36); x.fillText(badges, 100, H - 130);
-    x.fillStyle = 'rgba(247,241,227,.55)'; x.font = font(500, 26); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 100, H - 80);
+    x.fillStyle = '#f2c14e'; x.font = font(600, 36); x.fillText(badges, 100, H - 130);
+    x.fillStyle = 'rgba(245,243,238,.55)'; x.font = font(500, 26); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 100, H - 80);
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function trim(x, text, max) { let t = text; while (x.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t === text ? t : t + '…'; }

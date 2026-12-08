@@ -2,7 +2,7 @@
 
 Run the IPL 2027 mini-auction yourself. Pick a franchise, then bid or pass on all 282 players in the official 39-set order while nine computer teams bid against you with their real purses and retained squads.
 
-A poker-table take on [ipl.sportzclaus.com](https://ipl.sportzclaus.com/), with extra features: teams sit around a felt table as casino chips, the player on the block is a playing card, and bids stack up as chips in the pot. Teams that drop out of the bidding fade, like folded hands. Plain HTML, CSS and JavaScript: no build step, no dependencies, works offline after the first visit.
+An auction-hall take on [ipl.sportzclaus.com](https://ipl.sportzclaus.com/), with extra features: the player appears on a lit stage screen, and the ten franchises sit around it with numbered paddles. A paddle goes up when a team bids, the highest bidder's stays raised, and teams that drop out lower theirs. Plain HTML, CSS and JavaScript: no build step, no dependencies, works offline after the first visit.
 
 ## Run it
 
@@ -38,7 +38,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 - **Players browser:** search plus filters by role, origin, status and sort by price, base or rating.
 - **Export** the whole auction as CSV or JSON.
 - **Share card** as a PNG, with the native share sheet on mobile.
-- Green, blue or red table felt, keyboard shortcuts (`B` raise, `P` fold, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
+- Keyboard shortcuts (`B` bid, `P` pass, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
 - Optional shuffle within each set, like the real draw.
 
 ## Rules modelled
@@ -60,7 +60,7 @@ node -e "global.window=global;require('./js/data.js');const E=require('./js/engi
 
 ```
 index.html          page and sections
-css/style.css       poker-table styles (felt, rail, chips, cards)
+css/style.css       auction-hall styles (stage screen, paddles, player tiles)
 js/data.js          teams, retained squads, 282-player register
 js/engine.js        auction rules and computer bidders (no DOM)
 js/app.js           UI, routing, saving, results, share card
