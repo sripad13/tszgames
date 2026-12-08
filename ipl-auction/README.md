@@ -53,6 +53,11 @@ On the website every screen has its own address: `/` (teams), `/auction`, `/squa
 
 GitHub Pages serves a file for each address, so `index.html` is copied into `auction/index.html`, `squads/index.html` and so on, and into `404.html` (which GitHub Pages serves for room links). **After editing `index.html`, run `python3 scripts/build_pages.py`** to refresh the copies.
 
+## Sharing
+
+- **Share on X / Share on WhatsApp:** on phones these open the share sheet with the squad card image attached (pick X or WhatsApp there; their web links cannot carry images). On computers they save the card image and open X or WhatsApp with the text, so the image can be attached.
+- **Link preview:** `og-image.jpg` (1200×630) is the picture X, WhatsApp and others show for any link to the site (`og:image`, `twitter:card summary_large_image`). After changing it, re-check the preview with X's and Facebook's card validators, which also clear their caches.
+
 ## Analytics and ads
 
 The site uses the same Google Analytics 4 property (`G-7S4YVGSWV6`) and AdSense account (`ca-pub-5258499980991150`, unit "TheSportzine New") as the other Sportzine sites, and `ads.txt` lists the AdSense publisher. Ads sit between sections: under the intro, under the auction lists (desktop only, so nothing sits under the sticky bid bar on phones), and at the end of the Squads and Results pages. Units are created only once their spot is on screen. GA4 records page views (from the address changes) plus `auction_start`, `room_create`, `room_join`, `room_auction_start` and `auction_complete` (with the grade). The tags load only on thesportzine.com and github.io addresses.

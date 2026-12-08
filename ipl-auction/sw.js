@@ -1,5 +1,5 @@
 // Offline cache: the game is fully static, so it works without a connection after the first visit.
-const CACHE = 'mock-auction-v4';
+const CACHE = 'mock-auction-v5';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/engine.js', 'js/grade.js', 'js/mqtt-room.js', 'js/app.js', 'assets/icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {

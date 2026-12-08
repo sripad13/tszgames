@@ -1481,9 +1481,24 @@
       // Phones can attach the card image itself through the share sheet.
       const probe = typeof File !== 'undefined' ? new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' }) : null;
       const canFiles = !!(probe && navigator.canShare && navigator.canShare({ files: [probe] }));
-      $('#shareCard').hidden = !canFiles;
-      $('#shareCard').onclick = () => shareCard(me);
-      $('#shareHint').textContent = canFiles ? 'X and WhatsApp share your buys as text with a link. Share image attaches the card.' : 'X and WhatsApp share your buys as text with a link to the game.';
+      // X and WhatsApp links cannot carry an image. On phones the buttons open the share sheet
+      // with the card attached; elsewhere they save the card first, then open X or WhatsApp.
+      $('#shareCard').hidden = true;
+      const viaApp = app => e => {
+        if (canFiles && cardFile) {
+          e.preventDefault();
+          navigator.share({ files: [cardFile], text: text + ' ' + url }).catch(err => {
+            if (err && err.name !== 'AbortError') { window.open(e.currentTarget?.href || (app === 'x' ? $('#shareX').href : $('#shareWa').href), '_blank', 'noopener'); }
+          });
+          return;
+        }
+        if (cardBlobCache) { download(`mock-auction-${me}.png`, cardBlobCache); toast('Card image saved. Attach it to your post.'); }
+      };
+      $('#shareX').onclick = viaApp('x');
+      $('#shareWa').onclick = viaApp('wa');
+      $('#shareHint').textContent = canFiles
+        ? 'Pick X or WhatsApp in the share menu: the card image goes with your post.'
+        : 'Your card image is saved when you tap, so you can attach it to the post. The game link also shows a preview picture.';
     }
     $('#csvBtn').onclick = exportCSV;
     $('#jsonBtn').onclick = () => download('ipl-2027-mock-auction.json', new Blob([JSON.stringify(exportRows(), null, 2)], { type: 'application/json' }));
@@ -1523,6 +1538,7 @@
 
   // ---------- share card ----------
   // Share card: the team and a big, readable list of its buys.
+  let cardBlobCache = null, cardFile = null; // ready before a tap, so sharing starts within the tap
   const cardPrice = l => l >= 100 ? '₹' + ((l / 100) % 1 ? (l / 100).toFixed(2) : String(l / 100)) + ' CRORE' : '₹' + l + ' LAKH';
   const baseShort = l => l >= 100 ? '₹' + String(+(l / 100).toFixed(2)) + ' CR' : '₹' + l + ' L';
   // Colour helpers for the team-coloured card.
@@ -1660,6 +1676,11 @@
 
     // Footer
     x.fillStyle = accent; x.font = cond(700, 40); x.fillText('iplauction.thesportzine.com', 60, H - 82);
+    c.toBlob(blob => {
+      if (!blob) return;
+      cardBlobCache = blob;
+      try { cardFile = new File([blob], `mock-auction-${h}.png`, { type: 'image/png' }); } catch { cardFile = null; }
+    }, 'image/png');
     x.fillStyle = 'rgba(235,238,245,.5)'; x.font = sans(400, 24); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 60, H - 42);
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
