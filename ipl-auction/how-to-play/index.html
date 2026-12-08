@@ -18,14 +18,14 @@
        crossorigin="anonymous"></script>
   <!-- /SITE TAGS -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>How it works · Play IPL Auction 2027 FREE [Mock Draft]</title>
+  <title>How to play · Play IPL Auction 2027 FREE [Mock Draft]</title>
   <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like an auction hall with a cinema screen: player details play on the big screen while ten franchise desks raise numbered paddles, with going once, going twice, sold. Like a cricket auction simulator or fantasy auction room.">
   <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams or friends in a private room.">
-  <link rel="canonical" href="https://iplauction.thesportzine.com/how-it-works">
+  <link rel="canonical" href="https://iplauction.thesportzine.com/how-to-play">
   <meta property="og:title" content="Play IPL Auction 2027 FREE [Mock Draft]">
   <meta property="og:description" content="Pick a franchise and bid on all 282 players in the official order. Play solo or with friends in a private room.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://iplauction.thesportzine.com/how-it-works">
+  <meta property="og:url" content="https://iplauction.thesportzine.com/how-to-play">
   <meta property="og:site_name" content="The Sportzine">
   <meta property="og:image" content="https://iplauction.thesportzine.com/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -71,6 +71,26 @@
       </div>
 
       <div id="resumeBox"></div>
+
+      <section class="how-top" id="how" aria-labelledby="howTitle">
+        <h2 class="h2" id="howTitle">How to play</h2>
+        <ol class="how-steps">
+          <li><span class="how-n">1</span><b>Pick a franchise</b><span>Start with its real remaining purse, open slots and retained players.</span></li>
+          <li><span class="how-n">2</span><b>Raise your paddle</b><span>Players come up set by set. Bid with IPL increments or pass. When bidding stops: going once, going twice, sold.</span></li>
+          <li><span class="how-n">3</span><b>Build and share</b><span>Fill your squad, check your grade and why it lost points, then share your buys.</span></li>
+        </ol>
+        <details class="rules-card" open>
+          <summary>Rules</summary>
+          <ul class="rules">
+            <li>Squads end with 18 to 25 players, at most 8 overseas.</li>
+            <li>Keep ₹30 L for each slot you still need to reach 18; your maximum bid is always shown.</li>
+            <li>Increments: +₹5 L up to ₹1 Cr, +₹10 L to ₹2 Cr, +₹20 L to ₹5 Cr, +₹25 L above.</li>
+            <li>Overseas players earn at most ₹18 Cr in a mini-auction, even if the winning bid is higher.</li>
+            <li>After the last set, a final round brings back the unsold players teams ask for.</li>
+          </ul>
+        </details>
+      </section>
+
       <div class="ad-slot" aria-label="Advertisement"></div>
 
       <div id="netBox" class="net-box"></div>
@@ -94,21 +114,8 @@
         <button class="btn primary lg" id="startBtn" disabled>Start auction</button>
       </div>
 
-      <section class="how" id="how">
-        <h2 class="h2">How it works</h2>
-        <ol class="steps">
-          <li><b>Pick a team.</b> You start with its real remaining purse and retained players.</li>
-          <li><b>Bid or pass.</b> Players come up set by set. Raise your paddle with the standard IPL increments, or pass and let the room fight it out. The raised paddle holds the highest bid; lowered paddles are out for this player. When the bidding stops you hear going once, going twice, then the hammer.</li>
-          <li><b>Review.</b> See every squad, your auction grade with the reasons it lost points, your badges, and a share card.</li>
-        </ol>
-        <h3 class="h3">Rules</h3>
-        <ul class="rules">
-          <li>Squads must end with 18 to 25 players, and at most 8 overseas.</li>
-          <li>You must keep ₹30 L for each slot you still need to reach 18, so your maximum bid is always shown.</li>
-          <li>Increments: +₹5 L up to ₹1 Cr, +₹10 L to ₹2 Cr, +₹20 L to ₹5 Cr, +₹25 L above.</li>
-          <li>Overseas players earn at most ₹18 Cr in a mini-auction, even if the winning bid is higher.</li>
-          <li>After the last set comes a final round: computer teams name the unsold players they want called again, and you can add any others you need.</li>
-        </ul>
+      <section class="faq-block" id="faq">
+        <h2 class="h2">More about the game</h2>
         <h3 class="h3">Shortcuts</h3>
         <p class="hint"><kbd>B</kbd> bid · <kbd>P</kbd> pass · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed (or tap Speed to cycle) · <kbd>S</kbd> star player</p>
         <h3 class="h3">Questions</h3>
@@ -137,6 +144,8 @@
         <section class="cinema">
           <article class="screen" id="lotCard" aria-live="polite">
             <div class="scr-glow" id="scrGlow" aria-hidden="true"></div>
+            <div class="sweep" aria-hidden="true"></div>
+            <div class="confetti" id="confetti" aria-hidden="true"></div>
             <div class="scr-grid">
               <div class="scr-row scr-top">
                 <div class="scr-head" id="scrHead"></div>
@@ -273,6 +282,7 @@
     </div>
   </div>
 
+  <div class="fab-tip" id="fabTip" hidden role="note"><span>New here? <b>Ask the scout</b> what your team needs and who to target.</span><button class="fab-tip-x" id="fabTipX" aria-label="Dismiss tip">✕</button></div>
   <button class="fab" id="scoutFab" hidden aria-haspopup="dialog"><span class="fab-icon" aria-hidden="true"></span><span>Check with scout</span></button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

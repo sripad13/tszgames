@@ -91,7 +91,7 @@
   // Real addresses on the website (/auction, /room-x4zbf); #names inside claude.ai, which allows only those.
   const PATH_MODE = /(^|\.)thesportzine\.com$|\.github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) && !/\/_f\//.test(location.pathname);
   const BASE = PATH_MODE ? (document.querySelector('base')?.getAttribute('href') || location.pathname.replace(/[^/]*$/, '')) : '';
-  const PATHS = { teams: '', room: 'auction', squad: 'squads', players: 'players', results: 'results', how: 'how-it-works', recall: 'final-round' };
+  const PATHS = { teams: '', room: 'auction', squad: 'squads', players: 'players', results: 'results', how: 'how-to-play', recall: 'final-round' };
   const ROUTES = Object.fromEntries(Object.entries(PATHS).map(([r, p]) => [p, r]));
   let linkCode = null; // a room code from an invite link
   function pathFor(r) {
@@ -128,7 +128,7 @@
       const code = m[1].toUpperCase();
       if (net.code === code) r = !net.started ? 'lobby' : game && game.phase === 'recall' ? 'recall' : 'room';
       else { linkCode = code; r = 'teams'; }
-    } else r = slug in ROUTES ? ROUTES[slug] : ({ room: 'room', lobby: 'lobby', squad: 'squad', recall: 'recall' })[slug] || 'teams';
+    } else r = slug in ROUTES ? ROUTES[slug] : ({ room: 'room', lobby: 'lobby', squad: 'squad', recall: 'recall', 'how-it-works': 'how', how: 'how' })[slug] || 'teams';
     route = r;
     if ((route === 'lobby' || route === 'recall') && !net.role && !(game && game.phase === 'recall')) route = 'teams';
     const view = route === 'how' ? 'teams' : route;
@@ -336,7 +336,10 @@
     $('#lotMeta').textContent = `${progressText()} · Set ${setIdx} of ${DATA.sets.length} · ${paused ? 'Paused' : speedName()}`;
     $('#progressBar').style.width = (100 * game.idx / game.queue.length) + '%';
     const nameEl = $('#lotName');
-    if (nameEl.dataset.pid !== p.id) { nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal'); }
+    if (nameEl.dataset.pid !== p.id) {
+      nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal');
+      const scr = $('#lotCard'); scr.classList.remove('reveal'); void scr.offsetWidth; scr.classList.add('reveal');
+    }
     nameEl.textContent = p.name;
     nameEl.dataset.profile = p.id;
     // Long names step down a size instead of breaking inside a word.
@@ -357,9 +360,12 @@
     const leader = lot?.leader;
     $('#bidLabel').textContent = hammered && res?.status === 'sold' ? 'Sold for' : leader ? 'Current bid' : 'Base price';
     const shown = leader ? lot.bid : p.base;
-    if (bidEl.dataset.v !== String(shown)) { bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump'); }
-    bidEl.dataset.v = shown;
-    bidEl.textContent = fmt(shown);
+    if (bidEl.dataset.v !== String(shown)) {
+      bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump');
+      const from = bidEl.dataset.pid === p.id ? +bidEl.dataset.v || shown : shown;
+      countTo(bidEl, from, shown);
+    }
+    bidEl.dataset.v = shown; bidEl.dataset.pid = p.id;
     $('#leader').innerHTML = leader ? `${paddle(leader)}<span>${myTeams().includes(leader) ? 'Your paddle' : esc(TEAM[leader].name) + (netName(leader) ? ' · ' + esc(netName(leader)) : '')}</span>` : '<span class="muted">No paddles up yet</span>';
 
     const call = $('#callLine');
@@ -391,11 +397,19 @@
         stamp.className = 'stamp';
         stamp.innerHTML = `SOLD!<small>${esc(res.team)} · ${fmt(res.price)}</small>`;
         void card.offsetWidth; card.classList.add('flash-sold');
+        if (stamp.dataset.pid !== p.id) {
+          stamp.dataset.pid = p.id;
+          const mine = myTeams().includes(res.team);
+          card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+          celebrate(res.team, mine);
+          if (mine) toast(`Yours! ${p.name} joins ${TEAM[res.team].name}`);
+        }
       } else {
         bar.classList.add('unsold');
         call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · can be called back in the final round';
         stamp.className = 'stamp unsold';
         stamp.innerHTML = 'UNSOLD';
+        stamp.dataset.pid = p.id;
       }
       stamp.hidden = false;
     } else if (lastEvent?.type === 'going') {
@@ -465,16 +479,46 @@
       else if (lead) inHand = true;
       else if (why || mb < amt) inHand = false;
       else inHand = human ? !lot.passed.includes(t.id) : (lot.vals[t.id] || 0) >= amt;
-      const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id;
+      const bidKey = lot && lastEvent?.type === 'bid' ? lot.pid + ':' + lastEvent.amt : '';
+      const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id && bidKey !== renderSeats.lastKey;
       const mineT = myTeams().includes(t.id);
       const friend = human && !mineT ? (netName(t.id) || 'Friend') : '';
       const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', mineT ? 'me' : '', friend ? 'friend' : ''].join(' ');
       const open = 25 - E.count(game, t.id), os = 8 - E.overseasCount(game, t.id);
       return `<div class="${cls}" style="--c:${t.color}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still in' : 'out for this player'}">
-        ${paddle(t.id)}
+        ${paddle(t.id)}${raised ? `<span class="bid-pop">${fmt(lastEvent.amt)}</span>` : ''}
         <div class="desk-info"><b>${t.id}</b>${friend ? `<span class="fr">${esc(friend)}</span>` : ''}<span class="p">${fmt(s.purse)}</span><small>${open} slots · ${os} OS</small><small>${why ? esc(why.split(' (')[0]) : 'max ' + fmt(mb)}</small></div>
       </div>`;
     }).join('');
+    if (lot && lastEvent?.type === 'bid') renderSeats.lastKey = lot.pid + ':' + lastEvent.amt;
+  }
+
+  // Bids roll up to their new amount.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function countTo(el, from, to) {
+    cancelAnimationFrame(el._raf);
+    if (calm.matches || from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 320;
+    const tick = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(k < 1 ? Math.round((from + (to - from) * e) / 5) * 5 : to);
+      if (k < 1) el._raf = requestAnimationFrame(tick);
+    };
+    el._raf = requestAnimationFrame(tick);
+  }
+  // Confetti in the buyer's colours when the hammer falls.
+  function celebrate(team, mine) {
+    if (calm.matches) return;
+    const box = $('#confetti');
+    const cols = [TEAM[team].color, '#f2c14e', '#ffffff', mine ? '#ff8a1f' : TEAM[team].color];
+    const n = mine ? 70 : 34;
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * (mine ? 360 : 240);
+      html += `<i style="--x:${Math.round(Math.cos(ang) * dist)}px;--y:${Math.round(Math.sin(ang) * dist * 0.7 - 60)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(0.7 + Math.random() * 0.6).toFixed(2)}s;--w:${6 + Math.round(Math.random() * 6)}px;background:${cols[i % cols.length]}"></i>`;
+    }
+    box.innerHTML = html;
+    clearTimeout(celebrate._t); celebrate._t = setTimeout(() => { box.innerHTML = ''; }, 1600);
   }
 
   const speedName = () => ({ 1: '1× speed', 2: '2× speed', 3: 'Instant' })[net.role === 'client' ? net.hostSpeed || 1 : prefs.speed];
@@ -526,7 +570,9 @@
 
   function renderHistory(lot) {
     const h = lot ? lot.history.slice().reverse() : [];
-    $('#history').innerHTML = h.length ? h.map(x => `<li><span class="row gap-s center">${swatch(x.team)}${x.auto ? '<span class="chip">auto</span>' : ''}</span><span class="amt">${fmt(x.amt)}</span></li>`).join('')
+    const key = lot && h.length ? lot.pid + ':' + h[0].amt : '';
+    const fresh = key && key !== renderHistory.last; renderHistory.last = key;
+    $('#history').innerHTML = h.length ? h.map((x, i) => `<li class="${i === 0 && fresh ? 'new' : ''}"><span class="row gap-s center">${swatch(x.team)}${x.auto ? '<span class="chip">auto</span>' : ''}</span><span class="amt">${fmt(x.amt)}</span></li>`).join('')
       : '<li class="empty-li">No bids yet.</li>';
   }
   function renderUpNext() {
@@ -537,7 +583,9 @@
   }
   function renderLog() {
     const items = game.log.slice(0, 40);
-    $('#hammerLog').innerHTML = items.length ? items.map(x => `<li class="${x.status === 'sold' && myTeams().includes(x.team) ? 'mine' : ''}"><span class="name">${esc(byId[x.pid].name)}</span>${x.status === 'sold' ? `${swatch(x.team)}<span class="amt">${fmt(x.price)}</span>` : '<span class="st-unsold">Unsold</span>'}</li>`).join('')
+    const key = items[0] ? items[0].pid + ':' + items[0].phase : '';
+    const fresh = key && key !== renderLog.last; renderLog.last = key;
+    $('#hammerLog').innerHTML = items.length ? items.map((x, i) => `<li class="${x.status === 'sold' && myTeams().includes(x.team) ? 'mine' : ''}${i === 0 && fresh ? ' new' : ''}"><span class="name">${esc(byId[x.pid].name)}</span>${x.status === 'sold' ? `${swatch(x.team)}<span class="amt">${fmt(x.price)}</span>` : '<span class="st-unsold">Unsold</span>'}</li>`).join('')
       : '<li class="empty-li">Nothing sold yet.</li>';
   }
 
@@ -882,6 +930,7 @@
       <div class="net-form">
         <input id="netName" maxlength="18" placeholder="Your name" aria-label="Your name" value="${esc(net.name || prefs.name || '')}">
         <button class="btn primary" id="netCreate">Create room</button>
+        <span class="or" aria-hidden="true">or</span>
         <input id="netCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" value="${esc(linkCode || '')}">
         <button class="btn${linkCode ? ' primary' : ''}" id="netJoin">${linkCode ? 'Join room ' + esc(linkCode) : 'Join'}</button>
       </div>
@@ -1276,6 +1325,7 @@
     return `${fmt(lo)}–${fmt(hi)}`;
   }
   function openScout(teamId) {
+    if (!prefs.scoutSeen) { prefs.scoutSeen = true; savePrefs(); }
     scoutTeam = teamId || myTeams()[0] || net.myTeam || picked[picked.length - 1] || squadTeam || 'CSK';
     $('#scout').hidden = false;
     updateFab();
@@ -1293,11 +1343,18 @@
   $('#scout').addEventListener('click', e => { if (e.target.id === 'scout') closeScout(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scout').hidden) closeScout(); });
   $('#scoutFab').onclick = () => openScout();
+  // Rules start folded on phones so the franchise picker stays close.
+  if (matchMedia('(max-width: 760px)').matches) document.querySelector('.rules-card')?.removeAttribute('open');
+  $('#fabTipX').onclick = () => { prefs.scoutSeen = true; savePrefs(); updateFab(); };
+  $('#fabTip').addEventListener('click', e => { if (!e.target.closest('#fabTipX')) openScout(); });
   // The floating scout button is there whenever there is a team to scout for.
   function updateFab() {
     const view = route === 'how' ? 'teams' : route;
     const has = view !== 'teams' || picked.length || myTeams().length;
     $('#scoutFab').hidden = !has || !$('#scout').hidden || !$('#dialog').hidden || !$('#profile').hidden;
+    const fresh = !prefs.scoutSeen && !$('#scoutFab').hidden;
+    $('#scoutFab').classList.toggle('fab-new', fresh);
+    $('#fabTip').hidden = !fresh;
     document.body.dataset.route = view;
   }
   // ---------- squads ----------

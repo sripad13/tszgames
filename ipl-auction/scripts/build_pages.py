@@ -19,7 +19,7 @@ PAGES = {
     'squads': 'Squads',
     'players': 'All 282 players',
     'results': 'Results',
-    'how-it-works': 'How it works',
+    'how-to-play': 'How to play',
     'final-round': 'Final round',
 }
 

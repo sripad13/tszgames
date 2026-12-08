@@ -626,3 +626,87 @@ button.link { font-weight: inherit; }
 .share-wa:hover { background: #22b85d; }
 .wa-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; position: relative; }
 .wa-dot::after { content: ""; position: absolute; left: -3px; bottom: -3px; width: 7px; height: 7px; background: #fff; clip-path: polygon(0 100%, 100% 30%, 40% 0); }
+
+/* ---------- How to play + rules (above the franchise picker) ---------- */
+.how-top { margin: 6px 0 22px; }
+.how-top .h2 { margin-bottom: 12px; }
+.how-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.how-steps li { position: relative; display: grid; gap: 4px; align-content: start; padding: 16px 16px 16px 62px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.how-steps b { font: 700 19px/1.15 var(--display); letter-spacing: .01em; }
+.how-steps span:not(.how-n) { color: var(--muted); font-size: 14.5px; }
+.how-n { position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 18px var(--display); color: #2a1503; background: linear-gradient(180deg, #ffd36b, var(--gold) 45%, var(--saffron)); }
+.rules-card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px 16px; }
+.rules-card summary { cursor: pointer; font: 700 17px var(--display); letter-spacing: .04em; color: var(--gold); }
+.rules-card .rules { margin-top: 8px; columns: 2; column-gap: 28px; font-size: 14.5px; }
+.rules-card .rules li { break-inside: avoid; }
+.faq-block { border-top: 1px solid var(--line); padding-top: 28px; max-width: 760px; }
+.faq-block .h3 { margin-top: 18px; }
+@media (max-width: 760px) {
+  .how-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .how-steps li { padding: 12px 12px 12px 56px; }
+  .rules-card .rules { columns: 1; }
+}
+
+/* "or" between creating and joining a room */
+.net-form .or { font: 600 15px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; padding: 0 2px; }
+@media (max-width: 760px) { .net-form .or { flex: 0 0 100%; text-align: center; margin: 2px 0; display: flex; align-items: center; gap: 10px; } .net-form .or::before, .net-form .or::after { content: ""; flex: 1; height: 1px; background: var(--line); } }
+
+/* Stars next to names: no box */
+.star, .star.sm, .players .star, .scout-list .star { border: 0 !important; background: transparent !important; box-shadow: none; }
+.star:hover { background: rgba(255,255,255,.08) !important; }
+.star[aria-pressed="true"] { color: var(--gold); text-shadow: 0 0 12px rgba(242,193,78,.6); }
+
+/* ---------- auction animations ---------- */
+/* Spotlight sweeps the screen when a new player comes up */
+.sweep { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.16) 46%, rgba(255,214,120,.22) 50%, rgba(255,255,255,.12) 54%, transparent 70%); background-size: 250% 100%; }
+.screen.reveal .sweep { animation: sweep .9s ease-out; }
+@keyframes sweep { 0% { opacity: 1; background-position: 120% 0; } 100% { opacity: 0; background-position: -60% 0; } }
+.screen.reveal .scr-head { animation: deal .5s .1s ease-out both; }
+
+/* The bidding paddle: amount floats up off it */
+.desk { overflow: visible; }
+.bid-pop { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); z-index: 3; pointer-events: none; white-space: nowrap;
+  font: 700 15px var(--display); color: #2a1503; background: var(--gold); padding: 2px 8px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  animation: pop 1s ease-out forwards; }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -8px) scale(1.05); } 70% { opacity: 1; transform: translate(-50%, -26px); } 100% { opacity: 0; transform: translate(-50%, -40px); } }
+.desk.raised .paddle .head::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--gold); animation: ring .7s ease-out forwards; }
+@keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+
+/* SOLD: the hammer comes down */
+.screen.shake { animation: shake .42s cubic-bezier(.36,.07,.19,.97), flash .9s; }
+@keyframes shake { 10%, 90% { transform: translate(-1px, 0); } 20%, 80% { transform: translate(3px, 1px); } 30%, 50%, 70% { transform: translate(-5px, -1px); } 40%, 60% { transform: translate(5px, 1px); } }
+.stamp { animation: slam .42s cubic-bezier(.2,1.5,.4,1); }
+@keyframes slam { 0% { transform: translate(-50%, -50%) rotate(-20deg) scale(2.4); opacity: 0; } 60% { transform: translate(-50%, -50%) rotate(-6deg) scale(.92); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
+.stamp.unsold { animation: drop .5s ease-out; }
+@keyframes drop { from { transform: translate(-50%, -90%) rotate(4deg); opacity: 0; } }
+.confetti { position: absolute; left: 50%; top: 44%; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.confetti i { position: absolute; left: 0; top: 0; width: var(--w); height: calc(var(--w) * .5); border-radius: 2px; opacity: 0; animation: burst var(--d) cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes burst { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); } }
+
+/* New bids and hammer entries slide in */
+.history li.new, .log li.new { animation: slidein .45s ease-out; }
+.log li.new { background: linear-gradient(90deg, rgba(242,193,78,.16), transparent 70%); border-radius: 8px; }
+@keyframes slidein { from { opacity: 0; transform: translateX(-14px); } }
+
+/* Going once / twice: the screen edge breathes */
+.callbar.going ~ .stamp { display: none; }
+.screen:has(.callbar.going) { box-shadow: 0 0 0 1px rgba(255,138,31,.5), 0 0 90px rgba(255,138,31,.35), 0 30px 60px rgba(0,0,0,.6); transition: box-shadow .3s; }
+
+/* ---------- "Check with scout": highlighted for new players ---------- */
+.fab.fab-new { animation: fabglow 1.8s ease-in-out infinite; border-color: var(--gold); }
+.fab.fab-new .fab-icon { animation: wiggle 2.4s ease-in-out infinite; }
+@keyframes fabglow { 0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 0 rgba(242,193,78,.55); } 50% { box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 12px rgba(242,193,78,0); } }
+@keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-14deg); } 84% { transform: rotate(12deg); } 92% { transform: rotate(-6deg); } }
+.fab-tip { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 41; max-width: 250px;
+  display: flex; gap: 8px; align-items: flex-start; padding: 12px 12px 12px 14px; border-radius: 14px; cursor: pointer; font-size: 14px; line-height: 1.35;
+  background: var(--gold); color: #1f1604; box-shadow: 0 12px 30px rgba(0,0,0,.45); animation: tipin .5s ease-out; }
+.fab-tip::after { content: ""; position: absolute; right: 34px; bottom: -7px; width: 14px; height: 14px; background: var(--gold); transform: rotate(45deg); }
+.fab-tip-x { all: unset; cursor: pointer; font-size: 13px; line-height: 1; padding: 2px 4px; border-radius: 6px; }
+.fab-tip-x:hover { background: rgba(0,0,0,.12); }
+@keyframes tipin { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 760px) {
+  .fab-tip { bottom: calc(74px + env(safe-area-inset-bottom)); max-width: 220px; }
+  body[data-route="room"] .fab-tip, body[data-route="teams"] .fab-tip { bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti, .sweep, .bid-pop { display: none; } }

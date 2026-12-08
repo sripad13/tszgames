@@ -49,7 +49,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 
 ## Addresses
 
-On the website every screen has its own address: `/` (teams), `/auction`, `/squads`, `/players`, `/results`, `/final-round`, `/how-it-works`, and `/room-x4zbf` for a private room. A room address doubles as an invite link: opening it fills in the code. Inside claude.ai the same screens use `#auction`, `#room-x4zbf` and so on.
+On the website every screen has its own address: `/` (teams), `/auction`, `/squads`, `/players`, `/results`, `/final-round`, `/how-to-play`, and `/room-x4zbf` for a private room. A room address doubles as an invite link: opening it fills in the code. Inside claude.ai the same screens use `#auction`, `#room-x4zbf` and so on.
 
 GitHub Pages serves a file for each address, so `index.html` is copied into `auction/index.html`, `squads/index.html` and so on, and into `404.html` (which GitHub Pages serves for room links). **After editing `index.html`, run `python3 scripts/build_pages.py`** to refresh the copies.
 
