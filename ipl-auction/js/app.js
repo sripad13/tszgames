@@ -725,12 +725,34 @@
    * their latest action (a). The host runs the engine and applies actions;
    * guests rebuild the game from the host's snapshot (the queue comes from the seed).
    */
-  let roomApi = null, roomChecked = false;
-  try {
-    if (window.claude && typeof window.claude.use === 'function') {
-      window.claude.use('room').then(r => { roomApi = r; }).catch(() => {}).finally(() => { roomChecked = true; if (route === 'teams') renderNetBox(); });
-    } else roomChecked = true;
-  } catch { roomChecked = true; }
+  let roomApi = null, roomChecked = false, roomTries = 0;
+  // claude.ai may attach window.claude a moment after this script runs, and use() can take a while
+  // to answer, so wait for it rather than deciding on the first check.
+  function waitForClaude(ms) {
+    return new Promise(resolve => {
+      const t0 = Date.now();
+      (function poll() {
+        if (window.claude && typeof window.claude.use === 'function') return resolve(window.claude);
+        if (Date.now() - t0 > ms) return resolve(null);
+        setTimeout(poll, 200);
+      })();
+    });
+  }
+  async function connectRoomApi() {
+    roomChecked = false; roomTries++;
+    if (route === 'teams') renderNetBox();
+    const c = await waitForClaude(roomTries > 1 ? 4000 : 10000);
+    let r = null;
+    if (c) {
+      try {
+        r = await Promise.race([c.use('room'), new Promise(res => setTimeout(() => res(undefined), 70000))]);
+      } catch { r = null; }
+    }
+    roomApi = r || null;
+    roomChecked = true;
+    if (route === 'teams') renderNetBox();
+  }
+  connectRoomApi();
 
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -754,9 +776,13 @@
       box.innerHTML = `<div class="card net-card"><div><b>You are in room ${esc(net.code)}</b><div class="hint" style="margin:2px 0 0">${net.role === 'host' ? 'You are the host.' : 'Waiting for the host.'}</div></div><a class="btn primary" href="#${game && net.started ? 'room' : 'lobby'}">Back to the room</a></div>`;
       return;
     }
-    if (!roomChecked) { box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Checking whether rooms are available here…</div></div></div>'; return; }
+    if (!roomChecked) { box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Connecting to the room service…</div></div></div>'; return; }
     if (!roomApi) {
-      box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Online rooms need the version of this game hosted on claude.ai. Here you can still play on one device with "Same device".</div></div></div>';
+      const hosted = !!(window.claude && typeof window.claude.use === 'function');
+      box.innerHTML = `<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">${hosted
+        ? 'Online rooms could not connect in this view. Open the game in its own browser tab on claude.ai while signed in (not the chat side panel), then try again. Friends need access to the page too.'
+        : 'Online rooms work only in the copy of this game hosted on claude.ai. Here you can still play on one device with "Same device".'}</div></div>${hosted ? '<button class="btn" id="netRetry">Try again</button>' : ''}</div>`;
+      const rt = $('#netRetry'); if (rt) rt.onclick = () => connectRoomApi();
       return;
     }
     box.innerHTML = `<div class="card net-card">
@@ -1383,7 +1409,7 @@
     } else { download(file.name, blob); toast('Sharing is not supported here, so the image was downloaded'); }
   }
   let dl = null;
-  try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { dl = d; }).catch(() => {}); } catch {}
+  waitForClaude(10000).then(c => { if (c) c.use('downloads').then(d => { dl = d; }).catch(() => {}); });
   function download(name, blob) {
     if (dl) {
       dl.save({ filename: name, data: blob }).then(() => toast('Saved')).catch(e => {
