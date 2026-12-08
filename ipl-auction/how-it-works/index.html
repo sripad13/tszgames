@@ -103,7 +103,7 @@
           <li>After the last set comes a final round: computer teams name the unsold players they want called again, and you can add any others you need.</li>
         </ul>
         <h3 class="h3">Shortcuts</h3>
-        <p class="hint"><kbd>B</kbd> bid · <kbd>P</kbd> pass · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed · <kbd>S</kbd> star player</p>
+        <p class="hint"><kbd>B</kbd> bid · <kbd>P</kbd> pass · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed (or tap Speed to cycle) · <kbd>S</kbd> star player</p>
         <h3 class="h3">Questions</h3>
         <details class="faq"><summary>Where does the data come from?</summary><p>The BCCI auction register of 3 December 2026 (282 players, 39 sets) and the franchise retention lists of 17 November 2026.</p></details>
         <details class="faq"><summary>How do the computer teams decide?</summary><p>Each one values a player from his profile, what its squad still lacks, its purse and its open slots, with a little personality. They keep money back for the slots they still need.</p></details>
@@ -161,17 +161,13 @@
         <div class="controls" id="humanControls"></div>
 
         <div class="toolbar">
-          <div class="seg" role="group" aria-label="Speed">
-            <button data-speed="1">1×</button>
-            <button data-speed="2">2×</button>
-            <button data-speed="3" title="Computer bids resolve instantly; the clock waits for you">Instant</button>
-          </div>
+          <button class="btn speed-btn" id="speedBtn" title="Change speed: 1×, 2×, Instant (keys 1, 2, 3)"><span class="speed-label">Speed</span> <b id="speedVal">1×</b></button>
           <button class="btn ghost" id="pauseBtn">Pause</button>
           <button class="btn ghost" id="skipSetBtn" title="Pass on everyone left in this set">Skip set</button>
+          <button class="btn ghost" id="starSkipBtn" title="Pass until your next starred player comes up">Next ★</button>
           <div class="menu">
             <button class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
             <div class="menu-list" id="moreMenu" hidden>
-              <button id="toStarBtn">Jump to next starred player</button>
               <button id="toAccelBtn">Jump to the final round</button>
               <button id="toEndBtn">Simulate to the end</button>
               <button id="sound">Sound: off</button>

@@ -417,14 +417,18 @@
     $('#pauseBtn').textContent = paused ? 'Resume' : 'Pause';
     // In a private room only the host runs the clock, and nobody can skip ahead for everyone.
     $('.toolbar').hidden = false;
-    $$('.toolbar .seg, #pauseBtn').forEach(el => { el.hidden = net.role === 'client'; });
+    $$('#speedBtn, #pauseBtn').forEach(el => { el.hidden = net.role === 'client'; });
     $('#skipSetBtn').hidden = !!net.role;
     $('#moreBtn').parentElement.hidden = net.role === 'client';
-    $$('#toStarBtn, #toAccelBtn, #toEndBtn').forEach(b => { b.hidden = !!net.role; });
+    $$('#starSkipBtn, #toAccelBtn, #toEndBtn').forEach(b => { b.hidden = !!net.role; });
+    if (!net.role) {
+      const ahead = game.queue.slice(game.idx + (game.lot ? 1 : 0)).filter(id => id in game.starred).length;
+      $('#starSkipBtn').textContent = ahead ? `Next ★ (${ahead})` : 'Next ★';
+    }
     $('#roomTag').hidden = !net.role;
     if (net.role) $('#roomTag').textContent = `Room ${net.code} · ${roomPeers().length} here`;
     broadcast();
-    $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === prefs.speed)));
+    $('#speedVal').textContent = ({ 1: '1×', 2: '2×', 3: 'Instant' })[prefs.speed];
     $('#sound').textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off');
   }
   // Simple line icons for each role, drawn in the player tile.
@@ -493,8 +497,6 @@
       const leading = live && lot.leader === h;
       const passed = live && lot.passed.includes(h);
       const sent = net.role === 'client' && net.pending && net.pending.l === p.sr && net.pending.m === amt;
-      let note = `Purse ${fmt(game.teams[h].purse)} · max bid ${fmt(Math.max(0, max))} · squad ${E.count(game, h)}/25 · overseas ${E.overseasCount(game, h)}/8`;
-      if (game.starred[p.id] && game.proxyTeam === h) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
       const disabled = !live || leading || !!why || max < amt || sent;
       const label = sent ? 'Paddle up…' : leading ? 'Your paddle is up' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
       // What this team would be left with if it wins at the price on the button (or the current bid when leading).
@@ -507,7 +509,6 @@
         ${mine.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
         <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}><span>${label}</span>${after}</button>
         <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''}>${passed ? 'Passed' : 'Pass'}</button>
-        <span class="note">${note}</span>
       </div>`;
     }).join('');
   }
@@ -541,7 +542,8 @@
   }
 
   // ---------- room controls ----------
-  $$('.seg button').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
+  // One button: 1× → 2× → Instant → 1×.
+  $('#speedBtn').onclick = () => { setSpeed(prefs.speed % 3 + 1); toast(`Speed: ${({ 1: '1×', 2: '2×', 3: 'Instant' })[prefs.speed]}`); };
   function setSpeed(s) { prefs.speed = s; savePrefs(); renderRoom(); schedule(150); }
   $('#pauseBtn').onclick = togglePause;
   function togglePause() { paused = !paused; renderRoom(); if (!paused) schedule(200); else clearTimeout(timer); }
@@ -564,11 +566,10 @@
   const menu = $('#moreMenu');
   $('#moreBtn').onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; $('#moreBtn').setAttribute('aria-expanded', String(!menu.hidden)); };
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
-  $('#toStarBtn').onclick = () => {
-    menu.hidden = true;
+  $('#starSkipBtn').onclick = () => {
     const upcoming = game.queue.slice(game.idx + 1).some(id => id in game.starred);
-    if (!upcoming) { toast('No starred players coming up. Star some on the Players page.'); return; }
-    fastForward(s => s.queue[s.idx] in s.starred, 'Jumped to your next starred player');
+    if (!upcoming) { toast('No starred players coming up. Tap ☆ next to a name, or star players on the Players page or in the scout report.'); return; }
+    fastForward(s => s.queue[s.idx] in s.starred, 'Skipped to your next starred player');
   };
   $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'recall' || s.phase === 'accelerated', 'Final round'); };
   $('#toEndBtn').onclick = () => { menu.hidden = true; fastForward(null); };
@@ -1467,7 +1468,7 @@
         </div>
       </div>`;
 
-    if (me) { drawCard(me, myRank); document.fonts?.ready.then(() => drawCard(me, myRank)); $('#dlCard').onclick = () => downloadCard(me); $('#shareCard').onclick = () => shareCard(me); }
+    if (me) { drawCard(me); document.fonts?.ready.then(() => drawCard(me)); $('#dlCard').onclick = () => downloadCard(me); $('#shareCard').onclick = () => shareCard(me); }
     $('#csvBtn').onclick = exportCSV;
     $('#jsonBtn').onclick = () => download('ipl-2027-mock-auction.json', new Blob([JSON.stringify(exportRows(), null, 2)], { type: 'application/json' }));
     $('#newBtn').onclick = async () => {
@@ -1505,47 +1506,107 @@
   const mine1 = h => myTeams().length > 1 ? esc(TEAM[h].name) : 'Your auction';
 
   // ---------- share card ----------
-  function drawCard(h, rank) {
+  // Share card: the team and a big, readable list of its buys.
+  const iconImgs = {};
+  function roleIcon(role) {
+    if (!iconImgs[role]) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${ICON[role]}</svg>`);
+      iconImgs[role] = new Promise(res => { img.onload = () => res(img); img.onerror = () => res(null); });
+    }
+    return iconImgs[role];
+  }
+  const cardPrice = l => l >= 100 ? '₹' + ((l / 100) % 1 ? (l / 100).toFixed(2) : String(l / 100)) + ' CRORE' : '₹' + l + ' LAKH';
+  const baseWords = l => l >= 100 ? '₹' + String(+(l / 100).toFixed(2)) + ' crore' : '₹' + l + ' lakh';
+  async function drawCard(h) {
     const c = $('#shareCanvas'); if (!c) return;
-    const x = c.getContext('2d');
     const t = TEAM[h], s = game.teams[h];
-    const W = c.width, H = c.height;
-        const g = x.createRadialGradient(W / 2, 0, 60, W / 2, H * 0.4, H);
-    g.addColorStop(0, '#2a52c4'); g.addColorStop(1, '#070f24');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,138,31,.18)'; x.beginPath(); x.arc(120, -40, 420, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = 'rgba(242,193,78,.45)'; x.lineWidth = 3; roundRect(x, 40, 40, W - 80, H - 80, 36); x.stroke();
-    // the team's paddle, raised
-    x.save(); x.translate(W - 190, 200); x.rotate(-0.15);
-    x.fillStyle = '#e4ded1'; roundRect(x, -9, 50, 18, 110, 6); x.fill();
-    x.fillStyle = t.color; x.beginPath(); x.arc(0, 0, 74, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath(); x.arc(0, 0, 66, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = t.ink; x.textAlign = 'center'; x.font = `700 44px "Barlow Condensed", sans-serif`; x.fillText(t.id, 0, 15);
-    x.restore(); x.textAlign = 'left';
-    const font = (w, px) => `${w} ${px}px "Barlow Condensed", ui-sans-serif, Arial, sans-serif`;
-    x.fillStyle = '#f2c14e'; x.font = font(600, 36); x.fillText('IPL 2027 MOCK AUCTION', 100, 130);
-    let size = 92; x.font = font(800, size);
-    while (x.measureText(t.name).width > W - 420 && size > 40) { size -= 4; x.font = font(800, size); }
-    x.fillStyle = '#f5f3ee'; x.fillText(t.name, 100, 230);
-    x.fillStyle = '#f2c14e'; x.font = font(700, 240); x.fillText(rank.grade, 100, 480);
-    x.fillStyle = '#f5f3ee'; x.font = font(600, 44);
-    x.fillText(`${rank.score}/100 · ranked ${rank.rank} of 10`, 100, 545);
-    x.fillStyle = 'rgba(245,243,238,.75)'; x.font = font(500, 34);
-    x.fillText(`${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left`, 100, 598);
-    x.strokeStyle = 'rgba(242,193,78,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(100, 650); x.lineTo(W - 100, 650); x.stroke();
-    const buys = s.bought.slice().sort((a, b) => b.price - a.price).slice(0, 8);
-    let y = 720;
-    x.font = font(600, 44);
-    if (!buys.length) { x.fillStyle = 'rgba(245,243,238,.7)'; x.fillText('No buys. Watched from the table.', 100, y); }
-    buys.forEach(b => {
-      x.fillStyle = '#f5f3ee'; x.textAlign = 'left'; x.fillText(trim(x, byId[b.pid].name, 600), 100, y);
-      x.fillStyle = '#f2c14e'; x.textAlign = 'right'; x.fillText(fmt(b.price), W - 100, y);
-      y += 66;
-    });
+    const all = s.bought.slice().sort((a, b) => b.price - a.price);
+    const MAX = 9;
+    const rows = all.length > MAX ? all.slice(0, MAX - 1) : all;
+    const extra = all.length - rows.length;
+    const ROW = 148, TOP = 410;
+    const nRows = Math.max(1, rows.length + (extra ? 1 : 0));
+    const W = 1080, H = TOP + nRows * ROW + 40 + 150;
+    const icons = await Promise.all(['BAT', 'WK', 'AR', 'PACE', 'SPIN'].map(roleIcon));
+    const iconFor = r => icons[['BAT', 'WK', 'AR', 'PACE', 'SPIN'].indexOf(r)];
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const cond = (w, px) => `${w} ${px}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`;
+    const sans = (w, px) => `${w} ${px}px "Barlow", ui-sans-serif, Arial, sans-serif`;
+
+    // Background
+    const bg = x.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#16224a'); bg.addColorStop(.35, '#0b1124'); bg.addColorStop(1, '#070b18');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,138,31,.14)'; x.beginPath(); x.arc(90, -60, 360, 0, Math.PI * 2); x.fill();
+
+    // Header: event, team, spend
     x.textAlign = 'left';
-    const badges = rank.reasons[0] ? 'Lost points: ' + rank.reasons[0].text : 'Full marks: no deductions';
-    x.fillStyle = '#f2c14e'; x.font = font(600, 34); x.fillText(trim(x, badges, W - 200), 100, H - 130);
-    x.fillStyle = 'rgba(245,243,238,.55)'; x.font = font(500, 26); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 100, H - 80);
+    x.fillStyle = '#f2c14e'; x.font = cond(700, 36); x.fillText('IPL 2027 MOCK AUCTION', 60, 100);
+    let size = 88; x.font = cond(700, size);
+    while (x.measureText(t.name.toUpperCase()).width > W - 330 && size > 44) { size -= 4; x.font = cond(700, size); }
+    x.fillStyle = '#ffffff'; x.fillText(t.name.toUpperCase(), 60, 190);
+    x.fillStyle = 'rgba(235,238,245,.72)'; x.font = sans(500, 34);
+    x.fillText(`${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left · squad ${E.count(game, h)}`, 60, 248);
+    // The team's paddle
+    x.save(); x.translate(W - 150, 150); x.rotate(-0.15);
+    x.fillStyle = '#2a2d36'; roundRect(x, -10, 56, 20, 96, 6); x.fill();
+    x.fillStyle = t.color; x.beginPath(); x.arc(0, 0, 76, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath(); x.arc(0, 0, 68, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = t.ink; x.textAlign = 'center'; x.font = cond(700, 46); x.fillText(t.id, 0, 16);
+    x.restore(); x.textAlign = 'left';
+
+    // "YOUR BUYS" heading with a count pill
+    x.fillStyle = '#ffffff'; x.font = cond(700, 74); x.fillText('YOUR BUYS', 60, 362);
+    const hw = x.measureText('YOUR BUYS').width;
+    x.fillStyle = '#f2c14e'; roundRect(x, 60 + hw + 26, 318, 62, 50, 25); x.fill();
+    x.fillStyle = '#1a1405'; x.font = cond(700, 38); x.textAlign = 'center'; x.fillText(String(all.length), 60 + hw + 57, 356); x.textAlign = 'left';
+
+    // Panel
+    const px0 = 36, pw = W - 72, ph = nRows * ROW;
+    const pg = x.createLinearGradient(0, TOP, 0, TOP + ph);
+    pg.addColorStop(0, '#24211b'); pg.addColorStop(.25, '#1b1d24'); pg.addColorStop(1, '#171a22');
+    x.fillStyle = pg; roundRect(x, px0, TOP, pw, ph, 36); x.fill();
+    x.strokeStyle = 'rgba(242,193,78,.7)'; x.lineWidth = 3; roundRect(x, px0, TOP, pw, ph, 36); x.stroke();
+
+    if (!all.length) {
+      x.fillStyle = 'rgba(235,238,245,.8)'; x.font = sans(600, 44); x.fillText('No buys this time.', 110, TOP + ROW / 2 + 15);
+    }
+    rows.forEach((b, i) => {
+      const p = byId[b.pid];
+      const y0 = TOP + i * ROW, mid = y0 + ROW / 2;
+      if (i) { x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px0, y0); x.lineTo(px0 + pw, y0); x.stroke(); }
+      // role icon
+      x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(110, mid, 44, 0, Math.PI * 2); x.fill();
+      const img = iconFor(p.role); if (img) x.drawImage(img, 110 - 26, mid - 26, 52, 52);
+      // price (right)
+      const price = cardPrice(b.price);
+      // Prices get at most ~31% of the width, so names always have room.
+      let ps = 60; x.font = cond(700, ps);
+      while (x.measureText(price).width > 330 && ps > 34) { ps -= 2; x.font = cond(700, ps); }
+      x.fillStyle = '#f2c14e'; x.textAlign = 'right';
+      x.fillText(price, W - 66, mid + ps * 0.36);
+      const priceW = x.measureText(price).width;
+      x.textAlign = 'left';
+      const room = W - 66 - priceW - 40 - 180;
+      // name (+ overseas mark) and the details line
+      x.font = sans(700, 46); x.fillStyle = '#ffffff';
+      const nm = trim(x, p.name, room - (p.overseas ? 50 : 0));
+      x.fillText(nm, 180, mid - 6);
+      if (p.overseas) { const nw = x.measureText(nm).width; x.fillStyle = '#f2c14e'; x.font = sans(600, 36); x.fillText('✈', 180 + nw + 14, mid - 8); }
+      x.font = sans(400, 33); x.fillStyle = 'rgba(200,206,220,.82)';
+      x.fillText(trim(x, `${ROLE_ONE[p.role]}, ${p.country}, base ${baseWords(p.base)}`, room), 180, mid + 44);
+    });
+    if (extra) {
+      const y0 = TOP + rows.length * ROW;
+      x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px0, y0); x.lineTo(px0 + pw, y0); x.stroke();
+      x.fillStyle = 'rgba(235,238,245,.8)'; x.font = sans(600, 40); x.fillText(`+ ${extra} more ${extra === 1 ? 'buy' : 'buys'}`, 180, y0 + ROW / 2 + 14);
+    }
+
+    // Footer
+    x.fillStyle = '#f2c14e'; x.font = cond(700, 40); x.fillText('iplauction.thesportzine.com', 60, H - 82);
+    x.fillStyle = 'rgba(235,238,245,.5)'; x.font = sans(400, 24); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 60, H - 42);
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function trim(x, text, max) { let t = text; while (x.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t === text ? t : t + '…'; }

@@ -613,3 +613,7 @@ button.link { font-weight: inherit; }
 .ad-slot.filled { min-height: 120px; }
 .ad-label { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 @media (max-width: 760px) { .ad-slot.desk-only { display: none; } }
+
+.speed-btn { min-width: 118px; }
+.speed-btn .speed-label { color: var(--muted); font-weight: 500; }
+.speed-btn b { color: var(--gold); font-family: var(--display); font-size: 17px; letter-spacing: .02em; }
