@@ -91,15 +91,19 @@
   function go(r) { if (location.hash !== '#' + r) location.hash = r; else onRoute(); }
   function onRoute() {
     const r = (location.hash || '#teams').slice(1);
-    const known = ['teams', 'room', 'squad', 'players', 'results', 'how', 'lobby'];
+    const known = ['teams', 'room', 'squad', 'players', 'results', 'how', 'lobby', 'recall'];
     route = known.includes(r) ? r : 'teams';
     const view = route === 'how' ? 'teams' : route;
     $$('[data-view]').forEach(s => (s.hidden = s.dataset.view !== view));
-    $$('.tabs a').forEach(a => a.dataset.tab === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    // The final round picker shows under the Auction tab.
+    const tabFor = view === 'recall' || view === 'lobby' ? 'room' : view;
+    $$('.tabs a').forEach(a => a.dataset.tab === tabFor ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     if (view === 'teams') renderTeams();
     if (view === 'room') { renderRoom(); schedule(400); }
     else if (net.role !== 'host') clearTimeout(timer); // solo: the clock only runs while you are in the room
     if (view === 'lobby') renderLobby();
+    if (view === 'recall') renderRecall();
+    updateFab();
     if (view === 'squad') renderSquad();
     if (view === 'players') renderPlayers();
     if (view === 'results') renderResults();
@@ -140,8 +144,7 @@
       </button>`;
     }).join('');
     $('#startBtn').disabled = !multi && picked.length !== 1;
-    $('#pickScout').hidden = !picked.length;
-    if (picked.length) $('#pickScout').textContent = `Scout report: ${picked[picked.length - 1]}`;
+    updateFab();
     $('#startBtn').textContent = picked.length ? `Start as ${picked.join(' + ')}` : (multi ? 'Watch the auction' : 'Start auction');
   }
   $('#teamGrid').addEventListener('click', e => {
@@ -179,6 +182,7 @@
     if (!game.lot) {
       const ev = E.startLot(game);
       if (ev.type === 'done') { finish(); return; }
+      if (ev.type === 'recall') { save(); broadcast(); toast('Final round: choose who to call back'); go('recall'); return; }
       shownLot = game.lot; lastEvent = ev;
       renderRoom();
       schedule(prefs.speed === 3 ? 120 : DELAY[prefs.speed] * 0.8);
@@ -241,6 +245,7 @@
     shownLot = game.lot; lastEvent = game.lot ? { type: 'lot' } : null;
     save();
     if (game.phase === 'done') { finish(); return; }
+    if (game.phase === 'recall') { broadcast(); go('recall'); return; }
     if (label) toast(label);
     renderRoom();
     schedule(DELAY[prefs.speed]);
@@ -251,10 +256,12 @@
     if (!game) return '';
     if (game.phase === 'done') return 'Finished';
     const n = Math.max(1, Math.min(game.lot || !shownLot ? game.idx + 1 : game.idx, game.queue.length));
-    return game.phase === 'accelerated' ? `Accelerated round · ${n} of ${game.queue.length}` : `Lot ${n} of ${game.queue.length}`;
+    if (game.phase === 'recall') return 'Final round: choosing players';
+    return game.phase === 'accelerated' ? `Final round · ${n} of ${game.queue.length}` : `Lot ${n} of ${game.queue.length}`;
   }
 
   function renderRoom(hammered) {
+    if (game && game.phase === 'recall') { if (route === 'room') go('recall'); broadcast(); return; }
     const has = !!game && game.phase !== 'done';
     $('#roomEmpty').hidden = has;
     $('#roomLive').hidden = !has;
@@ -309,7 +316,7 @@
         void card.offsetWidth; card.classList.add('flash-sold');
       } else {
         bar.classList.add('unsold');
-        call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · returns in the accelerated round';
+        call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · can be called back in the final round';
         stamp.className = 'stamp unsold';
         stamp.innerHTML = 'UNSOLD';
       }
@@ -450,7 +457,7 @@
   }
   function renderLog() {
     const items = game.log.slice(0, 40);
-    $('#hammerLog').innerHTML = items.length ? items.map(x => `<li><span class="name">${esc(byId[x.pid].name)}</span>${x.status === 'sold' ? `${swatch(x.team)}<span class="amt">${fmt(x.price)}</span>` : '<span class="st-unsold">Unsold</span>'}</li>`).join('')
+    $('#hammerLog').innerHTML = items.length ? items.map(x => `<li class="${x.status === 'sold' && myTeams().includes(x.team) ? 'mine' : ''}"><span class="name">${esc(byId[x.pid].name)}</span>${x.status === 'sold' ? `${swatch(x.team)}<span class="amt">${fmt(x.price)}</span>` : '<span class="st-unsold">Unsold</span>'}</li>`).join('')
       : '<li class="empty-li">Nothing sold yet.</li>';
   }
 
@@ -484,7 +491,7 @@
     if (!upcoming) { toast('No starred players coming up. Star some on the Players page.'); return; }
     fastForward(s => s.queue[s.idx] in s.starred, 'Jumped to your next starred player');
   };
-  $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'accelerated', 'Accelerated round'); };
+  $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'recall' || s.phase === 'accelerated', 'Final round'); };
   $('#toEndBtn').onclick = () => { menu.hidden = true; fastForward(null); };
   $('#sound').onclick = () => { prefs.sound = !prefs.sound; savePrefs(); renderRoom(); beep(); };
   $('#restartBtn').onclick = async () => {
@@ -510,6 +517,94 @@
     else if (e.key === 's') toggleStar(currentPid());
   });
   document.addEventListener('visibilitychange', () => { if (net.role === 'host') return; if (document.hidden) clearTimeout(timer); else if (route === 'room') schedule(500); });
+
+  // ---------- final round: call back unsold players ----------
+  let recallPicks = new Set();
+  let recallRole = '';
+  function renderRecall() {
+    const box = $('#recallBody');
+    if (!game || game.phase !== 'recall') {
+      if (game && game.phase !== 'done') { go('room'); return; }
+      box.innerHTML = '<div class="empty"><p>No final round right now.</p><a class="btn primary" href="#room">Back to the auction</a></div>';
+      return;
+    }
+    const ai = (game.recall && game.recall.ai) || {};
+    // Friends in a private room tick players too; the host sees their picks.
+    const friendPicks = {};
+    if (net.role) roomPeers().forEach(p => (Array.isArray(p.presence.rp) ? p.presence.rp : []).slice(0, 60).forEach(n => {
+      const pid = 'p' + n; if (!byId[pid] || p.isMe) return;
+      (friendPicks[pid] ||= []).push(cleanName(p.presence.nm) || 'Friend');
+    }));
+    if (!recallPicks.size && !renderRecall.seeded) {
+      renderRecall.seeded = true;
+      Object.keys(game.starred).forEach(id => { if (game.results[id]?.status === 'unsold') recallPicks.add(id); });
+    }
+    const unsold = game.queue.filter(id => game.results[id]?.status === 'unsold').map(id => byId[id])
+      .filter(p => !recallRole || p.role === recallRole)
+      .sort((a, b) => (ai[b.id] ? 1 : 0) - (ai[a.id] ? 1 : 0) || b.rating - a.rating);
+    const total = new Set(Object.keys(ai).concat([...recallPicks], Object.keys(friendPicks))).size;
+    const mine = myTeams();
+    const host = net.role !== 'client';
+    const me = mine[0];
+    const meLine = me ? `${TEAM[me].name}: ${25 - E.count(game, me)} open slots · ${8 - E.overseasCount(game, me)} overseas · ${fmt(game.teams[me].purse)} left` : 'You are watching.';
+    box.innerHTML = `
+      <div class="card recall-head">
+        <div>
+          <div class="h3">Final round</div>
+          <h2 class="h2">Call back unsold players</h2>
+          <p class="hint" style="margin:6px 0 0">Computer teams have named ${Object.keys(ai).length} players they want called again. Tick anyone else you need. Only these players come back, in a quick final round.</p>
+          <p class="recall-me">${esc(meLine)}</p>
+        </div>
+        <div class="recall-actions">
+          ${host ? `<button class="btn primary lg" id="recallGo">Start final round · ${total}</button><button class="btn ghost" id="recallEnd">End the auction instead</button>` : '<p class="hint">The host starts the final round. Your ticks are shown to them.</p>'}
+        </div>
+      </div>
+      <div class="filters" style="margin:14px 0 8px">
+        <select id="recallRole" aria-label="Role"><option value="">All roles</option>${Object.keys(ROLE_NAME).map(r => `<option value="${r}" ${recallRole === r ? 'selected' : ''}>${ROLE_NAME[r]}</option>`).join('')}</select>
+        <span class="hint" style="align-self:center">${unsold.length} unsold players shown</span>
+      </div>
+      <div class="table-wrap"><table class="players recall">
+        <thead><tr><th></th><th>Player</th><th>Role</th><th class="num">Base</th><th>Asked for by</th></tr></thead>
+        <tbody>${unsold.map(p => {
+          const by = (ai[p.id] || []).map(t => swatch(t)).join(' ');
+          const fr = (friendPicks[p.id] || []).map(n => `<span class="chip">${esc(n)}</span>`).join(' ');
+          const locked = !!ai[p.id];
+          const on = locked || recallPicks.has(p.id) || (host && friendPicks[p.id]);
+          return `<tr class="${on ? 'on' : ''}">
+            <td><input type="checkbox" data-recall="${p.id}" ${on ? 'checked' : ''} ${locked || (host && friendPicks[p.id] && !recallPicks.has(p.id)) ? 'disabled' : ''} aria-label="Call back ${esc(p.name)}"></td>
+            <td><div class="pname">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}${p.overseas ? '<span class="os"> ✈</span>' : ''}</div><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'} · Set ${esc(p.set)}</div></td>
+            <td>${ROLE_ONE[p.role]}</td>
+            <td class="num">${fmt(p.base)}</td>
+            <td>${by}${fr}${recallPicks.has(p.id) ? ' <span class="chip">You</span>' : ''}${!by && !fr && !recallPicks.has(p.id) ? '<span class="muted">—</span>' : ''}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="5" class="empty-li">No unsold players in this role.</td></tr>'}</tbody>
+      </table></div>`;
+    $('#recallRole').onchange = e => { recallRole = e.target.value; renderRecall(); };
+    $$('[data-recall]', box).forEach(c => c.onchange = () => {
+      if (c.checked) recallPicks.add(c.dataset.recall); else recallPicks.delete(c.dataset.recall);
+      if (net.role === 'client') net.ch.presence({ rp: [...recallPicks].map(id => +id.slice(1)).slice(0, 60) }).catch(() => {});
+      renderRecall();
+    });
+    if (host) {
+      $('#recallGo').onclick = () => {
+        const extra = [...recallPicks].concat(Object.keys(friendPicks));
+        recallPicks = new Set(); renderRecall.seeded = false;
+        const ev = E.startAccelerated(game, extra);
+        save();
+        if (ev.type === 'done') { finish(); return; }
+        shownLot = game.lot; lastEvent = ev;
+        go('room');
+        schedule(600);
+      };
+      $('#recallEnd').onclick = async () => {
+        if (!(await ask('End the auction without a final round?', 'End auction'))) return;
+        game.recall = { ai: {} };
+        E.startAccelerated(game, []);
+        recallPicks = new Set();
+        finish();
+      };
+    }
+  }
 
   // ---------- private rooms (2 to 10 players online) ----------
   /*
@@ -627,14 +722,13 @@
           ${!host && net.role === 'client' ? '<p class="hint">No host in this room yet. Check the code with whoever created it.</p>' : ''}
         </div>
         <div class="card">
-          <div class="row between center" style="margin-bottom:10px"><h3 class="h3" style="margin:0">Pick your franchise</h3><button class="btn" id="lobbyScout">Scout report</button></div>
+          <h3 class="h3">Pick your franchise</h3>
           <div class="pick-grid">${DATA.teams.map(t => `<button class="pick${net.myTeam === t.id ? ' on' : ''}" data-pick="${t.id}" ${taken[t.id] ? 'disabled' : ''} title="${esc(t.name)}">${paddle(t.id)}<span>${taken[t.id] ? esc(taken[t.id]) : fmt(t.purse)}</span></button>`).join('')}</div>
         </div>
       </div>
       ${net.role === 'host' ? `<div class="start-bar"><button class="btn primary lg" id="roomStart" ${ready ? '' : 'disabled'}>Start auction</button></div><p class="hint" style="text-align:center">${why}</p>` : `<p class="hint" style="text-align:center">${net.myTeam ? 'Ready. The host will start the auction.' : 'Pick a franchise, then wait for the host to start.'}</p>`}`;
     $('#copyCode').onclick = async () => { try { await navigator.clipboard.writeText(net.code); toast('Code copied'); } catch { toast(`The code is ${net.code}`); } };
     $('#leaveRoom').onclick = () => leaveRoom();
-    $('#lobbyScout').onclick = () => openScout(net.myTeam || 'CSK');
     $$('[data-pick]', box).forEach(b => b.onclick = () => {
       net.myTeam = b.dataset.pick;
       net.ch.presence({ tm: net.myTeam }).catch(() => {});
@@ -687,7 +781,9 @@
       L = { p: +lot.pid.slice(1), b: lot.bid, l: lot.leader, ps: lot.passed, h: lot.history.slice(-histN).map(x => [x.team, x.amt, x.auto ? 1 : 0]), i: Object.keys(lot.vals).filter(t => (lot.vals[t] || 0) >= amt) };
     }
     const ev = lastEvent ? { t: lastEvent.type, n: lastEvent.n || 0, tm: lastEvent.team || null, a: lastEvent.amt || 0, au: lastEvent.auto ? 1 : 0 } : null;
-    return { s: game.seed, hu: game.humans, ph: game.phase, i: game.idx, so, lot: L, hm, ev, sp: prefs.speed, pa: paused ? 1 : 0 };
+    const rc = game.phase === 'recall' && game.recall ? Object.fromEntries(Object.entries(game.recall.ai).map(([pid, t]) => [pid.slice(1), t])) : undefined;
+    const aq = game.accQueue ? game.accQueue.map(id => +id.slice(1)) : undefined;
+    return { s: game.seed, hu: game.humans, ph: game.phase, i: game.idx, so, lot: L, hm, ev, sp: prefs.speed, pa: paused ? 1 : 0, rc, aq };
   }
 
   // Guest: rebuild a full game from the host's snapshot.
@@ -711,7 +807,7 @@
       results[pid] = soldLive[pid] || { status: 'unsold' };
       log.unshift({ pid, ...results[pid], phase: 'live' });
     }
-    const accQ = liveQ.filter(pid => !soldLive[pid]);
+    const accQ = (st.aq || []).map(n => 'p' + n).filter(pid => byId[pid]);
     const accDone = st.ph === 'accelerated' ? st.i : st.ph === 'done' ? accQ.length : 0;
     for (let k = 0; k < accDone; k++) {
       const pid = accQ[k];
@@ -719,6 +815,8 @@
       if (soldAcc[pid] || st.ph === 'accelerated') log.unshift({ pid, ...(soldAcc[pid] || { status: 'unsold' }), phase: 'accelerated' });
     }
     g.queue = st.ph === 'accelerated' ? accQ : liveQ;
+    if (st.aq) g.accQueue = accQ;
+    if (st.ph === 'recall') g.recall = { ai: Object.fromEntries(Object.entries(st.rc || {}).map(([n, t]) => ['p' + n, (t || []).filter(x => TEAM[x])])) };
     g.phase = st.ph; g.idx = st.i; g.results = results; g.log = log;
     g.starred = net.stars;
     let L = null;
@@ -757,6 +855,7 @@
       }
       if (!net.started && route === 'lobby') renderLobby();
       if (net.started && route === 'room') renderRoom();
+      if (route === 'recall') renderRecall();
       return;
     }
     // Guest
@@ -773,7 +872,9 @@
         game = g; shownLot = L; net.hostSpeed = st.sp; paused = !!st.pa;
         lastEvent = st.ev ? { type: st.ev.t, n: st.ev.n, team: st.ev.tm, amt: st.ev.a, auto: !!st.ev.au } : null;
         if (net.pending && (!L || L.pid !== 'p' + net.pending.l || (L.leader && L.bid >= net.pending.m))) net.pending = null;
-        if (firstStart) { go('room'); return; }
+        if (firstStart) { go(game.phase === 'recall' ? 'recall' : 'room'); return; }
+        if (game.phase === 'recall') { if (route !== 'recall' && route === 'room') go('recall'); else if (route === 'recall') renderRecall(); return; }
+        if (route === 'recall') { go('room'); return; }
         if (game.phase === 'done' && route === 'room') { toast('Auction complete'); go('results'); return; }
         if (route === 'room') renderRoom(!!st.hm);
         else if (route === 'squad') renderSquad();
@@ -866,6 +967,9 @@
       </div>
       <table class="needs"><thead><tr><th>Role</th><th class="num">Retained</th><th class="num">Balanced 25</th><th>Need at start</th>${progressed ? '<th>Still open</th>' : ''}</tr></thead>
         <tbody>${startNeeds.map(n => `<tr><td>${ROLE_WANT[n.r]}</td><td class="num">${n.have}</td><td class="num">${n.want}</td><td><span class="lvl lvl-${n.level.toLowerCase().replace('—', 'none')}">${n.gap ? `${n.level} · ${n.gap}` : 'Covered'}</span></td>${progressed ? `<td>${nowBy[n.r].gap ? `${nowBy[n.r].gap} more` : '<span class="muted">Covered</span>'}</td>` : ''}</tr>`).join('')}</tbody></table>
+      <details class="retained"><summary>Retained players · ${startSize}</summary>
+        <div class="ret-groups">${Object.keys(ROLE_WANT).map(r => { const list = DATA.retained[teamId].filter(x => x.role === r); return `<div><b>${ROLE_WANT[r]} · ${list.length}</b><span>${list.map(x => esc(x.name) + (x.overseas ? ' ✈' : '')).join(', ') || '—'}</span></div>`; }).join('')}</div>
+      </details>
       <div class="scout-plan"><b>Scouts' plan</b><p>${plan}</p></div>
       <div class="scout-groups">
         ${group('Marquee targets', marquee, 'No marquee player fits this purse.')}
@@ -881,8 +985,9 @@
     return `${fmt(lo)}–${fmt(hi)}`;
   }
   function openScout(teamId) {
-    scoutTeam = teamId || myTeams()[0] || picked[0] || 'CSK';
+    scoutTeam = teamId || myTeams()[0] || net.myTeam || picked[picked.length - 1] || squadTeam || 'CSK';
     $('#scout').hidden = false;
+    updateFab();
     renderScout();
     $('#scoutClose').focus();
   }
@@ -892,12 +997,18 @@
   }
   $('#scoutTabs').addEventListener('click', e => { const b = e.target.closest('[data-scout]'); if (b) { scoutTeam = b.dataset.scout; renderScout(); } });
   $('#scoutBody').addEventListener('click', e => { const b = e.target.closest('[data-sstar]'); if (b) { toggleStar(b.dataset.sstar); renderScout(); } });
-  $('#scoutClose').onclick = () => { $('#scout').hidden = true; };
-  $('#scout').addEventListener('click', e => { if (e.target.id === 'scout') $('#scout').hidden = true; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scout').hidden) $('#scout').hidden = true; });
-  $('#roomScout').onclick = () => openScout();
-  $('#pickScout').onclick = () => openScout(picked[picked.length - 1]);
-
+  const closeScout = () => { $('#scout').hidden = true; updateFab(); };
+  $('#scoutClose').onclick = closeScout;
+  $('#scout').addEventListener('click', e => { if (e.target.id === 'scout') closeScout(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#scout').hidden) closeScout(); });
+  $('#scoutFab').onclick = () => openScout();
+  // The floating scout button is there whenever there is a team to scout for.
+  function updateFab() {
+    const view = route === 'how' ? 'teams' : route;
+    const has = view !== 'teams' || picked.length || myTeams().length;
+    $('#scoutFab').hidden = !has || !$('#scout').hidden || !$('#dialog').hidden;
+    document.body.dataset.route = view;
+  }
   // ---------- squads ----------
   function squadOf(teamId) {
     const t = game ? game.teams[teamId] : null;
@@ -946,7 +1057,7 @@
   ['#pSearch', '#pRole', '#pOrigin', '#pStatus', '#pSort'].forEach(s => $(s).addEventListener('input', renderPlayers));
   function statusOf(p) {
     const r = game?.results[p.id];
-    if (r?.status === 'sold') return { key: 'sold', html: `<span class="st-sold">${fmt(r.price)}</span> ${swatch(r.team)}` };
+    if (r?.status === 'sold') return { key: 'sold', html: myTeams().includes(r.team) ? `<span class="st-mine">In your squad · ${fmt(r.price)}</span>` : `<span class="st-sold">Sold · ${fmt(r.price)}</span> ${swatch(r.team)}` };
     if (r?.status === 'unsold') return { key: 'unsold', html: '<span class="st-unsold">Unsold</span>' };
     if (game?.lot?.pid === p.id) return { key: 'up', html: '<span class="chip">On the block</span>' };
     return { key: 'up', html: '<span class="st-up">Yet to come</span>' };

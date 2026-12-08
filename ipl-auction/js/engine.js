@@ -147,6 +147,7 @@
 
     // ---------- lot flow ----------
     function startLot(state) {
+      if (state.phase === 'recall') return { type: 'recall' };
       if (state.idx >= state.queue.length) return endPhase(state);
       const pid = state.queue[state.idx];
       const p = byId[pid];
@@ -159,16 +160,48 @@
       return { type: 'lot', pid };
     }
 
+    // Final round: teams name the unsold players they want called again.
+    function aiNominations(state) {
+      const unsold = state.queue.filter(id => state.results[id]?.status === 'unsold');
+      const picks = {};
+      for (const t of data.teams) {
+        if (state.humans.includes(t.id)) continue;
+        const open = SQUAD_MAX - count(state, t.id);
+        if (open <= 0 || state.teams[t.id].purse < 30) continue;
+        const roles = roleCounts(state, t.id);
+        const ranked = unsold.map(id => byId[id])
+          .filter(p => !eligible(state, t.id, p) && p.base <= maxBid(state, t.id))
+          .map(p => ({ p, s: p.rating + (TARGET[p.role] - roles[p.role] > 0 ? 6 : -4) + hash(state.seed + t.id + p.id + 'n') * 8 }))
+          .sort((a, b) => b.s - a.s)
+          .slice(0, Math.min(3, open));
+        ranked.forEach(({ p }) => { (picks[p.id] ||= []).push(t.id); });
+      }
+      return picks; // pid -> [teams that asked]
+    }
+
+    function startAccelerated(state, extra = []) {
+      const unsold = state.queue.filter(id => state.results[id]?.status === 'unsold');
+      const want = new Set(Object.keys(state.recall?.ai || {}).concat(extra));
+      const queue = unsold.filter(id => want.has(id));
+      state.recall = null;
+      state.accQueue = queue.slice();
+      if (!queue.length) { state.phase = 'done'; state.lot = null; return { type: 'done' }; }
+      state.phase = 'accelerated';
+      state.queue = queue;
+      state.idx = 0;
+      state.sitOutSet = null;
+      return startLot(state);
+    }
+
     function endPhase(state) {
       if (state.phase === 'live') {
         const unsold = state.queue.filter(id => state.results[id]?.status === 'unsold');
         const anyRoom = data.teams.some(t => count(state, t.id) < SQUAD_MAX);
         if (unsold.length && anyRoom) {
-          state.phase = 'accelerated';
-          state.queue = unsold;
-          state.idx = 0;
-          state.sitOutSet = null;
-          return startLot(state);
+          state.recall = { ai: aiNominations(state) };
+          state.lot = null;
+          if (state.humans.length) { state.phase = 'recall'; return { type: 'recall' }; }
+          return startAccelerated(state, []);
         }
       }
       state.phase = 'done';
@@ -284,7 +317,11 @@
       let n = 0;
       while (state.phase !== 'done' && n++ < limit) {
         if (!state.lot) {
-          const ev = startLot(state);
+          let ev = startLot(state);
+          if (ev.type === 'recall') {
+            if (stop && stop(state)) return;
+            ev = startAccelerated(state, Object.keys(state.starred).filter(id => state.results[id]?.status === 'unsold'));
+          }
           if (ev.type === 'done') break;
           if (stop && stop(state)) return;
           // Humans sit out, except where they set a max bid for this player.
@@ -296,7 +333,7 @@
     }
 
     return {
-      newGame, startLot, step, humanBid, humanPass, hammer, fastForward,
+      newGame, startLot, startAccelerated, aiNominations, step, humanBid, humanPass, hammer, fastForward,
       nextAmount, maxBid, mulberry, count, overseasCount, roleCounts, eligible, activeHumans, fairValue,
       byId, constants: { SQUAD_MIN, SQUAD_MAX, OS_MAX, RESERVE_PER_SLOT, OS_SALARY_CAP, TARGET },
     };

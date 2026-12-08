@@ -24,8 +24,8 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 - Bid / Pass, speed 1×, 2× and Instant, Pause, Skip set
 - Live purses table, bid history and hammer log
 - Starred players and "jump to next starred"
-- Accelerated round for unsold players
-- Squad view, badges and a shareable card
+- Final round: computer teams name the unsold players they want called again, and you tick any others you need (friends in a private room can tick too)
+- Squad view, badges and a shareable card; your own buys are marked "In your squad"
 - Progress saved in the browser
 
 **What's better**
@@ -34,7 +34,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 - **Instant is turn-based.** Computer bids resolve instantly and the clock waits for your call, so you never miss a player on a phone.
 - **Private rooms (2 to 10 players).** Create a room, share the 5-letter code, and friends join from their own devices and each pick a franchise. The host's page runs the auction; everyone else sends bids and passes. Uses the live `room` capability of the claude.ai-hosted version (on GitHub Pages it shows a note instead).
 - **Same device mode.** Pick several teams and pass one device around; each team gets its own Bid / Pass buttons.
-- **Scout report** for any franchise: what it needed going into the auction (by role, against a balanced 25), what is still open, the scouts' plan for the purse, and marquee targets, value picks and cheap depth with estimated price ranges.
+- **Check with scout** (floating button on every page): a scout report for any franchise: what it needed going into the auction (by role, against a balanced 25), what is still open, the scouts' plan for the purse, and marquee targets, value picks and cheap depth with estimated price ranges.
 - **Bid button shows the aftermath:** the purse, slots and overseas slots you would have left if that bid wins.
 - **Max bid always visible** for every team, with the ₹30 L-per-slot reserve rule applied.
 - **Grades with reasons.** Every team starts at 100 and loses points for specific problems (overpaying against value, unspent purse, role gaps, empty slots, no marquee signing), so each grade says why it isn't full marks. League table, top buys and best unsold players too.

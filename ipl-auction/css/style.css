@@ -482,3 +482,50 @@ table.needs { width: 100%; border-collapse: collapse; font-size: 15px; margin-bo
   .scout-box { padding: 14px; }
   .scout-stats { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 }
+
+/* Floating "Check with scout" button */
+.fab {
+  position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px 12px 12px; min-height: 52px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(242,193,78,.5); color: var(--ivory); font: 700 17px var(--display); letter-spacing: .03em;
+  background: linear-gradient(135deg, #1e3b8c, #0d1a45); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 4px rgba(242,193,78,.08);
+  transition: transform .15s, box-shadow .15s;
+}
+.fab:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 0 4px rgba(242,193,78,.18); }
+.fab-icon { width: 30px; height: 30px; border-radius: 50%; flex: none; position: relative; background: var(--gold); }
+.fab-icon::before { /* binoculars */
+  content: ""; position: absolute; left: 6px; top: 10px; width: 7px; height: 9px; border-radius: 4px; background: #1a1505; box-shadow: 11px 0 0 #1a1505;
+}
+.fab-icon::after { content: ""; position: absolute; left: 12px; top: 12px; width: 6px; height: 3px; background: #1a1505; }
+@media (max-width: 760px) {
+  .fab { padding: 10px 14px 10px 10px; min-height: 46px; font-size: 15px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .fab-icon { width: 26px; height: 26px; }
+  .fab-icon::before { left: 5px; top: 8px; }
+  .fab-icon::after { left: 10px; top: 10px; }
+  /* In the auction room the bid bar owns the bottom edge; sit above it. */
+  body[data-route="room"] .fab, body[data-route="teams"] .fab { bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
+
+/* Final round picker */
+.recall-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: radial-gradient(120% 140% at 0% 0%, var(--stage), var(--stage-2)); }
+.recall-head .h2 { font-size: clamp(28px, 4vw, 40px); }
+.recall-me { margin: 10px 0 0; font: 600 16px var(--display); color: var(--gold); letter-spacing: .02em; }
+.recall-actions { display: grid; gap: 8px; justify-items: end; }
+table.recall tr.on td { background: rgba(242,193,78,.07); }
+table.recall input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--gold); }
+table.recall td:last-child { white-space: normal; }
+
+.st-mine { color: var(--gold); font: 700 16px var(--display); }
+.log li.mine .name { color: var(--gold); font-weight: 600; }
+
+.retained { margin: 0 0 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px 14px; background: var(--panel); }
+.retained summary { cursor: pointer; font: 700 16px var(--display); letter-spacing: .03em; }
+.ret-groups { display: grid; gap: 8px; margin-top: 10px; font-size: 14px; }
+.ret-groups b { display: block; font: 600 14px var(--display); color: var(--gold); letter-spacing: .03em; }
+.ret-groups span { color: var(--text); }
+@media (max-width: 760px) {
+  /* In the room the button shrinks to its icon so the desks stay visible. */
+  body[data-route="room"] .fab { padding: 9px; min-height: 0; }
+  body[data-route="room"] .fab > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  body[data-route="room"] .fab-icon { width: 32px; height: 32px; }
+}
