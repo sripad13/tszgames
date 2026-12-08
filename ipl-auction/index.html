@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>IPL 2027 Mock Auction</title>
-  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like the auction hall: a lit stage screen shows the player and ten franchises raise numbered paddles to bid. Like a cricket auction simulator or fantasy auction room.">
+  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like an auction hall with a cinema screen: player details play on the big screen while ten franchise desks raise numbered paddles, with going once, going twice, sold. Like a cricket auction simulator or fantasy auction room.">
   <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams.">
   <meta name="theme-color" content="#070f24">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +70,7 @@
         <h2 class="h2">How it works</h2>
         <ol class="steps">
           <li><b>Pick a team.</b> You start with its real remaining purse and retained players.</li>
-          <li><b>Bid or pass.</b> Players come up set by set. Raise your paddle with the standard IPL increments, or pass and let the room fight it out. A raised paddle is the highest bid; lowered paddles are out for this player.</li>
+          <li><b>Bid or pass.</b> Players come up set by set. Raise your paddle with the standard IPL increments, or pass and let the room fight it out. The raised paddle holds the highest bid; lowered paddles are out for this player. When the bidding stops you hear going once, going twice, then the hammer.</li>
           <li><b>Review.</b> See every squad, your auction grade and badges, and download a share card.</li>
         </ol>
         <h3 class="h3">Rules</h3>
@@ -98,85 +98,76 @@
         <a class="btn primary" href="#teams">Pick a team</a>
       </div>
       <div id="roomLive" class="room">
-        <div class="room-main">
-          <div class="progress-line">
-            <span id="lotMeta"></span>
-            <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
-          </div>
+        <div class="progress-line">
+          <span id="lotMeta"></span>
+          <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
+        </div>
 
-          <div class="table-area">
-            <div class="seats" id="seats" aria-label="Franchise tables"></div>
-            <article class="screen" id="lotCard" aria-live="polite">
-              <div class="felt-inner">
-                <div class="pcard" id="pcard" aria-hidden="true"></div>
-                <div class="lot-info">
-                  <div class="lot-top">
-                    <span class="chip" id="lotSet"></span>
-                    <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
-                  </div>
-                  <h2 class="lot-name" id="lotName"></h2>
-                  <div class="chips" id="lotChips"></div>
-                  <div class="pot">
-                    <div class="stack empty" id="stack" aria-hidden="true"></div>
-                    <div>
-                      <div class="label" id="bidLabel">Base price</div>
-                      <div class="bid" id="bidAmt">—</div>
-                    </div>
-                  </div>
-                  <div class="leader" id="leader"></div>
-                  <div class="call" id="callLine">&nbsp;</div>
+        <section class="cinema">
+          <article class="screen" id="lotCard" aria-live="polite">
+            <div class="scr-glow" id="scrGlow" aria-hidden="true"></div>
+            <div class="scr-grid">
+              <div class="pcard" id="pcard" aria-hidden="true"></div>
+              <div class="scr-main">
+                <div class="lot-top">
+                  <span class="chip" id="lotSet"></span>
+                  <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
                 </div>
+                <h2 class="lot-name" id="lotName"></h2>
+                <div class="chips" id="lotChips"></div>
               </div>
-            </article>
-          </div>
-
-          <div class="controls" id="humanControls"></div>
-
-          <div class="toolbar">
-            <div class="seg" role="group" aria-label="Speed">
-              <button data-speed="1">1×</button>
-              <button data-speed="2">2×</button>
-              <button data-speed="3" title="Computer bids resolve instantly; the clock waits for you">Instant</button>
-            </div>
-            <button class="btn ghost" id="pauseBtn">Pause</button>
-            <button class="btn ghost" id="skipSetBtn" title="Pass on everyone left in this set">Skip set</button>
-            <div class="menu">
-              <button class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
-              <div class="menu-list" id="moreMenu" hidden>
-                <button id="toStarBtn">Jump to next starred player</button>
-                <button id="toAccelBtn">Jump to accelerated round</button>
-                <button id="toEndBtn">Simulate to the end</button>
-                <button id="sound">Sound: off</button>
-                <button id="restartBtn" class="danger">Restart auction</button>
+              <div class="scr-bid">
+                <div class="label" id="bidLabel">Base price</div>
+                <div class="bid" id="bidAmt">—</div>
+                <div class="leader" id="leader"></div>
               </div>
             </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card">
-              <h3 class="h3">Bids on this player</h3>
-              <ol class="history" id="history"></ol>
+            <div class="callbar" id="callBar">
+              <div class="pips" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="call" id="callLine">&nbsp;</div>
             </div>
-            <div class="card">
-              <h3 class="h3">Up next</h3>
-              <ol class="upnext" id="upNext"></ol>
+            <div class="stamp" id="stamp" hidden></div>
+          </article>
+        </section>
+
+        <div class="desks" id="seats" aria-label="Franchise desks"></div>
+
+        <div class="controls" id="humanControls"></div>
+
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Speed">
+            <button data-speed="1">1×</button>
+            <button data-speed="2">2×</button>
+            <button data-speed="3" title="Computer bids resolve instantly; the clock waits for you">Instant</button>
+          </div>
+          <button class="btn ghost" id="pauseBtn">Pause</button>
+          <button class="btn ghost" id="skipSetBtn" title="Pass on everyone left in this set">Skip set</button>
+          <div class="menu">
+            <button class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
+            <div class="menu-list" id="moreMenu" hidden>
+              <button id="toStarBtn">Jump to next starred player</button>
+              <button id="toAccelBtn">Jump to accelerated round</button>
+              <button id="toEndBtn">Simulate to the end</button>
+              <button id="sound">Sound: off</button>
+              <button id="restartBtn" class="danger">Restart auction</button>
             </div>
           </div>
         </div>
 
-        <aside class="room-side">
+        <div class="grid-3">
           <div class="card">
-            <h3 class="h3">Purses</h3>
-            <table class="purses">
-              <thead><tr><th>Team</th><th>Purse</th><th title="Open slots / overseas slots">Slots</th><th>Max bid</th></tr></thead>
-              <tbody id="purseBody"></tbody>
-            </table>
+            <h3 class="h3">Bids on this player</h3>
+            <ol class="history" id="history"></ol>
+          </div>
+          <div class="card">
+            <h3 class="h3">Up next</h3>
+            <ol class="upnext" id="upNext"></ol>
           </div>
           <div class="card">
             <h3 class="h3">Hammer log</h3>
             <ol class="log" id="hammerLog"></ol>
           </div>
-        </aside>
+        </div>
       </div>
     </section>
 

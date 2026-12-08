@@ -19,7 +19,8 @@
     if (l >= 100) return '₹' + (l / 100).toFixed(2).replace(/\.?0+$/, '') + ' Cr';
     return '₹' + l + ' L';
   }
-  const paddle = id => `<span class="paddle" style="--c:${TEAM[id].color};--ink:${TEAM[id].ink}"><span class="head">${id}</span><span class="stick"></span></span>`;
+  const PADDLE_NO = Object.fromEntries(DATA.teams.map((t, i) => [t.id, String(i + 1).padStart(2, '0')]));
+  const paddle = id => `<span class="paddle" style="--c:${TEAM[id].color};--ink:${TEAM[id].ink}"><span class="head"><b>${id}</b><small>${PADDLE_NO[id]}</small></span><span class="stick"></span></span>`;
   const swatch = id => `<span class="swatch" style="background:${TEAM[id].color};color:${TEAM[id].ink}">${id}</span>`;
 
   // ---------- state ----------
@@ -152,6 +153,7 @@
 
   // ---------- auction loop ----------
   const DELAY = { 1: 1100, 2: 520, 3: 260 };
+  const GOING = { 1: 1100, 2: 800, 3: 700 }; // the auctioneer's call always gets time on screen
   function schedule(ms) {
     clearTimeout(timer);
     if (!game || game.phase === 'done' || paused || route !== 'room') return;
@@ -173,7 +175,7 @@
     let ev;
     if (prefs.speed === 3) {
       let n = 0;
-      do { ev = E.step(game, Math.random, 'turn'); } while (!['wait', 'sold', 'unsold'].includes(ev.type) && n++ < 1000);
+      do { ev = E.step(game, Math.random, 'turn'); } while (!['wait', 'going', 'sold', 'unsold'].includes(ev.type) && n++ < 1000);
     } else {
       ev = E.step(game, Math.random, 'timed');
     }
@@ -183,11 +185,12 @@
     if (ev.type === 'sold' || ev.type === 'unsold') {
       save();
       renderRoom(true);
-      schedule(prefs.speed === 1 ? 1400 : prefs.speed === 2 ? 800 : 650);
+      schedule(prefs.speed === 1 ? 2000 : prefs.speed === 2 ? 1400 : 1100);
       return;
     }
     renderRoom();
     if (ev.type === 'wait') return; // turn mode: your call, no clock
+    if (ev.type === 'going') { beep(440, 0.08, 0.06); schedule(GOING[prefs.speed]); return; }
     const fast = !humansIn() && !(game.lot && game.humans.includes(game.lot.leader));
     schedule(fast ? DELAY[prefs.speed] * 0.45 : DELAY[prefs.speed]);
   }
@@ -233,7 +236,7 @@
   function progressText() {
     if (!game) return '';
     if (game.phase === 'done') return 'Finished';
-    const n = Math.min(game.idx + 1, game.queue.length);
+    const n = Math.max(1, Math.min(game.lot || !shownLot ? game.idx + 1 : game.idx, game.queue.length));
     return game.phase === 'accelerated' ? `Accelerated round · ${n} of ${game.queue.length}` : `Lot ${n} of ${game.queue.length}`;
   }
 
@@ -251,7 +254,10 @@
     $('#lotMeta').textContent = `${progressText()} · Set ${setIdx} of ${DATA.sets.length} · ${paused ? 'Paused' : speedName()}`;
     $('#progressBar').style.width = (100 * game.idx / game.queue.length) + '%';
     $('#lotSet').textContent = `${p.set} · #${p.sr}`;
-    $('#lotName').textContent = p.name;
+    const nameEl = $('#lotName');
+    if (nameEl.dataset.pid !== p.id) { nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal'); }
+    nameEl.textContent = p.name;
+    $('#lotCard').style.setProperty('--rc', ROLE_TINT[p.role]);
     renderCard(p);
     renderSeats(p, lot, hammered);
     $('#lotChips').innerHTML = [
@@ -267,43 +273,52 @@
     const bidEl = $('#bidAmt');
     const res = game.results[p.id];
     const leader = lot?.leader;
-    $('#bidLabel').textContent = leader ? 'Current bid' : 'Base price';
+    $('#bidLabel').textContent = hammered && res?.status === 'sold' ? 'Sold for' : leader ? 'Current bid' : 'Base price';
     const shown = leader ? lot.bid : p.base;
     if (bidEl.dataset.v !== String(shown)) { bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump'); }
     bidEl.dataset.v = shown;
     bidEl.textContent = fmt(shown);
-    const stack = $('#stack');
-    stack.className = 'stack' + (leader ? '' : ' empty');
-    const pk = leader ? leader + lot.bid : 'none';
-    if (stack.dataset.k !== pk) {
-      stack.dataset.k = pk;
-      stack.innerHTML = leader ? paddle(leader) : '<span class="paddle" style="--c:#5b6b94"><span class="head"></span><span class="stick"></span></span>';
-    }
-    $('#leader').innerHTML = leader ? `${swatch(leader)}<span>${game.humans.includes(leader) ? 'You' : esc(TEAM[leader].name)}</span>` : '';
+    $('#leader').innerHTML = leader ? `${paddle(leader)}<span>${game.humans.includes(leader) ? 'Your paddle' : esc(TEAM[leader].name)}</span>` : '<span class="muted">No paddles up yet</span>';
 
     const call = $('#callLine');
-    call.className = 'call';
+    const bar = $('#callBar');
+    const stamp = $('#stamp');
     const card = $('#lotCard');
+    bar.className = 'callbar';
+    bar.dataset.n = '0';
+    stamp.hidden = true;
     card.classList.remove('flash-sold');
     if (hammered && res) {
+      bar.dataset.n = '3';
       if (res.status === 'sold') {
-        call.classList.add('sold');
+        bar.classList.add('sold');
         const capped = p.overseas && res.price > 1800 ? ' · salary capped at ₹18 Cr' : '';
-        call.textContent = `SOLD! ${res.team} for ${fmt(res.price)}${capped}`;
+        call.textContent = `Sold! to ${TEAM[res.team].name} for ${fmt(res.price)}${capped}`;
+        stamp.className = 'stamp';
+        stamp.innerHTML = `SOLD!<small>${esc(res.team)} · ${fmt(res.price)}</small>`;
         void card.offsetWidth; card.classList.add('flash-sold');
-      } else { call.classList.add('unsold'); call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · returns in the accelerated round'; }
+      } else {
+        bar.classList.add('unsold');
+        call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · returns in the accelerated round';
+        stamp.className = 'stamp unsold';
+        stamp.innerHTML = 'UNSOLD';
+      }
+      stamp.hidden = false;
     } else if (lastEvent?.type === 'going') {
-      call.textContent = lastEvent.n === 1 ? 'Going once…' : 'Going twice…';
+      bar.dataset.n = String(lastEvent.n);
+      bar.classList.add('going');
+      call.textContent = lastEvent.n === 1 ? (leader ? `Going once… ${fmt(lot.bid)} to ${leader}` : 'Any bids? Going once…') : (leader ? `Going twice… ${fmt(lot.bid)} to ${leader}` : 'Last call… going twice…');
     } else if (lastEvent?.type === 'wait') {
       call.textContent = leader ? 'Your call: bid or pass' : 'Your call: open the bidding or pass';
+    } else if (lastEvent?.type === 'bid') {
+      call.textContent = `${TEAM[lastEvent.team].name} ${lastEvent.auto ? '(auto-bid) ' : ''}bids ${fmt(lastEvent.amt)}`;
     } else if (lot && !leader) {
-      call.textContent = 'Opening at base price…';
+      call.textContent = `Opening at base price ${fmt(p.base)}…`;
     } else call.innerHTML = '&nbsp;';
 
     renderControls(p, lot, hammered);
     renderHistory(lot);
     renderUpNext();
-    renderPurses(p, lot);
     renderLog();
     $('#pauseBtn').textContent = paused ? 'Resume' : 'Pause';
     $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === prefs.speed)));
@@ -329,29 +344,27 @@
     void el.offsetWidth; el.classList.add('deal');
   }
 
-  // Ten franchise tables around the stage, clockwise from top left.
-  const SEAT_POS = [[22, 'top'], [41, 'top'], [59, 'top'], [78, 'top'], ['right'], [78, 'bot'], [59, 'bot'], [41, 'bot'], [22, 'bot'], ['left']];
-  function seatStyle(i) {
-    const s = SEAT_POS[i];
-    if (s[0] === 'left') return 'left:30px;top:50%';
-    if (s[0] === 'right') return 'left:calc(100% - 30px);top:50%';
-    return `left:${s[0]}%;top:${s[1] === 'top' ? '36px' : 'calc(100% - 44px)'}`;
-  }
   function renderSeats(p, lot, hammered) {
     const live = lot && game.lot === lot && !hammered;
     const amt = live ? E.nextAmount(game) : p.base;
-    $('#seats').innerHTML = DATA.teams.map((t, i) => {
+    $('#seats').innerHTML = DATA.teams.map(t => {
       const s = game.teams[t.id];
       const human = game.humans.includes(t.id);
-      const lead = lot && lot.leader === t.id;
+      const lead = lot && lot.leader === t.id && !(hammered && game.results[p.id]?.status !== 'sold');
+      const why = E.eligible(game, t.id, p);
+      const mb = Math.max(0, E.maxBid(game, t.id));
       let inHand;
-      if (!live) inHand = !E.eligible(game, t.id, p);
+      if (!live) inHand = !why;
       else if (lead) inHand = true;
-      else if (E.eligible(game, t.id, p) || E.maxBid(game, t.id) < amt) inHand = false;
+      else if (why || mb < amt) inHand = false;
       else inHand = human ? !lot.passed.includes(t.id) : (lot.vals[t.id] || 0) >= amt;
       const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id;
-      const cls = ['seat', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', human ? 'me' : ''].join(' ');
-      return `<div class="${cls}" style="${seatStyle(i)}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still bidding' : 'out'}">${paddle(t.id)}<span class="purse">${human && game.humans.length === 1 ? '<span class="you">You · </span>' : ''}${fmt(s.purse)}</span></div>`;
+      const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', human ? 'me' : ''].join(' ');
+      const open = 25 - E.count(game, t.id), os = 8 - E.overseasCount(game, t.id);
+      return `<div class="${cls}" style="--c:${t.color}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still in' : 'out for this player'}">
+        ${paddle(t.id)}
+        <div class="desk-info"><b>${t.id}</b><span class="p">${fmt(s.purse)}</span><small>${open} slots · ${os} OS</small><small>${why ? esc(why.split(' (')[0]) : 'max ' + fmt(mb)}</small></div>
+      </div>`;
     }).join('');
   }
 
@@ -394,17 +407,6 @@
     const next = game.queue.slice(start, start + 6).map(id => byId[id]);
     $('#upNext').innerHTML = next.length ? next.map(p => `<li><span class="name">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}</span><span class="chip">${p.set}</span><span class="muted">${fmt(p.base)}</span></li>`).join('')
       : '<li class="empty-li">Last player of this round.</li>';
-  }
-  function renderPurses(p, lot) {
-    $('#purseBody').innerHTML = DATA.teams.map(t => {
-      const s = game.teams[t.id];
-      const open = 25 - E.count(game, t.id);
-      const osOpen = 8 - E.overseasCount(game, t.id);
-      const why = E.eligible(game, t.id, p);
-      const mb = why ? '—' : fmt(Math.max(0, E.maxBid(game, t.id)));
-      const cls = [lot?.leader === t.id ? 'lead-row' : '', game.humans.includes(t.id) ? 'me' : '', why ? 'out' : ''].join(' ');
-      return `<tr class="${cls}"><td><span class="row gap-s center"><span class="dot" style="background:${t.color}"></span>${t.id}</span></td><td>${fmt(s.purse)}</td><td>${open} / ${osOpen}</td><td>${mb}</td></tr>`;
-    }).join('');
   }
   function renderLog() {
     const items = game.log.slice(0, 40);

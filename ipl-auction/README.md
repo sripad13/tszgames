@@ -2,7 +2,7 @@
 
 Run the IPL 2027 mini-auction yourself. Pick a franchise, then bid or pass on all 282 players in the official 39-set order while nine computer teams bid against you with their real purses and retained squads.
 
-An auction-hall take on [ipl.sportzclaus.com](https://ipl.sportzclaus.com/), with extra features: the player appears on a lit stage screen, and the ten franchises sit around it with numbered paddles. A paddle goes up when a team bids, the highest bidder's stays raised, and teams that drop out lower theirs. Plain HTML, CSS and JavaScript: no build step, no dependencies, works offline after the first visit.
+An auction-hall take on [ipl.sportzclaus.com](https://ipl.sportzclaus.com/), with extra features: each player's details play on a wide cinema screen, and the ten franchises sit at desks below it with numbered paddles. A paddle goes up when a team bids, the highest bidder's stays raised, teams that drop out lower theirs, and every lot ends with "Going once… Going twice… SOLD!" and a hammer stamp. Plain HTML, CSS and JavaScript: no build step, no dependencies, works offline after the first visit.
 
 ## Run it
 
@@ -60,7 +60,7 @@ node -e "global.window=global;require('./js/data.js');const E=require('./js/engi
 
 ```
 index.html          page and sections
-css/style.css       auction-hall styles (stage screen, paddles, player tiles)
+css/style.css       auction-hall styles (cinema screen, franchise desks, paddles)
 js/data.js          teams, retained squads, 282-player register
 js/engine.js        auction rules and computer bidders (no DOM)
 js/app.js           UI, routing, saving, results, share card
