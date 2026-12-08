@@ -32,7 +32,7 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 
 - **Max-bid auto-bidding.** Star a player, set a max, and the game bids for you up to it, even while you fast-forward.
 - **Instant is turn-based.** Computer bids resolve instantly and the clock waits for your call, so you never miss a player on a phone.
-- **Private rooms (2 to 10 players).** Create a room, share the 5-letter code, and friends join from their own devices and each pick a franchise. The host's page runs the auction; everyone else sends bids and passes. Uses the live `room` capability of the claude.ai-hosted version (on GitHub Pages it shows a note instead).
+- **Private rooms (2 to 10 players).** Create a room, share the 5-letter code, and friends join from their own devices and each pick a franchise. The host's page runs the auction; everyone else sends bids and passes. Players who drop off (a locked phone) get their franchise back when they reconnect.
 - **Same device mode.** Pick several teams and pass one device around; each team gets its own Bid / Pass buttons.
 - **Check with scout** (floating button on every page): a scout report for any franchise: what it needed going into the auction (by role, against a balanced 25), what is still open, the scouts' plan for the purse, and marquee targets, value picks and cheap depth with estimated price ranges.
 - **Player profiles:** tap any name for age, country, set, base price, the scouts' price estimate, status, and which teams are short in his role; star him or set an auto-bid there.
@@ -46,6 +46,18 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 - **Share card** as a PNG, with the native share sheet on mobile.
 - Keyboard shortcuts (`B` bid, `P` pass, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
 - Players are drawn in random order within each set, like the real auction.
+
+## How private rooms connect
+
+- **On GitHub Pages / iplauction.thesportzine.com:** through a free public MQTT relay over secure WebSockets (`js/mqtt-room.js`, with the MQTT.js library bundled in `js/vendor/`). No account or server needed. The relays tried in order are HiveMQ, EMQX and Mosquitto public brokers. Room messages (names, team picks, bids) travel through a public service and are not private; the 5-letter code only keeps rooms apart.
+- **Your own relay (recommended if many people play):** create a free MQTT broker (for example HiveMQ Cloud or EMQX Serverless) with WebSocket access, then add this line to `index.html` before `js/mqtt-room.js`:
+  ```html
+  <script>window.IPL_ROOM_BROKERS = ['wss://YOUR-BROKER-HOST:8884/mqtt'];</script>
+  ```
+  For a quick test you can also add `?broker=wss://...` to the page address.
+- **On claude.ai:** the hosted copy uses claude.ai's own live room feature instead.
+
+A small status line under the Private room box shows which way it connected, so problems can be reported.
 
 ## Rules modelled
 
@@ -70,6 +82,8 @@ css/style.css       auction-hall styles (cinema screen, franchise desks, paddles
 js/data.js          teams, retained squads, 282-player register
 js/engine.js        auction rules and computer bidders (no DOM)
 js/grade.js         grades and the reasons behind them (no DOM)
+js/mqtt-room.js     private rooms over a public MQTT relay (for static hosting)
+js/vendor/          MQTT.js 5.10.4 (MIT), loaded only when a room is used
 js/app.js           UI, routing, saving, results, share card
 sw.js               offline cache
 ```

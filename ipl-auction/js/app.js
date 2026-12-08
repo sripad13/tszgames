@@ -767,7 +767,12 @@
       } catch (e) { r = null; roomDiag.use = 'failed (' + String(e && (e.code || e.message) || e).slice(0, 60) + ')'; }
     } else roomDiag.use = 'not on claude.ai';
     roomApi = r || null;
-    if (roomApi) {
+    // Off claude.ai (GitHub Pages, the custom domain): use the public relay instead.
+    if (!c && window.MqttRoom && typeof WebSocket !== 'undefined') {
+      roomApi = { transport: 'relay', join: n => window.MqttRoom.join(n) };
+      roomDiag.use = 'online relay';
+    }
+    if (roomApi && roomApi.transport !== 'relay') {
       try {
         roomApi.onConnection(ok => { roomDiag.link = ok; if (route === 'lobby') renderLobby(); if (route === 'teams') renderNetBox(); },
           e => { roomDiag.err = e && e.code; roomDiag.link = false; if (route === 'lobby') renderLobby(); if (route === 'teams') renderNetBox(); });
@@ -832,8 +837,21 @@
     prefs.name = name; savePrefs();
     if (role === 'host' && game && game.phase !== 'done' && !(await ask('Hosting a room ends the auction you have in progress here. Continue?', 'Host room'))) return;
     let ch = null, filter = false;
-    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); roomDiag.join = 'own room'; }
-    catch (e) { ch = roomApi; filter = true; roomDiag.join = 'shared lobby (' + String(e && e.code || 'refused') + ')'; } // fall back to the shared lobby, filtered by code
+    const btns = $$('#netCreate, #netJoin'); btns.forEach(b => { b.disabled = true; });
+    if (roomApi.transport === 'relay') toast('Connecting to the room…');
+    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); roomDiag.join = ch.server ? 'relay ' + ch.server : 'own room'; }
+    catch (e) {
+      if (roomApi.transport === 'relay') {
+        roomDiag.err = String(e && (e.code || e.message) || 'failed');
+        btns.forEach(b => { b.disabled = false; });
+        renderNetBox();
+        toast('Could not reach the room server. Check your connection and try again.');
+        return;
+      }
+      ch = roomApi; filter = true; roomDiag.join = 'shared lobby (' + String(e && e.code || 'refused') + ')'; // fall back to the shared lobby, filtered by code
+    }
+    btns.forEach(b => { b.disabled = false; });
+    if (ch.onConnection) { try { ch.onConnection(ok => { roomDiag.link = ok; if (route === 'lobby') renderLobby(); }); } catch {} }
     Object.assign(net, { role, code, ch, filter, name, myTeam: null, lastSeq: {}, teamOf: {}, seq: 0, lastSnap: '', started: false, hostSeen: Date.now(), pending: null, stars: {} });
     clearTimeout(timer);
     if (role === 'client' || role === 'player') net.role = 'client';
@@ -1007,6 +1025,17 @@
         if (a.k === 'bid' && a.m === E.nextAmount(game)) doBid(team);
         else if (a.k === 'pass') doPass(team);
       }
+      // A player who reconnects (phone woke up) gets their franchise back.
+      if (net.started && game) {
+        for (const j of change.joined || []) {
+          const team = net.teamOf[j.peer];
+          if (team && !game.humans.includes(team) && game.phase !== 'done') {
+            game.humans = game.humans.concat(team);
+            if (game.lot) delete game.lot.vals[team];
+            toast(`${TEAM[team].name}'s player is back.`);
+          }
+        }
+      }
       // A player who leaves mid-auction hands their franchise to the computer.
       if (net.started && game) {
         for (const left of change.left || []) {
@@ -1014,7 +1043,7 @@
           if (team && game.humans.includes(team)) {
             game.humans = game.humans.filter(t => t !== team);
             if (game.lot) game.lot.vals[team] = 0;
-            toast(`${TEAM[team].name}'s player left. The computer takes over.`);
+            toast(`${TEAM[team].name}'s player left. The computer takes over until they are back.`);
           }
         }
       }
@@ -1046,10 +1075,19 @@
         else if (route === 'results') renderResults();
       }
     } else if (!net.started && route === 'lobby') renderLobby();
-    if (!host && Date.now() - net.hostSeen > 8000 && net.started) {
-      toast('The host has left. The room has ended.');
-      leaveRoom(true);
-    }
+    checkHost();
+  }
+
+  // Guest: if the host goes quiet (a locked phone), wait up to two minutes before ending the room.
+  let hostTimer = 0, hostWarned = false;
+  function checkHost() {
+    if (net.role !== 'client' || !net.started) return;
+    const host = roomPeers().find(p => p.presence.rl === 'host');
+    if (host) { net.hostSeen = Date.now(); if (hostWarned) { hostWarned = false; toast('The host is back'); } return; }
+    const gone = Date.now() - net.hostSeen;
+    if (gone > 120000) { toast('The host did not come back. The room has ended.'); leaveRoom(true); return; }
+    if (gone > 6000 && !hostWarned) { hostWarned = true; toast('The host has disconnected. Waiting for them to come back…'); }
+    clearTimeout(hostTimer); hostTimer = setTimeout(checkHost, 5000);
   }
 
   // Guest → host: my bid or pass, for the player on the block right now.
