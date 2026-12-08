@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build Your F1 Team 2027: Free F1 Team Builder Game</title>
+<meta name="description" content="Free F1 2027 team builder game. Spend a $225M budget on a power unit, chassis, aero, pit crew and two real drivers, then race all 24 real circuits of the 2027 season against the real grid.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="canonical" href="https://buildf1.thesportzine.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TheSportzine">
+<meta property="og:title" content="Build Your F1 Team 2027">
+<meta property="og:description" content="$225M. One car. Two drivers. 24 real circuits. Can you beat Mercedes, Ferrari and McLaren to the 2027 title?">
+<meta property="og:url" content="https://buildf1.thesportzine.com/">
+<meta property="og:image" content="https://buildf1.thesportzine.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build Your F1 Team 2027">
+<meta name="twitter:description" content="$225M. One car. Two drivers. 24 real circuits. Can you win the 2027 title?">
+<meta name="twitter:image" content="https://buildf1.thesportzine.com/og-image.jpg">
+<!-- SITE TAGS: Google Analytics and AdSense, as on thesportzine.com (left out of the claude.ai copy) -->
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S4YVGSWV6');
+  window.BF1_SITE = /(^|\.)thesportzine\.com$|\.github\.io$/.test(location.hostname);
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+<!-- /SITE TAGS -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="build">
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#" id="homeLink"><span class="brand-mark" aria-hidden="true"></span>F1 <b>Team Builder</b> <span class="yr">2027</span></a>
+    <div class="top-r">
+      <nav class="steps" aria-label="Progress">
+        <span data-step="build">1 Build</span><span data-step="season">2 Race</span><span data-step="results">3 Results</span>
+      </nav>
+      <button class="mute" id="muteBtn" aria-label="Sound on">🔊</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- BUILD -->
+  <section data-view="build">
+    <div class="hero">
+      <h1>Build a car. Sign two drivers. <span class="red">Win the 2027 title.</span></h1>
+      <p class="lead">You have <b>$225M</b>. Pick a power unit, chassis, aero package and pit crew, sign any two drivers on the 2027 grid, then race all 24 rounds against the real teams. Money you don't spend goes into upgrades during the season.</p>
+    </div>
+
+    <div class="garage">
+      <div class="car-panel">
+        <div class="bay" id="bay">
+          <div class="bay-wall" aria-hidden="true"><span class="bay-name" id="bayName">YOUR TEAM</span></div>
+          <svg id="carSvg" viewBox="0 0 640 200" aria-label="Your car"></svg>
+          <div class="bay-floor" aria-hidden="true"></div>
+          <div class="tags" id="partTags"></div>
+        </div>
+        <div class="identity">
+          <div class="id-row">
+            <div class="id-name"><label class="lbl" for="teamName">Team name</label><input id="teamName" maxlength="22" placeholder="Your team name"></div>
+            <div class="id-num"><label class="lbl" for="carNum">Car no.</label><input id="carNum" inputmode="numeric" maxlength="2" placeholder="27"></div>
+          </div>
+          <div class="lbl">Livery</div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+      </div>
+      <div class="ratings" id="ratings"></div>
+    </div>
+
+    <div id="partsBox"></div>
+
+    <section class="block" id="driversBlock">
+      <div class="block-head">
+        <div><h2>Drivers <small>pick two</small></h2><p class="hint">Signing a driver takes him from his 2027 team, who race with a reserve instead.</p></div>
+        <select id="driverSort" aria-label="Sort drivers"><option value="price">Price: high to low</option><option value="pace">Pace</option><option value="value">Value for money</option><option value="name">Name</option></select>
+      </div>
+      <div class="driver-grid" id="driverGrid"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><div><h2>The 2027 calendar <small>24 rounds · 10 Sprints</small></h2><p class="hint">Every round is raced on the real circuit layout.</p></div></div>
+      <div class="cal-grid" id="calendar"></div>
+    </section>
+
+    <div class="ad-slot" aria-label="Advertisement"></div>
+
+    <section class="block how">
+      <h2>How the season works</h2>
+      <ul>
+        <li><b>Car pace</b> blends power unit, chassis and aero. Power tracks (Monza, Spa, Baku, Vegas) reward power and low drag; twisty tracks (Monaco, Singapore, Hungary) reward downforce.</li>
+        <li><b>Drivers</b> add their pace, racecraft and consistency. Rain swaps pace for wet-weather skill. Mistakes and crashes come from low consistency.</li>
+        <li><b>Reliability</b> from the power unit and chassis decides how often you retire.</li>
+        <li><b>Pit crew</b> gains or loses places at stops.</li>
+        <li><b>Unspent budget</b> becomes upgrades: every $1M left adds pace, ramping up through the year.</li>
+        <li>24 Grands Prix and 10 Sprints, real 2027 calendar and points (25-18-15-12-10-8-6-4-2-1; Sprints 8 to 1).</li>
+      </ul>
+      <p class="fine">Unofficial fan game by <a href="https://thesportzine.com/">TheSportzine</a>. Not affiliated with Formula 1, the FIA or any team. Driver ratings and prices are the game's own estimates. Circuit outlines from <a href="https://github.com/bacinger/f1-circuits">bacinger/f1-circuits</a> (MIT).</p>
+    </section>
+  </section>
+
+  <!-- SEASON -->
+  <section data-view="season" hidden>
+    <div class="rounds" id="roundDots" aria-hidden="true"></div>
+    <div class="season-grid">
+      <div class="race-col">
+        <div class="broadcast" id="broadcast">
+          <div class="bc-top" id="bcTop"></div>
+          <div class="bc-body">
+            <div class="tower" id="tower"><div class="tower-head" id="towerHead">Starting grid</div><div class="tower-rows" id="towerRows"></div></div>
+            <div class="track-wrap">
+              <svg class="track" id="track" viewBox="0 0 600 380" aria-label="Track map"></svg>
+              <div class="lights-ov" id="lightsOv" hidden><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="lights-msg" id="lightsMsg"></div></div>
+              <div class="flag-ov" id="flagOv" hidden></div>
+              <div class="podium-ov" id="podiumOv" hidden></div>
+              <div class="sc-banner" id="scBanner" hidden>SAFETY CAR</div>
+            </div>
+          </div>
+          <div class="ticker" id="ticker" aria-live="polite"></div>
+        </div>
+        <div class="weekend" id="weekend"></div>
+        <div class="season-ctrl">
+          <button class="btn primary lg" id="nextBtn">Start the weekend</button>
+          <button class="btn" id="autoBtn">Auto-play</button>
+          <button class="btn" id="speedBtn">Speed <b id="speedVal">1×</b></button>
+          <button class="btn ghost" id="skipBtn">Skip to the end</button>
+        </div>
+      </div>
+      <aside class="side">
+        <div class="panel"><h3>Constructors</h3><ol class="stand" id="teamStand"></ol></div>
+        <div class="panel"><h3>Drivers</h3><ol class="stand" id="driverStand"></ol></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section data-view="results" hidden>
+    <div class="final" id="finalBox"></div>
+    <div class="share-row">
+      <canvas id="card" width="1080" height="1350" aria-label="Your season card"></canvas>
+      <div class="share-side">
+        <h2>Share your season</h2>
+        <div class="share-btns">
+          <button class="btn primary" id="shareBtn">Share image</button>
+          <button class="btn" id="dlBtn">Download image</button>
+          <a class="btn x" id="xBtn" target="_blank" rel="noopener">Post on X</a>
+          <a class="btn wa" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <div class="again">
+          <button class="btn" id="againBtn">Race the season again</button>
+          <button class="btn ghost" id="rebuildBtn">Change my car</button>
+        </div>
+      </div>
+    </div>
+    <div class="ad-slot" aria-label="Advertisement"></div>
+    <div class="panel chart-panel"><h3>Championship fight</h3><svg id="ptsChart" viewBox="0 0 900 320" aria-label="Points through the season"></svg><div class="chart-legend" id="chartLegend"></div></div>
+    <div class="final-tables">
+      <div class="panel"><h3>Final constructors' standings</h3><ol class="stand big" id="finalTeams"></ol></div>
+      <div class="panel"><h3>Final drivers' standings</h3><ol class="stand big" id="finalDrivers"></ol></div>
+    </div>
+  </section>
+</main>
+
+<div class="budget-bar" id="budgetBar">
+  <div class="wrap bb-in">
+    <div class="bb-money">
+      <div class="bb-label">Budget left</div>
+      <div class="bb-left" id="bbLeft">$225M</div>
+      <div class="bb-track"><i id="bbFill"></i></div>
+    </div>
+    <div class="bb-proj" id="bbProj">Pick all parts and two drivers</div>
+    <button class="btn primary lg" id="startBtn" disabled>Start season</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
