@@ -396,6 +396,8 @@
           stamp.dataset.pid = p.id;
           const mine = myTeams().includes(res.team);
           card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+          card.style.setProperty('--buyer', TEAM[res.team].color);
+          const sw = $('#shock'); sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go');
           celebrate(res.team, mine);
           if (mine) toast(`Yours! ${p.name} joins ${TEAM[res.team].name}`);
         }
@@ -460,11 +462,14 @@
     el.classList.remove('deal'); void el.offsetWidth; el.classList.add('deal');
   }
 
+  // Per-lot memory for the desk animations: who has dropped out (and at what bid), which price marks were passed.
+  const lotFx = { pid: null, was: null, outs: {}, mark: 0, bannerUntil: 0 };
+  const MARKS = [500, 1000, 1500, 2000, 2500, 3000];
   function renderSeats(p, lot, hammered) {
     const live = lot && game.lot === lot && !hammered;
     const amt = live ? E.nextAmount(game) : p.base;
-    $('#seats').innerHTML = DATA.teams.map(t => {
-      const s = game.teams[t.id];
+    if (lotFx.pid !== p.id) Object.assign(lotFx, { pid: p.id, was: null, outs: {}, mark: 0 });
+    const rows = DATA.teams.map(t => {
       const human = game.humans.includes(t.id);
       const lead = lot && lot.leader === t.id && !(hammered && game.results[p.id]?.status !== 'sold');
       const why = E.eligible(game, t.id, p);
@@ -474,18 +479,61 @@
       else if (lead) inHand = true;
       else if (why || mb < amt) inHand = false;
       else inHand = human ? !lot.passed.includes(t.id) : (lot.vals[t.id] || 0) >= amt;
-      const bidKey = lot && lastEvent?.type === 'bid' ? lot.pid + ':' + lastEvent.amt : '';
+      return { t, human, lead, why, mb, inHand };
+    });
+    // Teams that were in and have just dropped out: "Out at ₹X".
+    const fresh = new Set();
+    if (live) {
+      if (lotFx.was) rows.forEach(r => { if (lotFx.was.has(r.t.id) && !r.inHand && !lotFx.outs[r.t.id]) { lotFx.outs[r.t.id] = lot.bid || p.base; fresh.add(r.t.id); } });
+      lotFx.was = new Set(rows.filter(r => r.inHand).map(r => r.t.id));
+    }
+    const inIds = rows.filter(r => r.inHand).map(r => r.t.id);
+    const duel = live && inIds.length === 2 && lot.history.length >= 2 ? inIds : null;
+    const bidKey = lot && lastEvent?.type === 'bid' ? lot.pid + ':' + lastEvent.amt : '';
+    $('#seats').classList.toggle('duel', !!duel);
+    $('#seats').innerHTML = rows.map(({ t, human, lead, why, mb, inHand }) => {
+      const s = game.teams[t.id];
       const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id && bidKey !== renderSeats.lastKey;
       const mineT = myTeams().includes(t.id);
       const friend = human && !mineT ? (netName(t.id) || 'Friend') : '';
-      const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', mineT ? 'me' : '', friend ? 'friend' : ''].join(' ');
+      const out = live && lotFx.outs[t.id];
+      const duelist = duel && duel.includes(t.id);
+      const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', mineT ? 'me' : '', friend ? 'friend' : '', duelist ? 'duelist' : '', fresh.has(t.id) ? 'just-out' : ''].join(' ');
       const open = 25 - E.count(game, t.id), os = 8 - E.overseasCount(game, t.id);
-      return `<div class="${cls}" style="--c:${t.color}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still in' : 'out for this player'}">
-        ${paddle(t.id)}${raised ? `<span class="bid-pop">${fmt(lastEvent.amt)}</span>` : ''}
+      return `<div class="${cls}" data-team="${t.id}" style="--c:${t.color}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still in' : 'out for this player'}">
+        ${paddle(t.id)}${raised ? `<span class="bid-pop">${fmt(lastEvent.amt)}</span>` : ''}${out ? `<span class="out-tag">Out at ${fmt(out)}</span>` : ''}${duelist ? '<span class="duel-tag">Duel</span>' : ''}
         <div class="desk-info"><b>${t.id}</b>${friend ? `<span class="fr">${esc(friend)}</span>` : ''}<span class="p">${fmt(s.purse)}</span><small>${open} slots · ${os} OS</small><small>${why ? esc(why.split(' (')[0]) : 'max ' + fmt(mb)}</small></div>
       </div>`;
     }).join('');
+    // The beam survives re-renders so it glides between desks instead of flickering.
+    $('#seats').append(beamEl);
     if (lot && lastEvent?.type === 'bid') renderSeats.lastKey = lot.pid + ':' + lastEvent.amt;
+    aimBeam(live || (hammered && game.results[p.id]?.status === 'sold') ? lot.leader : null);
+    // Banner across the top of the screen: price milestones, then the duel.
+    const bid = live ? lot.bid || 0 : 0;
+    const passed = MARKS.filter(m => bid >= m).pop() || 0;
+    if (passed > lotFx.mark) { lotFx.mark = passed; if (lot.history.length > 1) showBanner(`Crosses ${fmt(passed)}!`, 'mark', 1700); }
+    if (Date.now() > lotFx.bannerUntil) showBanner(duel ? `Bidding war · ${duel[0]} vs ${duel[1]}` : '', 'duel');
+  }
+  // A spotlight from the screen down to the desk holding the highest bid.
+  const beamEl = Object.assign(document.createElement('div'), { className: 'beam' });
+  beamEl.setAttribute('aria-hidden', 'true');
+  function aimBeam(team) {
+    const box = $('#seats'), beam = beamEl;
+    const desk = team && box.querySelector(`.desk[data-team="${team}"] .paddle`);
+    if (!beam || !desk) { if (beam) beam.style.opacity = '0'; return; }
+    const card = desk.closest('.desk').getBoundingClientRect();
+    const b = box.getBoundingClientRect(), d = desk.getBoundingClientRect();
+    const x = d.left + d.width / 2 - b.left, top = Math.max(0, d.top - b.top - 40), h = card.bottom - b.top - top;
+    beam.style.cssText = `--bc:${TEAM[team].color};top:${top}px;height:${h}px;clip-path:polygon(${x - 16}px 0, ${x + 16}px 0, ${x + card.width / 2 + 6}px 100%, ${x - card.width / 2 - 6}px 100%);opacity:1`;
+  }
+  function showBanner(text, kind, ms) {
+    const el = $('#scrBanner');
+    if (!text) { el.hidden = true; el.dataset.t = ''; return; }
+    if (ms) lotFx.bannerUntil = Date.now() + ms;
+    if (el.dataset.t === text && !el.hidden) return;
+    el.dataset.t = text; el.className = 'scr-banner ' + kind; el.textContent = text; el.hidden = false;
+    void el.offsetWidth; el.classList.add('in');
   }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -707,3 +707,49 @@ button.link { font-weight: inherit; }
   body[data-route="room"] .fab-tip, body[data-route="teams"] .fab-tip { bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .confetti, .sweep, .bid-pop { display: none; } }
+
+/* ---------- auction room effects, round 2 ---------- */
+/* Spotlight from the screen to the highest bidder */
+.desks { position: relative; }
+.desks > .desk { z-index: 1; }
+.desks > .beam { position: absolute; left: 0; right: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, rgba(255,240,200,.55), color-mix(in srgb, var(--bc, #f2c14e) 35%, transparent) 55%, color-mix(in srgb, var(--bc, #f2c14e) 10%, transparent));
+  filter: blur(3px); transition: clip-path .3s ease, opacity .3s, top .3s, height .3s; }
+
+/* Teams dropping out */
+.out-tag, .duel-tag { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap; pointer-events: none;
+  font: 700 11px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; }
+.out-tag { top: 2px; color: #ffd0c4; background: rgba(40,12,10,.88); border: 1px solid rgba(255,120,90,.45); }
+.desk.just-out .out-tag { animation: outtag .5s ease-out; }
+.desk.just-out .paddle { animation: lower .5s ease-in; }
+@keyframes outtag { from { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes lower { from { transform: translateY(-6px); filter: none; } }
+
+/* Duel: two teams left */
+.desks.duel > .desk.folded { opacity: .18; }
+.duel-tag { top: -18px; color: #2a1503; background: var(--gold); box-shadow: 0 0 14px rgba(242,193,78,.6); animation: dueltag 1.2s ease-in-out infinite; }
+.desk.duelist .desk-info { box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 55%, transparent); }
+.desk.lead .duel-tag { top: -30px; }
+@keyframes dueltag { 50% { transform: translateX(-50%) scale(1.08); } }
+
+/* Banner across the top of the screen */
+.scr-banner { position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: 800 15px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px;
+  color: #2a1503; background: linear-gradient(180deg, #ffd36b, var(--gold) 55%, var(--saffron)); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+.scr-banner.duel { color: #fff; background: linear-gradient(90deg, #a3261b, #d9480f); }
+.scr-banner.in { animation: bannerin .45s cubic-bezier(.2,1.4,.4,1); }
+.scr-banner.mark.in { animation: bannerin .45s cubic-bezier(.2,1.4,.4,1), markglow 1.6s ease-out; }
+@keyframes bannerin { from { opacity: 0; transform: translate(-50%, -14px) scale(.85); } }
+@keyframes markglow { 0% { box-shadow: 0 0 0 0 rgba(242,193,78,.8), 0 6px 22px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 18px rgba(242,193,78,0), 0 6px 22px rgba(0,0,0,.45); } }
+@media (max-width: 760px) { .scr-banner { font-size: 12px; padding: 5px 10px; top: 6px; } }
+
+/* SOLD: gavel shockwave and a wash of the buyer's colour */
+.shock { position: absolute; left: 50%; top: 44%; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.shock i { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--gold); opacity: 0; }
+.shock.go i { animation: shockwave .8s ease-out forwards; }
+.shock.go i + i { animation-delay: .12s; border-color: var(--buyer, var(--gold)); }
+@keyframes shockwave { 0% { opacity: .95; transform: scale(.6); } 100% { opacity: 0; transform: scale(4); } }
+.screen.flash-sold::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--buyer, var(--gold)) 45%, transparent), transparent 70%); animation: wash 1.4s ease-out forwards; }
+@keyframes wash { 0% { opacity: 1; } 100% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .shock, .desks > .beam { display: none; } }
