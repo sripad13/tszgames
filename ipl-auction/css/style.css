@@ -593,3 +593,5 @@ button.link { font-weight: inherit; }
   .bid { font-size: 31px; }
   .desk-info .p { font-size: 11px; }
 }
+
+.diag { margin-top: 6px; font: 500 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #9fb0d6; opacity: .85; }

@@ -729,6 +729,18 @@
    * guests rebuild the game from the host's snapshot (the queue comes from the seed).
    */
   let roomApi = null, roomChecked = false, roomTries = 0;
+  // What happened while connecting, shown in plain words so problems can be reported.
+  const roomDiag = { hosted: null, use: 'not tried', link: null, join: null, err: null };
+  function diagText() {
+    const parts = [
+      'page on claude.ai: ' + (roomDiag.hosted === null ? 'checking' : roomDiag.hosted ? 'yes' : 'no'),
+      'room service: ' + roomDiag.use,
+      roomDiag.link === null ? null : 'connected: ' + (roomDiag.link ? 'yes' : 'no'),
+      roomDiag.join ? 'joining: ' + roomDiag.join : null,
+      roomDiag.err ? 'error: ' + roomDiag.err : null,
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
   // claude.ai may attach window.claude a moment after this script runs, and use() can take a while
   // to answer, so wait for it rather than deciding on the first check.
   function waitForClaude(ms) {
@@ -745,13 +757,22 @@
     roomChecked = false; roomTries++;
     if (route === 'teams') renderNetBox();
     const c = await waitForClaude(roomTries > 1 ? 4000 : 10000);
+    roomDiag.hosted = !!c;
     let r = null;
     if (c) {
+      roomDiag.use = 'asking';
       try {
         r = await Promise.race([c.use('room'), new Promise(res => setTimeout(() => res(undefined), 70000))]);
-      } catch { r = null; }
-    }
+        roomDiag.use = r ? 'available' : r === undefined ? 'no answer after 70 s' : 'not offered in this view';
+      } catch (e) { r = null; roomDiag.use = 'failed (' + String(e && (e.code || e.message) || e).slice(0, 60) + ')'; }
+    } else roomDiag.use = 'not on claude.ai';
     roomApi = r || null;
+    if (roomApi) {
+      try {
+        roomApi.onConnection(ok => { roomDiag.link = ok; if (route === 'lobby') renderLobby(); if (route === 'teams') renderNetBox(); },
+          e => { roomDiag.err = e && e.code; roomDiag.link = false; if (route === 'lobby') renderLobby(); if (route === 'teams') renderNetBox(); });
+      } catch {}
+    }
     roomChecked = true;
     if (route === 'teams') renderNetBox();
   }
@@ -784,12 +805,12 @@
       const hosted = !!(window.claude && typeof window.claude.use === 'function');
       box.innerHTML = `<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">${hosted
         ? 'Online rooms could not connect in this view. Open the game in its own browser tab on claude.ai while signed in (not the chat side panel), then try again. Friends need access to the page too.'
-        : 'Online rooms work only in the copy of this game hosted on claude.ai. Here you can still play on one device with "Same device".'}</div></div>${hosted ? '<button class="btn" id="netRetry">Try again</button>' : ''}</div>`;
+        : 'Online rooms work only in the copy of this game hosted on claude.ai. Here you can still play on one device with "Same device".'}</div><div class="diag">${esc(diagText())}</div></div>${hosted ? '<button class="btn" id="netRetry">Try again</button>' : ''}</div>`;
       const rt = $('#netRetry'); if (rt) rt.onclick = () => connectRoomApi();
       return;
     }
     box.innerHTML = `<div class="card net-card">
-      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div></div>
+      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div><div class="diag">${esc(diagText())}</div></div>
       <div class="net-form">
         <input id="netName" maxlength="18" placeholder="Your name" aria-label="Your name" value="${esc(net.name || prefs.name || '')}">
         <button class="btn primary" id="netCreate">Create room</button>
@@ -811,12 +832,12 @@
     prefs.name = name; savePrefs();
     if (role === 'host' && game && game.phase !== 'done' && !(await ask('Hosting a room ends the auction you have in progress here. Continue?', 'Host room'))) return;
     let ch = null, filter = false;
-    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); }
-    catch (e) { ch = roomApi; filter = true; } // fall back to the shared lobby, filtered by code
+    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); roomDiag.join = 'own room'; }
+    catch (e) { ch = roomApi; filter = true; roomDiag.join = 'shared lobby (' + String(e && e.code || 'refused') + ')'; } // fall back to the shared lobby, filtered by code
     Object.assign(net, { role, code, ch, filter, name, myTeam: null, lastSeq: {}, teamOf: {}, seq: 0, lastSnap: '', started: false, hostSeen: Date.now(), pending: null, stars: {} });
     clearTimeout(timer);
     if (role === 'client' || role === 'player') net.role = 'client';
-    await ch.presence({ g: 'ipl27', rc: code, nm: name, rl: role === 'host' ? 'host' : 'player', tm: null, a: null, st: null }).catch(() => {});
+    await ch.presence({ g: 'ipl27', rc: code, nm: name, rl: role === 'host' ? 'host' : 'player', tm: null, a: null, st: null }).catch(e => { roomDiag.err = 'presence ' + (e && e.code || 'failed'); });
     net.unsub.push(ch.onPeers(onPeersChange, () => { toast('Lost the connection to the room'); }));
     go('lobby');
   }
@@ -852,6 +873,7 @@
           <div class="h3">Private room</div>
           <div class="room-code">${esc(net.code)}</div>
           <div class="hint">Friends open this page, choose Join and enter this code. 2 to 10 players; the computer plays every franchise nobody picks.</div>
+          <div class="diag">${esc(diagText())} · people here: ${roomPeers().length}</div>
         </div>
         <div class="row gap-s"><button class="btn" id="copyCode">Copy code</button><button class="btn ghost danger" id="leaveRoom">Leave room</button></div>
       </div>
