@@ -28,7 +28,7 @@ src = (ROOT / 'index.html').read_text()
 def page(title, path, robots=None):
     html = src.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <base href="/">', 1)
     if title:
-        html = re.sub(r'<title>[^<]*</title>', f'<title>{title} · IPL 2027 Mock Auction</title>', html, count=1)
+        html = re.sub(r'<title>[^<]*</title>', f'<title>{title} · Play IPL Auction 2027 FREE [Mock Draft]</title>', html, count=1)
     html = html.replace(f'<link rel="canonical" href="{SITE}">', f'<link rel="canonical" href="{SITE}{path}">', 1)
     html = html.replace(f'<meta property="og:url" content="{SITE}">', f'<meta property="og:url" content="{SITE}{path}">', 1)
     if robots:

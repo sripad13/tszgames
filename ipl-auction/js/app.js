@@ -991,7 +991,7 @@
     $('#copyLink').onclick = async () => {
       const url = PATH_MODE ? location.origin + BASE + 'room-' + net.code.toLowerCase() : null;
       const text = url ? `Join my IPL 2027 mock auction: ${url}` : `Join my IPL 2027 mock auction. Room code: ${net.code}`;
-      if (navigator.share) { try { await navigator.share({ title: 'IPL 2027 Mock Auction', text, url: url || undefined }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      if (navigator.share) { try { await navigator.share({ title: 'Play IPL Auction 2027 FREE [Mock Draft]', text, url: url || undefined }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(url || net.code); toast(url ? 'Invite link copied' : 'Code copied'); } catch { toast(url || `The code is ${net.code}`); }
     };
     $('#copyCode').onclick = async () => { try { await navigator.clipboard.writeText(net.code); toast('Code copied'); } catch { toast(`The code is ${net.code}`); } };
