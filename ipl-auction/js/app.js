@@ -278,6 +278,9 @@
     if (nameEl.dataset.pid !== p.id) { nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal'); }
     nameEl.textContent = p.name;
     nameEl.dataset.profile = p.id;
+    // Long names step down a size instead of breaking inside a word.
+    const longest = Math.max(...p.name.split(/[\s-]/).map(w => w.length));
+    nameEl.parentElement.dataset.len = longest >= 11 ? 'xl' : longest >= 9 ? 'l' : '';
     $('#lotCard').style.setProperty('--rc', ROLE_TINT[p.role]);
     renderCard(p);
     renderSeats(p, lot, hammered);
@@ -438,7 +441,7 @@
       const leftPurse = game.teams[h].purse - at;
       const leftSlots = 25 - E.count(game, h) - 1;
       const leftOS = 8 - E.overseasCount(game, h) - (p.overseas ? 1 : 0);
-      const after = !why && max >= at ? `<small>${leading ? 'If it holds' : 'If it wins'}: ${fmt(Math.max(0, leftPurse))} left · ${leftSlots} ${leftSlots === 1 ? 'slot' : 'slots'} · ${leftOS} OS</small>` : '';
+      const after = !why && max >= at ? `<small title="${leading ? 'If your bid holds' : 'If this bid wins'}">Leaves ${fmt(Math.max(0, leftPurse))} · ${leftSlots} ${leftSlots === 1 ? 'slot' : 'slots'} · ${leftOS} OS</small>` : '<small>&nbsp;</small>';
       return `<div class="human-row">
         ${mine.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
         <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}><span>${label}</span>${after}</button>
