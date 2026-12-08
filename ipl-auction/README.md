@@ -47,6 +47,16 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 - Keyboard shortcuts (`B` bid, `P` pass, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
 - Players are drawn in random order within each set, like the real auction.
 
+## Addresses
+
+On the website every screen has its own address: `/` (teams), `/auction`, `/squads`, `/players`, `/results`, `/final-round`, `/how-it-works`, and `/room-x4zbf` for a private room. A room address doubles as an invite link: opening it fills in the code. Inside claude.ai the same screens use `#auction`, `#room-x4zbf` and so on.
+
+GitHub Pages serves a file for each address, so `index.html` is copied into `auction/index.html`, `squads/index.html` and so on, and into `404.html` (which GitHub Pages serves for room links). **After editing `index.html`, run `python3 scripts/build_pages.py`** to refresh the copies.
+
+## Analytics and ads
+
+The site uses the same Google Analytics 4 property (`G-7S4YVGSWV6`) and AdSense account (`ca-pub-5258499980991150`, unit "TheSportzine New") as the other Sportzine sites, and `ads.txt` lists the AdSense publisher. Ads sit between sections: under the intro, under the auction lists (desktop only, so nothing sits under the sticky bid bar on phones), and at the end of the Squads and Results pages. Units are created only once their spot is on screen. GA4 records page views (from the address changes) plus `auction_start`, `room_create`, `room_join`, `room_auction_start` and `auction_complete` (with the grade). The tags load only on thesportzine.com and github.io addresses.
+
 ## How private rooms connect
 
 - **On GitHub Pages / iplauction.thesportzine.com:** through a free public MQTT relay over secure WebSockets (`js/mqtt-room.js`, with the MQTT.js library bundled in `js/vendor/`). No account or server needed. It uses only plain publish/subscribe on one topic per room (no wildcards or retained messages, which public relays often restrict); everyone repeats their state every 3 seconds. The host takes the first relay that echoes a test message back (HiveMQ, then EMQX, then Mosquitto) and the room code's first character records it, so all players land on the same relay. Room messages (names, team picks, bids) travel through a public service and are not private; the code only keeps rooms apart.
@@ -77,7 +87,9 @@ node -e "global.window=global;require('./js/data.js');const E=require('./js/engi
 ## Files
 
 ```
-index.html          page and sections
+index.html          page and sections (the one to edit)
+404.html, */index.html  generated copies for clean addresses (scripts/build_pages.py)
+ads.txt             AdSense publisher declaration
 css/style.css       auction-hall styles (cinema screen, franchise desks, paddles)
 js/data.js          teams, retained squads, 282-player register
 js/engine.js        auction rules and computer bidders (no DOM)

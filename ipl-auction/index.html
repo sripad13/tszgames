@@ -2,10 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- SITE TAGS: Google Analytics and AdSense, as on thesportzine.com (left out of the claude.ai copy) -->
+  <!-- Google tag (gtag.js) -->
+  <script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-7S4YVGSWV6');
+    window.IPL_ADS = /(^|\.)thesportzine\.com$|\.github\.io$/.test(location.hostname);
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150"
+       crossorigin="anonymous"></script>
+  <!-- /SITE TAGS -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>IPL 2027 Mock Auction</title>
   <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like an auction hall with a cinema screen: player details play on the big screen while ten franchise desks raise numbered paddles, with going once, going twice, sold. Like a cricket auction simulator or fantasy auction room.">
-  <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams.">
+  <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams or friends in a private room.">
+  <link rel="canonical" href="https://iplauction.thesportzine.com/">
+  <meta property="og:title" content="IPL 2027 Mock Auction">
+  <meta property="og:description" content="Pick a franchise and bid on all 282 players in the official order. Play solo or with friends in a private room.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iplauction.thesportzine.com/">
+  <meta property="og:site_name" content="The Sportzine">
+  <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#070f24">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,16 +39,16 @@
 
   <header class="top">
     <div class="wrap top-row">
-      <a class="brand" href="#teams" aria-label="Mock Auction home">
+      <a class="brand" href="./" data-go="teams" aria-label="Mock Auction home">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Mock Auction <span class="muted">'27</span></span>
       </a>
       <nav class="tabs" aria-label="Sections">
-        <a href="#teams" data-tab="teams">Teams</a>
-        <a href="#room" data-tab="room">Auction</a>
-        <a href="#squad" data-tab="squad">Squads</a>
-        <a href="#players" data-tab="players">Players</a>
-        <a href="#results" data-tab="results">Results</a>
+        <a href="./" data-go="teams" data-tab="teams">Teams</a>
+        <a href="auction" data-go="room" data-tab="room">Auction</a>
+        <a href="squads" data-go="squad" data-tab="squad">Squads</a>
+        <a href="players" data-go="players" data-tab="players">Players</a>
+        <a href="results" data-go="results" data-tab="results">Results</a>
       </nav>
     </div>
   </header>
@@ -42,6 +62,7 @@
       </div>
 
       <div id="resumeBox"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
 
       <div id="netBox" class="net-box"></div>
 
@@ -96,7 +117,7 @@
     <section data-view="room" hidden>
       <div id="roomEmpty" class="empty" hidden>
         <p>No auction running.</p>
-        <a class="btn primary" href="#teams">Pick a team</a>
+        <a class="btn primary" href="./" data-go="teams">Pick a team</a>
       </div>
       <div id="roomLive" class="room">
         <div class="progress-line">
@@ -172,6 +193,7 @@
             <ol class="log" id="hammerLog"></ol>
           </div>
         </div>
+        <div class="ad-slot desk-only" aria-label="Advertisement"></div>
       </div>
     </section>
 
@@ -189,6 +211,7 @@
     <section data-view="squad" hidden>
       <div class="team-tabs" id="squadTabs" role="tablist"></div>
       <div id="squadBody"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
     </section>
 
     <!-- PLAYERS -->
@@ -212,6 +235,7 @@
     <!-- RESULTS -->
     <section data-view="results" hidden>
       <div id="resultsBody"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
     </section>
   </main>
 

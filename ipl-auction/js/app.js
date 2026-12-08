@@ -88,11 +88,49 @@
   }
 
   // ---------- routing ----------
-  function go(r) { if (location.hash !== '#' + r) location.hash = r; else onRoute(); }
+  // Real addresses on the website (/auction, /room-x4zbf); #names inside claude.ai, which allows only those.
+  const PATH_MODE = /(^|\.)thesportzine\.com$|\.github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) && !/\/_f\//.test(location.pathname);
+  const BASE = PATH_MODE ? (document.querySelector('base')?.getAttribute('href') || location.pathname.replace(/[^/]*$/, '')) : '';
+  const PATHS = { teams: '', room: 'auction', squad: 'squads', players: 'players', results: 'results', how: 'how-it-works', recall: 'final-round' };
+  const ROUTES = Object.fromEntries(Object.entries(PATHS).map(([r, p]) => [p, r]));
+  let linkCode = null; // a room code from an invite link
+  function pathFor(r) {
+    if (net.code && ['room', 'lobby', 'recall'].includes(r)) return 'room-' + net.code.toLowerCase();
+    return PATHS[r] ?? '';
+  }
+  function currentSlug() {
+    if (PATH_MODE) return decodeURIComponent(location.pathname.slice(BASE.length)).replace(/\/+$/, '').replace(/\.html$/, '').replace(/^index$/, '');
+    return (location.hash || '').slice(1);
+  }
+  function go(r, replace) {
+    const slug = pathFor(r);
+    if (PATH_MODE) {
+      if (currentSlug() !== slug) history[replace ? 'replaceState' : 'pushState']({}, '', BASE + slug + location.search);
+      onRoute();
+    } else {
+      const h = slug || 'teams';
+      if (location.hash !== '#' + h) location.hash = h; else onRoute();
+    }
+  }
+  // Links carry data-go with the route name; the click goes through the router.
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-go]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    go(a.dataset.go);
+  });
+  const link = (r, label, cls = 'btn primary') => `<a class="${cls}" href="${PATH_MODE ? BASE + pathFor(r) : '#' + (pathFor(r) || 'teams')}" data-go="${r}">${label}</a>`;
   function onRoute() {
-    const r = (location.hash || '#teams').slice(1);
-    const known = ['teams', 'room', 'squad', 'players', 'results', 'how', 'lobby', 'recall'];
-    route = known.includes(r) ? r : 'teams';
+    let slug = currentSlug();
+    let r;
+    const m = /^room-([a-z0-9]{5})$/i.exec(slug);
+    if (m) {
+      const code = m[1].toUpperCase();
+      if (net.code === code) r = !net.started ? 'lobby' : game && game.phase === 'recall' ? 'recall' : 'room';
+      else { linkCode = code; r = 'teams'; }
+    } else r = slug in ROUTES ? ROUTES[slug] : ({ room: 'room', lobby: 'lobby', squad: 'squad', recall: 'recall' })[slug] || 'teams';
+    route = r;
+    if ((route === 'lobby' || route === 'recall') && !net.role && !(game && game.phase === 'recall')) route = 'teams';
     const view = route === 'how' ? 'teams' : route;
     $$('[data-view]').forEach(s => (s.hidden = s.dataset.view !== view));
     // The final round picker shows under the Auction tab.
@@ -109,8 +147,25 @@
     if (view === 'results') renderResults();
     if (route === 'how') $('#how').scrollIntoView();
     else window.scrollTo(0, 0);
+    setTimeout(fillAds, 300);
   }
-  window.addEventListener('hashchange', onRoute);
+
+  // ---------- ads and analytics (website only) ----------
+  // Ad units are created only once their spot is on screen and wide enough, the same
+  // "TheSportzine New" responsive unit as the other Sportzine sites.
+  function fillAds() {
+    if (!window.IPL_ADS) return;
+    $$('section:not([hidden]) .ad-slot:not(.filled)').forEach(slot => {
+      if (slot.offsetWidth < 250) return;
+      slot.classList.add('filled');
+      slot.innerHTML = '<span class="ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-5258499980991150" data-ad-slot="1466607799" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
+    });
+  }
+  function track(name, params) {
+    try { if (window.IPL_ADS && typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch {}
+  }
+  window.addEventListener(PATH_MODE ? 'popstate' : 'hashchange', onRoute);
 
   // ---------- team picker ----------
   function renderTeams() {
@@ -121,7 +176,7 @@
       const done = game.phase === 'done';
       box.innerHTML = `<div class="card resume">
         <div><b>${done ? 'Auction finished' : 'Auction in progress'}</b><div class="hint" style="margin:2px 0 0">${esc(who)} · ${progressText()}</div></div>
-        <div class="row gap-s">${done ? '<a class="btn primary" href="#results">See results</a>' : '<a class="btn primary" href="#room">Resume</a>'}</div>
+        <div class="row gap-s">${done ? link('results', 'See results') : link('room', 'Resume')}</div>
       </div>`;
     } else box.innerHTML = '';
 
@@ -160,6 +215,7 @@
   $('#startBtn').onclick = async () => {
     if (game && game.phase !== 'done' && !(await ask('Start a new auction? Your current one will be lost.', 'Start new'))) return;
     game = E.newGame({ humans: picked.slice() });
+    track('auction_start', { mode: picked.length > 1 ? 'same_device' : picked.length ? 'solo' : 'watch', team: picked.join('+') || 'none' });
     shownLot = null; lastEvent = null; paused = false;
     save();
     go('room');
@@ -214,6 +270,11 @@
 
   function finish() {
     clearTimeout(timer);
+    try {
+      const me = myTeams()[0];
+      const g = me ? G.gradeAll(game, E, DATA.teams).find(x => x.id === me) : null;
+      track('auction_complete', { team: me || 'none', grade: g ? g.grade : 'n/a', early: game.endedEarly ? 1 : 0 });
+    } catch {}
     save();
     broadcast();
     toast('Auction complete');
@@ -266,7 +327,7 @@
     $('#roomEmpty').hidden = has;
     $('#roomLive').hidden = !has;
     if (!has) {
-      if (game && game.phase === 'done') $('#roomEmpty').innerHTML = '<p>The auction is over.</p><a class="btn primary" href="#results">See results</a>';
+      if (game && game.phase === 'done') $('#roomEmpty').innerHTML = '<p>The auction is over.</p>' + link('results', 'See results');
       return;
     }
     const lot = shownLot || game.lot;
@@ -639,7 +700,7 @@
     const box = $('#recallBody');
     if (!game || game.phase !== 'recall') {
       if (game && game.phase !== 'done') { go('room'); return; }
-      box.innerHTML = '<div class="empty"><p>No final round right now.</p><a class="btn primary" href="#room">Back to the auction</a></div>';
+      box.innerHTML = '<div class="empty"><p>No final round right now.</p>' + link('room', 'Back to the auction') + '</div>';
       return;
     }
     const ai = (game.recall && game.recall.ai) || {};
@@ -756,7 +817,8 @@
   async function connectRoomApi() {
     roomChecked = false; roomTries++;
     if (route === 'teams') renderNetBox();
-    const c = await waitForClaude(roomTries > 1 ? 4000 : 10000);
+    // On the website there is no claude.ai to wait for: go straight to the relay.
+    const c = PATH_MODE ? null : await waitForClaude(roomTries > 1 ? 4000 : 10000);
     roomDiag.hosted = !!c;
     let r = null;
     if (c) {
@@ -802,7 +864,7 @@
     const box = $('#netBox');
     if (!box) return;
     if (net.role) {
-      box.innerHTML = `<div class="card net-card"><div><b>You are in room ${esc(net.code)}</b><div class="hint" style="margin:2px 0 0">${net.role === 'host' ? 'You are the host.' : 'Waiting for the host.'}</div></div><a class="btn primary" href="#${game && net.started ? 'room' : 'lobby'}">Back to the room</a></div>`;
+      box.innerHTML = `<div class="card net-card"><div><b>You are in room ${esc(net.code)}</b><div class="hint" style="margin:2px 0 0">${net.role === 'host' ? 'You are the host.' : 'Waiting for the host.'}</div></div>${link(game && net.started ? 'room' : 'lobby', 'Back to the room')}</div>`;
       return;
     }
     if (!roomChecked) { box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Connecting to the room service…</div></div></div>'; return; }
@@ -815,12 +877,12 @@
       return;
     }
     box.innerHTML = `<div class="card net-card">
-      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div></div>
+      <div class="net-intro"><b>${linkCode ? `You're invited to room ${esc(linkCode)}` : 'Play with friends online'}</b><div class="hint" style="margin:2px 0 0">${linkCode ? 'Enter your name and join.' : 'Create a private room for 2 to 10 players, or join one with its code.'}</div></div>
       <div class="net-form">
         <input id="netName" maxlength="18" placeholder="Your name" aria-label="Your name" value="${esc(net.name || prefs.name || '')}">
         <button class="btn primary" id="netCreate">Create room</button>
-        <input id="netCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters">
-        <button class="btn" id="netJoin">Join</button>
+        <input id="netCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" value="${esc(linkCode || '')}">
+        <button class="btn${linkCode ? ' primary' : ''}" id="netJoin">${linkCode ? 'Join room ' + esc(linkCode) : 'Join'}</button>
       </div>
     </div>`;
     $('#netCreate').onclick = () => enterRoom(newCode(), 'host');
@@ -874,7 +936,9 @@
     if (role === 'client' || role === 'player') net.role = 'client';
     await ch.presence({ g: 'ipl27', rc: code, nm: name, rl: role === 'host' ? 'host' : 'player', tm: null, a: null, st: null }).catch(e => { roomDiag.err = 'presence ' + (e && e.code || 'failed'); });
     net.unsub.push(ch.onPeers(onPeersChange, () => { toast('Lost the connection to the room'); }));
-    go('lobby');
+    track(role === 'host' ? 'room_create' : 'room_join', { relay: roomApi.transport === 'relay' ? 'mqtt' : 'claude' });
+    linkCode = null;
+    go('lobby', true);
   }
 
   async function leaveRoom(silent) {
@@ -909,7 +973,7 @@
           <div class="room-code">${esc(net.code)}</div>
           <div class="hint">Friends open this page, choose Join and enter this code. 2 to 10 players; the computer plays every franchise nobody picks.</div>
         </div>
-        <div class="row gap-s"><button class="btn" id="copyCode">Copy code</button><button class="btn ghost danger" id="leaveRoom">Leave room</button></div>
+        <div class="row gap-s"><button class="btn primary" id="copyLink">Share invite link</button><button class="btn" id="copyCode">Copy code</button><button class="btn ghost danger" id="leaveRoom">Leave room</button></div>
       </div>
       <div class="lobby-grid">
         <div class="card">
@@ -923,6 +987,12 @@
         </div>
       </div>
       ${net.role === 'host' ? `<div class="start-bar"><button class="btn primary lg" id="roomStart" ${ready ? '' : 'disabled'}>Start auction</button></div><p class="hint" style="text-align:center">${why}</p>` : `<p class="hint" style="text-align:center">${net.myTeam ? 'Ready. The host will start the auction.' : 'Pick a franchise, then wait for the host to start.'}</p>`}`;
+    $('#copyLink').onclick = async () => {
+      const url = PATH_MODE ? location.origin + BASE + 'room-' + net.code.toLowerCase() : null;
+      const text = url ? `Join my IPL 2027 mock auction: ${url}` : `Join my IPL 2027 mock auction. Room code: ${net.code}`;
+      if (navigator.share) { try { await navigator.share({ title: 'IPL 2027 Mock Auction', text, url: url || undefined }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(url || net.code); toast(url ? 'Invite link copied' : 'Code copied'); } catch { toast(url || `The code is ${net.code}`); }
+    };
     $('#copyCode').onclick = async () => { try { await navigator.clipboard.writeText(net.code); toast('Code copied'); } catch { toast(`The code is ${net.code}`); } };
     $('#leaveRoom').onclick = () => leaveRoom();
     $$('[data-pick]', box).forEach(b => b.onclick = () => {
@@ -941,6 +1011,7 @@
     const humans = [...new Set(players.map(p => p.presence.tm))];
     game = E.newGame({ humans, proxyTeam: net.myTeam });
     game.net = true;
+    track('room_auction_start', { players: humans.length });
     shownLot = null; lastEvent = null; paused = false; net.started = true;
     save();
     go('room');
@@ -1353,7 +1424,7 @@
 
   function renderResults() {
     const box = $('#resultsBody');
-    if (!game) { box.innerHTML = '<div class="empty"><p>No auction yet.</p><a class="btn primary" href="#teams">Pick a team</a></div>'; return; }
+    if (!game) { box.innerHTML = '<div class="empty"><p>No auction yet.</p>' + link('teams', 'Pick a team') + '</div>'; return; }
     const ranks = teamScores();
     const sold = Object.entries(game.results).filter(([, r]) => r.status === 'sold').map(([id, r]) => ({ p: byId[id], ...r })).sort((a, b) => b.price - a.price);
     const totalSpent = sold.reduce((a, b) => a + b.price, 0);
@@ -1365,7 +1436,7 @@
 
     box.innerHTML = `
       ${done && game.endedEarly ? `<div class="card resume early"><div><b>Ended early</b><div class="hint" style="margin:2px 0 0">${game.endedEarly.ph === 'live' ? `Stopped after ${game.endedEarly.i} of ${DATA.players.length} players; ${DATA.players.length - game.endedEarly.i} were never called.` : 'Stopped during the final round.'} Grades use what each team bought, so unspent purses and open slots still cost points.</div></div></div>` : ''}
-      ${done ? '' : `<div class="card resume"><div><b>Auction in progress</b><div class="hint" style="margin:2px 0 0">${progressText()} · these are results so far</div></div><a class="btn primary" href="#room">Back to the room</a></div>`}
+      ${done ? '' : `<div class="card resume"><div><b>Auction in progress</b><div class="hint" style="margin:2px 0 0">${progressText()} · these are results so far</div></div>${link('room', 'Back to the room')}</div>`}
       <div class="stats">
         <div class="stat"><b>${sold.length}</b><span>players sold</span></div>
         <div class="stat"><b>${fmt(totalSpent)}</b><span>spent of ₹297.95 Cr</span></div>
@@ -1517,7 +1588,7 @@
 
   // ---------- boot ----------
   if (game?.humans) picked = game.humans.slice();
-  if (!location.hash && game && game.phase !== 'done') location.hash = 'room';
+  if (!currentSlug() && game && game.phase !== 'done') go('room', true);
   onRoute();
 
   try {

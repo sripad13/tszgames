@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<!-- Generated from index.html by scripts/build_pages.py. Do not edit. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <meta name="robots" content="noindex">
+  <!-- SITE TAGS: Google Analytics and AdSense, as on thesportzine.com (left out of the claude.ai copy) -->
+  <!-- Google tag (gtag.js) -->
+  <script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-7S4YVGSWV6');
+    window.IPL_ADS = /(^|\.)thesportzine\.com$|\.github\.io$/.test(location.hostname);
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150"
+       crossorigin="anonymous"></script>
+  <!-- /SITE TAGS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>IPL 2027 Mock Auction</title>
+  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like an auction hall with a cinema screen: player details play on the big screen while ten franchise desks raise numbered paddles, with going once, going twice, sold. Like a cricket auction simulator or fantasy auction room.">
+  <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams or friends in a private room.">
+  <link rel="canonical" href="https://iplauction.thesportzine.com/">
+  <meta property="og:title" content="IPL 2027 Mock Auction">
+  <meta property="og:description" content="Pick a franchise and bid on all 282 players in the official order. Play solo or with friends in a private room.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iplauction.thesportzine.com/">
+  <meta property="og:site_name" content="The Sportzine">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#070f24">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the game</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./" data-go="teams" aria-label="Mock Auction home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Mock Auction <span class="muted">'27</span></span>
+      </a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="./" data-go="teams" data-tab="teams">Teams</a>
+        <a href="auction" data-go="room" data-tab="room">Auction</a>
+        <a href="squads" data-go="squad" data-tab="squad">Squads</a>
+        <a href="players" data-go="players" data-tab="players">Players</a>
+        <a href="results" data-go="results" data-tab="results">Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- TEAMS -->
+    <section data-view="teams" hidden>
+      <div class="hero">
+        <h1>Raise your paddle at the IPL 2027 auction.</h1>
+        <p class="lead">Pick a franchise and bid on all 282 players in the official 39-set order. Nine computer teams bid against you with their real purses and retained squads.</p>
+      </div>
+
+      <div id="resumeBox"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
+
+      <div id="netBox" class="net-box"></div>
+
+      <div class="row between center gap">
+        <h2 class="h2">Choose your franchise</h2>
+        <div class="row gap-s center">
+          <label class="switch"><input type="checkbox" id="multiToggle"> <span>Same device (pass and play)</span></label>
+          <select id="teamSort" aria-label="Sort teams">
+            <option value="az">A to Z</option>
+            <option value="purse">Biggest purse</option>
+            <option value="slots">Most slots</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint" id="pickHint">Tap one team.</p>
+      <div class="team-grid" id="teamGrid"></div>
+
+
+      <div class="start-bar">
+        <button class="btn primary lg" id="startBtn" disabled>Start auction</button>
+      </div>
+
+      <section class="how" id="how">
+        <h2 class="h2">How it works</h2>
+        <ol class="steps">
+          <li><b>Pick a team.</b> You start with its real remaining purse and retained players.</li>
+          <li><b>Bid or pass.</b> Players come up set by set. Raise your paddle with the standard IPL increments, or pass and let the room fight it out. The raised paddle holds the highest bid; lowered paddles are out for this player. When the bidding stops you hear going once, going twice, then the hammer.</li>
+          <li><b>Review.</b> See every squad, your auction grade with the reasons it lost points, your badges, and a share card.</li>
+        </ol>
+        <h3 class="h3">Rules</h3>
+        <ul class="rules">
+          <li>Squads must end with 18 to 25 players, and at most 8 overseas.</li>
+          <li>You must keep ₹30 L for each slot you still need to reach 18, so your maximum bid is always shown.</li>
+          <li>Increments: +₹5 L up to ₹1 Cr, +₹10 L to ₹2 Cr, +₹20 L to ₹5 Cr, +₹25 L above.</li>
+          <li>Overseas players earn at most ₹18 Cr in a mini-auction, even if the winning bid is higher.</li>
+          <li>After the last set comes a final round: computer teams name the unsold players they want called again, and you can add any others you need.</li>
+        </ul>
+        <h3 class="h3">Shortcuts</h3>
+        <p class="hint"><kbd>B</kbd> bid · <kbd>P</kbd> pass · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed · <kbd>S</kbd> star player</p>
+        <h3 class="h3">Questions</h3>
+        <details class="faq"><summary>Where does the data come from?</summary><p>The BCCI auction register of 3 December 2026 (282 players, 39 sets) and the franchise retention lists of 17 November 2026.</p></details>
+        <details class="faq"><summary>How do the computer teams decide?</summary><p>Each one values a player from his profile, what its squad still lacks, its purse and its open slots, with a little personality. They keep money back for the slots they still need.</p></details>
+        <details class="faq"><summary>What is a max bid?</summary><p>Star a player on the Players page and set a max. When he comes up, the game bids for you up to that amount, even while you fast-forward.</p></details>
+        <details class="faq"><summary>How do private rooms work?</summary><p>One person creates a room and shares its 5-letter code. Friends open this same page, enter the code and pick a franchise each (2 to 10 players). The host starts the auction; computer teams take any franchise nobody picked. Everyone must have the page open at the same time, and a team whose player leaves is handed to the computer. On iplauction.thesportzine.com rooms run through a free public relay: room messages (names, picks and bids) are not private, so don't put anything personal in your name.</p></details>
+        <details class="faq"><summary>How are grades worked out?</summary><p>Every team starts at 100 and loses points for specific problems: overpaying against a player's value, leaving money unspent, gaps by role, open slots left empty, or a big purse with no marquee signing. Good-value buys win a few points back. The results page lists each deduction.</p></details>
+        <details class="faq"><summary>Can I stop before the end?</summary><p>Yes. Choose More, then End auction now. Players not yet called are left out, and grades are worked out from what each team bought.</p></details>
+        <details class="faq"><summary>Is my game saved?</summary><p>Solo and same-device games are saved in this browser after every lot. Private rooms live only while the host has the page open.</p></details>
+      </section>
+    </section>
+
+    <!-- AUCTION ROOM -->
+    <section data-view="room" hidden>
+      <div id="roomEmpty" class="empty" hidden>
+        <p>No auction running.</p>
+        <a class="btn primary" href="./" data-go="teams">Pick a team</a>
+      </div>
+      <div id="roomLive" class="room">
+        <div class="progress-line">
+          <span class="row between center gap-s"><span id="lotMeta"></span><span class="chip" id="roomTag" hidden></span></span>
+          <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
+        </div>
+
+        <section class="cinema">
+          <article class="screen" id="lotCard" aria-live="polite">
+            <div class="scr-glow" id="scrGlow" aria-hidden="true"></div>
+            <div class="scr-grid">
+              <div class="scr-row scr-top">
+                <div class="scr-head" id="scrHead"></div>
+                <div class="label" id="bidLabel">Base price</div>
+              </div>
+              <div class="scr-row scr-main">
+                <div class="name-wrap">
+                  <h2 class="lot-name"><button class="name-btn" id="lotName" title="Player profile"></button></h2>
+                  <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
+                </div>
+                <div class="bid" id="bidAmt">—</div>
+              </div>
+              <div class="scr-row scr-sub">
+                <div class="chips" id="lotChips"></div>
+                <div class="leader" id="leader"></div>
+              </div>
+            </div>
+            <div class="callbar" id="callBar">
+              <div class="pips" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="call" id="callLine">&nbsp;</div>
+              <div class="clock" id="clock" aria-hidden="true"><i></i></div>
+            </div>
+            <div class="stamp" id="stamp" hidden></div>
+          </article>
+        </section>
+
+        <div class="desks" id="seats" aria-label="Franchise desks"></div>
+
+        <div class="controls" id="humanControls"></div>
+
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Speed">
+            <button data-speed="1">1×</button>
+            <button data-speed="2">2×</button>
+            <button data-speed="3" title="Computer bids resolve instantly; the clock waits for you">Instant</button>
+          </div>
+          <button class="btn ghost" id="pauseBtn">Pause</button>
+          <button class="btn ghost" id="skipSetBtn" title="Pass on everyone left in this set">Skip set</button>
+          <div class="menu">
+            <button class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
+            <div class="menu-list" id="moreMenu" hidden>
+              <button id="toStarBtn">Jump to next starred player</button>
+              <button id="toAccelBtn">Jump to the final round</button>
+              <button id="toEndBtn">Simulate to the end</button>
+              <button id="sound">Sound: off</button>
+              <button id="endNowBtn">End auction now (keep grades)</button>
+              <button id="restartBtn" class="danger">Restart auction</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3 class="h3">Bids on this player</h3>
+            <ol class="history" id="history"></ol>
+          </div>
+          <div class="card">
+            <h3 class="h3">Up next</h3>
+            <ol class="upnext" id="upNext"></ol>
+          </div>
+          <div class="card">
+            <h3 class="h3">Hammer log</h3>
+            <ol class="log" id="hammerLog"></ol>
+          </div>
+        </div>
+        <div class="ad-slot desk-only" aria-label="Advertisement"></div>
+      </div>
+    </section>
+
+    <!-- FINAL ROUND: CALL BACK UNSOLD PLAYERS -->
+    <section data-view="recall" hidden>
+      <div id="recallBody"></div>
+    </section>
+
+    <!-- PRIVATE ROOM LOBBY -->
+    <section data-view="lobby" hidden>
+      <div id="lobbyBody"></div>
+    </section>
+
+    <!-- SQUADS -->
+    <section data-view="squad" hidden>
+      <div class="team-tabs" id="squadTabs" role="tablist"></div>
+      <div id="squadBody"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
+    </section>
+
+    <!-- PLAYERS -->
+    <section data-view="players" hidden>
+      <div class="filters">
+        <input type="search" id="pSearch" placeholder="Search 282 players" aria-label="Search players">
+        <select id="pRole" aria-label="Role"><option value="">All roles</option><option value="BAT">Batters</option><option value="WK">Wicketkeepers</option><option value="AR">All-rounders</option><option value="PACE">Pace</option><option value="SPIN">Spin</option></select>
+        <select id="pOrigin" aria-label="Origin"><option value="">India & overseas</option><option value="in">India</option><option value="os">Overseas</option></select>
+        <select id="pStatus" aria-label="Status"><option value="">Any status</option><option value="up">Yet to come</option><option value="sold">Sold</option><option value="unsold">Unsold</option><option value="star">Starred</option></select>
+        <select id="pSort" aria-label="Sort"><option value="order">Auction order</option><option value="price">Price paid</option><option value="base">Base price</option><option value="rating">Rating</option><option value="name">Name</option><option value="age">Age (youngest first)</option></select>
+      </div>
+      <p class="hint" id="pCount"></p>
+      <div class="table-wrap">
+        <table class="players">
+          <thead><tr><th></th><th>Player</th><th>Set</th><th>Role</th><th class="num">Base</th><th class="num" title="This game's view of the player">Rating</th><th>Status</th><th>Max bid</th></tr></thead>
+          <tbody id="pBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section data-view="results" hidden>
+      <div id="resultsBody"></div>
+      <div class="ad-slot" aria-label="Advertisement"></div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p>Unofficial fan game. Not affiliated with the IPL or BCCI. Data from the published IPL 2027 retention lists and auction register. Team colours are plain swatches, not official marks.</p>
+  </footer>
+
+ <div class="dialog scout-dialog" id="scout" hidden role="dialog" aria-modal="true" aria-labelledby="scoutTitle">
+    <div class="scout-box card">
+      <div class="scout-top">
+        <h2 class="h2" id="scoutTitle">Scout report</h2>
+        <button class="icon-btn" id="scoutClose" aria-label="Close">✕</button>
+      </div>
+      <div class="team-tabs" id="scoutTabs" role="tablist"></div>
+      <div id="scoutBody"></div>
+    </div>
+  </div>
+
+ <div class="dialog scout-dialog" id="profile" hidden role="dialog" aria-modal="true" aria-labelledby="profName">
+    <div class="scout-box card profile-box">
+      <div class="scout-top"><span class="h3" style="margin:0">Player profile</span><button class="icon-btn" id="profClose" aria-label="Close">✕</button></div>
+      <div id="profBody"></div>
+    </div>
+  </div>
+
+ <div class="dialog" id="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogMsg">
+    <div class="dialog-box card">
+      <p id="dialogMsg"></p>
+      <div class="actions"><button class="btn" id="dialogNo">Cancel</button><button class="btn primary" id="dialogYes">Yes</button></div>
+    </div>
+  </div>
+
+  <button class="fab" id="scoutFab" hidden aria-haspopup="dialog"><span class="fab-icon" aria-hidden="true"></span><span>Check with scout</span></button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/grade.js"></script>
+  <script src="js/mqtt-room.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

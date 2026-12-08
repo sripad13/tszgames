@@ -607,3 +607,9 @@ button.link { font-weight: inherit; }
 .scout-list .name button.link { font-weight: 600; }
 .scout-list .amt { grid-area: amt; font: 700 17px var(--display); color: var(--gold); white-space: nowrap; }
 .scout-list .star { grid-area: star; align-self: center; width: 36px; height: 36px; }
+
+/* Ad spots: clearly labelled, away from the bid controls */
+.ad-slot { margin: 22px 0; min-height: 0; text-align: center; }
+.ad-slot.filled { min-height: 120px; }
+.ad-label { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+@media (max-width: 760px) { .ad-slot.desk-only { display: none; } }
