@@ -1,0 +1,72 @@
+# IPL 2027 Mock Auction
+
+Run the IPL 2027 mini-auction yourself. Pick a franchise, then bid or pass on all 282 players in the official 39-set order while nine computer teams bid against you with their real purses and retained squads.
+
+A minimal, faster take on [ipl.sportzclaus.com](https://ipl.sportzclaus.com/), with extra features. Plain HTML, CSS and JavaScript: no build step, no dependencies, works offline after the first visit.
+
+## Run it
+
+Open `index.html` through any static server:
+
+```bash
+python3 -m http.server 8000
+# then visit http://localhost:8000
+```
+
+To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deploy from branch → `main` / root).
+
+## Features
+
+**Everything the original has**
+
+- All 10 teams with real remaining purses, open slots, overseas slots and retained players
+- 282 players in the official auction order (39 sets) from the BCCI register of 3 Dec 2026
+- Bid / Pass, speed 1×, 2× and Instant, Pause, Skip set
+- Live purses table, bid history and hammer log
+- Starred players and "jump to next starred"
+- Accelerated round for unsold players
+- Squad view, badges and a shareable card
+- Progress saved in the browser
+
+**What's better**
+
+- **Max-bid auto-bidding.** Star a player, set a max, and the game bids for you up to it, even while you fast-forward.
+- **Instant is turn-based.** Computer bids resolve instantly and the clock waits for your call, so you never miss a player on a phone.
+- **Play with friends.** Pick several teams and pass one device around; each team gets its own Bid / Pass buttons.
+- **Max bid always visible** for every team, with the ₹30 L-per-slot reserve rule applied.
+- **Results page:** auction grades for all 10 teams, league table, top buys, best unsold players.
+- **Players browser:** search plus filters by role, origin, status and sort by price, base or rating.
+- **Export** the whole auction as CSV or JSON.
+- **Share card** as a PNG, with the native share sheet on mobile.
+- Dark mode, keyboard shortcuts (`B` bid, `P` pass, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
+- Optional shuffle within each set, like the real draw.
+
+## Rules modelled
+
+- Squads 18 to 25, at most 8 overseas
+- ₹30 L kept back for each slot still needed to reach 18
+- Increments: +₹5 L up to ₹1 Cr, +₹10 L to ₹2 Cr, +₹20 L to ₹5 Cr, +₹25 L above
+- Overseas salary capped at ₹18 Cr in a mini-auction (the winning bid still comes off the purse)
+
+## How the computer teams bid
+
+`js/engine.js` has no DOM code, so it can be run in Node. Each computer team values a player from a rating (higher for well-known names, otherwise from base price and capped status), what its squad lacks by role, its purse and open slots, plus a seeded bit of personality. Teams keep money back for the slots they still need. A Node simulation of full auctions sells about 55 to 65 players and spends about ₹280 Cr of the ₹297.95 Cr on offer.
+
+```bash
+node -e "global.window=global;require('./js/data.js');const E=require('./js/engine.js').create(window.IPL_DATA);const s=E.newGame({seed:1});E.fastForward(s);console.log(Object.values(s.results).filter(r=>r.status==='sold').length,'sold')"
+```
+
+## Files
+
+```
+index.html          page and sections
+css/style.css       minimal light/dark styles
+js/data.js          teams, retained squads, 282-player register
+js/engine.js        auction rules and computer bidders (no DOM)
+js/app.js           UI, routing, saving, results, share card
+sw.js               offline cache
+```
+
+## Disclaimer
+
+Unofficial fan game. Not affiliated with the IPL or BCCI. Player ratings are this game's own judgement. Team colours are plain swatches, not official marks.

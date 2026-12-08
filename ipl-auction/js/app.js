@@ -1,0 +1,670 @@
+/* IPL 2027 Mock Auction — UI */
+(function () {
+  const DATA = window.IPL_DATA;
+  const E = window.AuctionEngine.create(DATA);
+  const TEAM = Object.fromEntries(DATA.teams.map(t => [t.id, t]));
+  const byId = E.byId;
+  const ROLE_NAME = { BAT: 'Batters', WK: 'Wicketkeepers', AR: 'All-rounders', PACE: 'Pace', SPIN: 'Spin' };
+  const ROLE_ONE = { BAT: 'Batter', WK: 'Wicketkeeper', AR: 'All-rounder', PACE: 'Pace bowler', SPIN: 'Spinner' };
+  const KEY = 'ipl27-mock-auction-v1';
+  const PREF = 'ipl27-mock-prefs';
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fmt(l) {
+    if (l == null) return '—';
+    if (l >= 100) return '₹' + (l / 100).toFixed(2).replace(/\.?0+$/, '') + ' Cr';
+    return '₹' + l + ' L';
+  }
+  const swatch = id => `<span class="swatch" style="background:${TEAM[id].color};color:${TEAM[id].ink}">${id}</span>`;
+
+  // ---------- state ----------
+  let game = load();
+  let prefs = Object.assign({ speed: 1, theme: null, sound: false, sort: 'az' }, safeParse(localStorage.getItem(PREF)));
+  let picked = [];
+  let paused = false;
+  let timer = null;
+  let route = 'teams';
+  let shownLot = null; // the lot on the card (kept after the hammer for display)
+  let lastEvent = null;
+  let squadTeam = null;
+
+  function safeParse(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
+  function load() {
+    const g = safeParse(localStorage.getItem(KEY));
+    return g && g.v === 1 && g.queue ? g : null;
+  }
+  function save() { try { game ? localStorage.setItem(KEY, JSON.stringify(game)) : localStorage.removeItem(KEY); } catch {} }
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch {} }
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---------- theme ----------
+  function applyTheme() {
+    const dark = prefs.theme ? prefs.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  $('#themeBtn').onclick = () => {
+    prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    savePrefs(); applyTheme();
+  };
+  applyTheme();
+
+  // ---------- sound ----------
+  let audio;
+  function beep(freq = 660, dur = 0.06, vol = 0.05) {
+    if (!prefs.sound) return;
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + dur);
+    } catch {}
+  }
+
+  // ---------- routing ----------
+  function go(r) { if (location.hash !== '#' + r) location.hash = r; else onRoute(); }
+  function onRoute() {
+    const r = (location.hash || '#teams').slice(1);
+    const known = ['teams', 'room', 'squad', 'players', 'results', 'how'];
+    route = known.includes(r) ? r : 'teams';
+    const view = route === 'how' ? 'teams' : route;
+    $$('[data-view]').forEach(s => (s.hidden = s.dataset.view !== view));
+    $$('.tabs a').forEach(a => a.dataset.tab === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    if (view === 'teams') renderTeams();
+    if (view === 'room') { renderRoom(); schedule(400); }
+    else clearTimeout(timer); // the clock only runs while you are in the room
+    if (view === 'squad') renderSquad();
+    if (view === 'players') renderPlayers();
+    if (view === 'results') renderResults();
+    if (route === 'how') $('#how').scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', onRoute);
+
+  // ---------- team picker ----------
+  function renderTeams() {
+    const box = $('#resumeBox');
+    if (game) {
+      const who = game.humans.join(', ') || 'Spectator';
+      const done = game.phase === 'done';
+      box.innerHTML = `<div class="card resume">
+        <div><b>${done ? 'Auction finished' : 'Auction in progress'}</b><div class="hint" style="margin:2px 0 0">${esc(who)} · ${progressText()}</div></div>
+        <div class="row gap-s">${done ? '<a class="btn primary" href="#results">See results</a>' : '<a class="btn primary" href="#room">Resume</a>'}</div>
+      </div>`;
+    } else box.innerHTML = '';
+
+    const multi = $('#multiToggle').checked;
+    $('#pickHint').textContent = multi ? 'Pick two or more teams to pass one device around. Leave all unpicked to just watch.' : 'Tap one team.';
+    const list = DATA.teams.slice().sort((a, b) =>
+      prefs.sort === 'purse' ? b.purse - a.purse : prefs.sort === 'slots' ? b.slots - a.slots : a.name.localeCompare(b.name));
+    $('#teamSort').value = prefs.sort;
+    $('#teamGrid').innerHTML = list.map(t => {
+      const r = DATA.retained[t.id];
+      return `<button class="team-card" style="--c:${t.color};--ink:${t.ink}" data-team="${t.id}" aria-pressed="${picked.includes(t.id)}">
+        <span class="check" aria-hidden="true">${picked.includes(t.id) ? '✓' : ''}</span>
+        <div class="tc-id">${t.id}</div>
+        <div class="tc-name">${esc(t.name)}</div>
+        <dl>
+          <dt>Purse</dt><dd>${fmt(t.purse)}</dd>
+          <dt>Open slots</dt><dd>${t.slots}</dd>
+          <dt>Overseas slots</dt><dd>${t.osSlots}</dd>
+          <dt>Retained</dt><dd>${r.length}</dd>
+        </dl>
+      </button>`;
+    }).join('');
+    $('#startBtn').disabled = !multi && picked.length !== 1;
+    $('#startBtn').textContent = picked.length ? `Start as ${picked.join(' + ')}` : (multi ? 'Watch the auction' : 'Start auction');
+  }
+  $('#teamGrid').addEventListener('click', e => {
+    const card = e.target.closest('[data-team]');
+    if (!card) return;
+    const id = card.dataset.team;
+    if ($('#multiToggle').checked) picked = picked.includes(id) ? picked.filter(x => x !== id) : picked.concat(id);
+    else picked = picked[0] === id ? [] : [id];
+    renderTeams();
+  });
+  $('#multiToggle').onchange = () => { if (!$('#multiToggle').checked) picked = picked.slice(0, 1); renderTeams(); };
+  $('#teamSort').onchange = e => { prefs.sort = e.target.value; savePrefs(); renderTeams(); };
+  $('#startBtn').onclick = () => {
+    if (game && game.phase !== 'done' && !confirm('Start a new auction? Your current one will be lost.')) return;
+    game = E.newGame({ humans: picked.slice(), shuffle: $('#optShuffle').checked });
+    shownLot = null; lastEvent = null; paused = false;
+    save();
+    go('room');
+  };
+
+  // ---------- auction loop ----------
+  const DELAY = { 1: 1100, 2: 520, 3: 260 };
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (!game || game.phase === 'done' || paused || route !== 'room') return;
+    timer = setTimeout(tick, ms);
+  }
+  function humansIn() { return game.lot ? E.activeHumans(game).length > 0 : false; }
+
+  function tick() {
+    if (!game || paused || route !== 'room') return;
+    if (!game.lot) {
+      const ev = E.startLot(game);
+      if (ev.type === 'done') { finish(); return; }
+      shownLot = game.lot; lastEvent = ev;
+      renderRoom();
+      schedule(prefs.speed === 3 ? 120 : DELAY[prefs.speed] * 0.8);
+      return;
+    }
+    const lotRef = game.lot;
+    let ev;
+    if (prefs.speed === 3) {
+      let n = 0;
+      do { ev = E.step(game, Math.random, 'turn'); } while (!['wait', 'sold', 'unsold'].includes(ev.type) && n++ < 1000);
+    } else {
+      ev = E.step(game, Math.random, 'timed');
+    }
+    shownLot = lotRef; lastEvent = ev;
+    if (ev.type === 'bid') beep(ev.auto ? 520 : 660);
+    if (ev.type === 'sold') beep(330, 0.18, 0.08);
+    if (ev.type === 'sold' || ev.type === 'unsold') {
+      save();
+      renderRoom(true);
+      schedule(prefs.speed === 1 ? 1400 : prefs.speed === 2 ? 800 : 650);
+      return;
+    }
+    renderRoom();
+    if (ev.type === 'wait') return; // turn mode: your call, no clock
+    const fast = !humansIn() && !(game.lot && game.humans.includes(game.lot.leader));
+    schedule(fast ? DELAY[prefs.speed] * 0.45 : DELAY[prefs.speed]);
+  }
+
+  function finish() {
+    clearTimeout(timer);
+    save();
+    toast('Auction complete');
+    go('results');
+  }
+
+  function doBid(team) {
+    if (!game || !game.lot) return;
+    const ev = E.humanBid(game, team);
+    if (ev.error) { toast(ev.error); return; }
+    beep(760);
+    lastEvent = ev; shownLot = game.lot;
+    renderRoom();
+    if (paused) return;
+    schedule(prefs.speed === 3 ? 350 : DELAY[prefs.speed]);
+  }
+  function doPass(team) {
+    if (!game || !game.lot) return;
+    E.humanPass(game, team);
+    renderRoom();
+    schedule(prefs.speed === 3 ? 60 : DELAY[prefs.speed] * 0.45);
+  }
+
+  function fastForward(stop, label) {
+    if (!game || game.phase === 'done') return;
+    clearTimeout(timer);
+    if (game.lot && !game.starred[game.lot.pid]) game.humans.forEach(h => E.humanPass(game, h));
+    E.fastForward(game, stop);
+    shownLot = game.lot; lastEvent = game.lot ? { type: 'lot' } : null;
+    save();
+    if (game.phase === 'done') { finish(); return; }
+    if (label) toast(label);
+    renderRoom();
+    schedule(DELAY[prefs.speed]);
+  }
+
+  // ---------- room render ----------
+  function progressText() {
+    if (!game) return '';
+    if (game.phase === 'done') return 'Finished';
+    const n = Math.min(game.idx + 1, game.queue.length);
+    return game.phase === 'accelerated' ? `Accelerated round · ${n} of ${game.queue.length}` : `Lot ${n} of ${game.queue.length}`;
+  }
+
+  function renderRoom(hammered) {
+    const has = !!game && game.phase !== 'done';
+    $('#roomEmpty').hidden = has;
+    $('#roomLive').hidden = !has;
+    if (!has) {
+      if (game && game.phase === 'done') $('#roomEmpty').innerHTML = '<p>The auction is over.</p><a class="btn primary" href="#results">See results</a>';
+      return;
+    }
+    const lot = shownLot || game.lot;
+    const p = lot ? byId[lot.pid] : byId[game.queue[game.idx]];
+    const setIdx = DATA.sets.indexOf(p.set) + 1;
+    $('#lotMeta').textContent = `${progressText()} · Set ${setIdx} of ${DATA.sets.length} · ${paused ? 'Paused' : speedName()}`;
+    $('#progressBar').style.width = (100 * game.idx / game.queue.length) + '%';
+    $('#lotSet').textContent = `${p.set} · #${p.sr}`;
+    $('#lotName').textContent = p.name;
+    $('#lotChips').innerHTML = [
+      ROLE_ONE[p.role], p.country, p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped',
+      `Base ${fmt(p.base)}`, `Rating ${p.rating}`,
+    ].map(c => `<span class="chip">${esc(c)}</span>`).join('') + (p.overseas ? '<span class="chip">✈ Overseas</span>' : '');
+
+    const star = $('#starBtn');
+    const starred = p.id in game.starred;
+    star.setAttribute('aria-pressed', starred);
+    star.textContent = starred ? '★' : '☆';
+
+    const bidEl = $('#bidAmt');
+    const res = game.results[p.id];
+    const leader = lot?.leader;
+    $('#bidLabel').textContent = leader ? 'Current bid' : 'Base price';
+    const shown = leader ? lot.bid : p.base;
+    if (bidEl.dataset.v !== String(shown)) { bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump'); }
+    bidEl.dataset.v = shown;
+    bidEl.textContent = fmt(shown);
+    $('#leader').innerHTML = leader ? `${swatch(leader)}<span>${game.humans.includes(leader) ? 'You' : esc(TEAM[leader].name)}</span>` : '';
+
+    const call = $('#callLine');
+    call.className = 'call';
+    const card = $('#lotCard');
+    card.classList.remove('flash-sold');
+    if (hammered && res) {
+      if (res.status === 'sold') {
+        call.classList.add('sold');
+        const capped = p.overseas && res.price > 1800 ? ' · salary capped at ₹18 Cr' : '';
+        call.textContent = `SOLD to ${res.team} for ${fmt(res.price)}${capped}`;
+        void card.offsetWidth; card.classList.add('flash-sold');
+      } else { call.classList.add('unsold'); call.textContent = game.phase === 'accelerated' ? 'Unsold' : 'Unsold · returns in the accelerated round'; }
+    } else if (lastEvent?.type === 'going') {
+      call.textContent = lastEvent.n === 1 ? 'Going once…' : 'Going twice…';
+    } else if (lastEvent?.type === 'wait') {
+      call.textContent = leader ? 'Your call: raise or pass' : 'Your call: open the bidding or pass';
+    } else if (lot && !leader) {
+      call.textContent = 'Opening at base price…';
+    } else call.innerHTML = '&nbsp;';
+
+    renderControls(p, lot, hammered);
+    renderHistory(lot);
+    renderUpNext();
+    renderPurses(p, lot);
+    renderLog();
+    $('#pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+    $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === prefs.speed)));
+    $('#sound').textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off');
+  }
+  const speedName = () => ({ 1: '1× speed', 2: '2× speed', 3: 'Instant' })[prefs.speed];
+
+  function renderControls(p, lot, hammered) {
+    const box = $('#humanControls');
+    if (!game.humans.length) { box.innerHTML = '<p class="hint">You are watching. Computer teams bid on everyone.</p>'; return; }
+    const live = lot && game.lot === lot && !hammered;
+    const amt = live ? E.nextAmount(game) : p.base;
+    box.innerHTML = game.humans.map(h => {
+      const why = E.eligible(game, h, p);
+      const max = E.maxBid(game, h);
+      const leading = live && lot.leader === h;
+      const passed = live && lot.passed.includes(h);
+      let note = `Purse ${fmt(game.teams[h].purse)} · max bid ${fmt(Math.max(0, max))} · squad ${E.count(game, h)}/25 · overseas ${E.overseasCount(game, h)}/8`;
+      if (game.starred[p.id]) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
+      const disabled = !live || leading || !!why || max < amt;
+      const label = leading ? 'You lead' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
+      return `<div class="human-row">
+        ${game.humans.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
+        <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}>${label}</button>
+        <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''}>${passed ? 'Passed' : 'Pass'}</button>
+        <span class="note">${note}</span>
+      </div>`;
+    }).join('');
+  }
+  $('#humanControls').addEventListener('click', e => {
+    const b = e.target.closest('[data-bid]'); if (b) return doBid(b.dataset.bid);
+    const p = e.target.closest('[data-pass]'); if (p) return doPass(p.dataset.pass);
+  });
+
+  function renderHistory(lot) {
+    const h = lot ? lot.history.slice().reverse() : [];
+    $('#history').innerHTML = h.length ? h.map(x => `<li><span class="row gap-s center">${swatch(x.team)}${x.auto ? '<span class="chip">auto</span>' : ''}</span><span class="amt">${fmt(x.amt)}</span></li>`).join('')
+      : '<li class="empty-li">No bids yet.</li>';
+  }
+  function renderUpNext() {
+    const start = game.lot ? game.idx + 1 : game.idx + (shownLot && game.results[shownLot.pid] ? 0 : 1);
+    const next = game.queue.slice(start, start + 6).map(id => byId[id]);
+    $('#upNext').innerHTML = next.length ? next.map(p => `<li><span class="name">${p.id in game.starred ? '★ ' : ''}${esc(p.name)}</span><span class="chip">${p.set}</span><span class="muted">${fmt(p.base)}</span></li>`).join('')
+      : '<li class="empty-li">Last player of this round.</li>';
+  }
+  function renderPurses(p, lot) {
+    $('#purseBody').innerHTML = DATA.teams.map(t => {
+      const s = game.teams[t.id];
+      const open = 25 - E.count(game, t.id);
+      const osOpen = 8 - E.overseasCount(game, t.id);
+      const why = E.eligible(game, t.id, p);
+      const mb = why ? '—' : fmt(Math.max(0, E.maxBid(game, t.id)));
+      const cls = [lot?.leader === t.id ? 'lead-row' : '', game.humans.includes(t.id) ? 'me' : '', why ? 'out' : ''].join(' ');
+      return `<tr class="${cls}"><td><span class="row gap-s center"><span class="dot" style="background:${t.color}"></span>${t.id}</span></td><td>${fmt(s.purse)}</td><td>${open} / ${osOpen}</td><td>${mb}</td></tr>`;
+    }).join('');
+  }
+  function renderLog() {
+    const items = game.log.slice(0, 40);
+    $('#hammerLog').innerHTML = items.length ? items.map(x => `<li><span class="name">${esc(byId[x.pid].name)}</span>${x.status === 'sold' ? `${swatch(x.team)}<span class="amt">${fmt(x.price)}</span>` : '<span class="st-unsold">Unsold</span>'}</li>`).join('')
+      : '<li class="empty-li">Nothing sold yet.</li>';
+  }
+
+  // ---------- room controls ----------
+  $$('.seg button').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
+  function setSpeed(s) { prefs.speed = s; savePrefs(); renderRoom(); schedule(150); }
+  $('#pauseBtn').onclick = togglePause;
+  function togglePause() { paused = !paused; renderRoom(); if (!paused) schedule(200); else clearTimeout(timer); }
+  $('#skipSetBtn').onclick = () => {
+    if (!game?.lot && !game?.queue[game.idx]) return;
+    const set = byId[(game.lot || { pid: game.queue[game.idx] }).pid].set;
+    const phase = game.phase;
+    game.sitOutSet = set;
+    fastForward(s => byId[s.queue[s.idx]].set !== set || s.phase !== phase, `Skipped set ${set}`);
+  };
+  $('#starBtn').onclick = () => toggleStar(currentPid());
+  const currentPid = () => (shownLot || game.lot)?.pid || game.queue[game.idx];
+  function toggleStar(pid) {
+    if (!game || !pid) return;
+    if (pid in game.starred) delete game.starred[pid]; else game.starred[pid] = 0;
+    save(); if (route === 'room') renderRoom(); if (route === 'players') renderPlayers();
+  }
+
+  const menu = $('#moreMenu');
+  $('#moreBtn').onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; $('#moreBtn').setAttribute('aria-expanded', String(!menu.hidden)); };
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
+  $('#toStarBtn').onclick = () => {
+    menu.hidden = true;
+    const upcoming = game.queue.slice(game.idx + 1).some(id => id in game.starred);
+    if (!upcoming) { toast('No starred players coming up. Star some on the Players page.'); return; }
+    fastForward(s => s.queue[s.idx] in s.starred, 'Jumped to your next starred player');
+  };
+  $('#toAccelBtn').onclick = () => { menu.hidden = true; fastForward(s => s.phase === 'accelerated', 'Accelerated round'); };
+  $('#toEndBtn').onclick = () => { menu.hidden = true; fastForward(null); };
+  $('#sound').onclick = () => { prefs.sound = !prefs.sound; savePrefs(); renderRoom(); beep(); };
+  $('#restartBtn').onclick = () => {
+    menu.hidden = true;
+    if (!confirm('Throw away this auction and pick again?')) return;
+    clearTimeout(timer); game = null; save(); picked = []; go('teams');
+  };
+
+  document.addEventListener('keydown', e => {
+    if (route !== 'room' || !game || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey) return;
+    const me = game.humans[0];
+    if (e.key === 'b' && me) doBid(me);
+    else if (e.key === 'p' && me) doPass(me);
+    else if (e.key === ' ') { e.preventDefault(); togglePause(); }
+    else if (['1', '2', '3'].includes(e.key)) setSpeed(+e.key);
+    else if (e.key === 's') toggleStar(currentPid());
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else if (route === 'room') schedule(500); });
+
+  // ---------- squads ----------
+  function squadOf(teamId) {
+    const t = game ? game.teams[teamId] : null;
+    const retained = (t ? t.retained : DATA.retained[teamId]).map(r => ({ ...r }));
+    const bought = t ? t.bought.map(b => ({ ...byId[b.pid], price: b.price, round: b.round })) : [];
+    return { retained, bought, purse: t ? t.purse : TEAM[teamId].purse };
+  }
+  function renderSquad() {
+    if (!squadTeam) squadTeam = game?.humans[0] || 'CSK';
+    $('#squadTabs').innerHTML = DATA.teams.map(t => `<button role="tab" aria-selected="${t.id === squadTeam}" data-sq="${t.id}"><span class="dot" style="background:${t.color}"></span>${t.id}</button>`).join('');
+    const team = TEAM[squadTeam];
+    const { retained, bought, purse } = squadOf(squadTeam);
+    const all = retained.map(r => ({ name: r.name, role: r.role, overseas: r.overseas, retained: true })).concat(bought.map(b => ({ name: b.name, role: b.role, overseas: b.overseas, price: b.price, round: b.round })));
+    const size = all.length, os = all.filter(x => x.overseas).length;
+    const spent = team.purse - purse;
+    const roles = { BAT: [], WK: [], AR: [], PACE: [], SPIN: [] };
+    all.forEach(x => roles[x.role].push(x));
+    const isMe = game?.humans.includes(squadTeam);
+    $('#squadBody').innerHTML = `
+      <div class="squad-head">
+        <div><div class="h3">${isMe ? 'Your squad' : 'Squad'}</div><h2>${esc(team.name)}</h2></div>
+        <span class="swatch" style="background:${team.color};color:${team.ink};height:34px;min-width:64px;font-size:15px">${team.id}</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>${size}</b><span>players (18 to 25)</span></div>
+        <div class="stat"><b>${os}</b><span>overseas (max 8)</span></div>
+        <div class="stat"><b>${bought.length}</b><span>bought at auction</span></div>
+        <div class="stat"><b>${fmt(spent)}</b><span>spent of ${fmt(team.purse)}</span></div>
+        <div class="stat"><b>${fmt(purse)}</b><span>purse left</span></div>
+      </div>
+      <ul class="checks">
+        <li class="${size >= 18 ? 'ok' : 'no'}">${size >= 18 ? '✓' : '✗'} At least 18 players</li>
+        <li class="${size <= 25 ? 'ok' : 'no'}">${size <= 25 ? '✓' : '✗'} At most 25</li>
+        <li class="${os <= 8 ? 'ok' : 'no'}">${os <= 8 ? '✓' : '✗'} At most 8 overseas</li>
+        ${Object.keys(roles).map(r => `<li>${ROLE_NAME[r]} ${roles[r].length}</li>`).join('')}
+      </ul>
+      <div class="role-groups">${Object.entries(roles).map(([r, list]) => `
+        <div class="card"><h3 class="h3">${ROLE_NAME[r]} · ${list.length}</h3><ul>
+          ${list.length ? list.map(x => `<li><span>${esc(x.name)}${x.overseas ? '<span class="os"> ✈</span>' : ''}${x.retained ? '' : '<span class="tag-new">NEW</span>'}</span><span class="muted">${x.retained ? 'Retained' : fmt(x.price) + (x.round === 'accelerated' ? ' · AR' : '')}</span></li>`).join('') : '<li class="empty-li">None</li>'}
+        </ul></div>`).join('')}
+      </div>`;
+  }
+  $('#squadTabs').addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (b) { squadTeam = b.dataset.sq; renderSquad(); } });
+
+  // ---------- players ----------
+  ['#pSearch', '#pRole', '#pOrigin', '#pStatus', '#pSort'].forEach(s => $(s).addEventListener('input', renderPlayers));
+  function statusOf(p) {
+    const r = game?.results[p.id];
+    if (r?.status === 'sold') return { key: 'sold', html: `<span class="st-sold">${fmt(r.price)}</span> ${swatch(r.team)}` };
+    if (r?.status === 'unsold') return { key: 'unsold', html: '<span class="st-unsold">Unsold</span>' };
+    if (game?.lot?.pid === p.id) return { key: 'up', html: '<span class="chip">On the block</span>' };
+    return { key: 'up', html: '<span class="st-up">Yet to come</span>' };
+  }
+  function renderPlayers() {
+    const q = $('#pSearch').value.trim().toLowerCase();
+    const role = $('#pRole').value, origin = $('#pOrigin').value, st = $('#pStatus').value, sort = $('#pSort').value;
+    let list = DATA.players.filter(p =>
+      (!q || p.name.toLowerCase().includes(q) || p.country.toLowerCase().includes(q) || p.set.toLowerCase() === q) &&
+      (!role || p.role === role) &&
+      (!origin || (origin === 'os') === p.overseas) &&
+      (!st || (st === 'star' ? game && p.id in game.starred : statusOf(p).key === st)));
+    const price = p => game?.results[p.id]?.price || 0;
+    if (sort === 'price') list.sort((a, b) => price(b) - price(a));
+    if (sort === 'base') list.sort((a, b) => b.base - a.base || a.sr - b.sr);
+    if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+    if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    $('#pCount').textContent = `${list.length} of ${DATA.players.length} players` + (game ? '' : ' · start an auction to star players and set max bids');
+    $('#pBody').innerHTML = list.map(p => {
+      const starred = game && p.id in game.starred;
+      const s = statusOf(p);
+      const canProxy = starred && s.key === 'up' && game.humans.length;
+      return `<tr class="${game?.lot?.pid === p.id ? 'current' : ''}">
+        <td><button class="icon-btn star" data-star="${p.id}" aria-pressed="${!!starred}" aria-label="Star ${esc(p.name)}" ${game ? '' : 'disabled'}>${starred ? '★' : '☆'}</button></td>
+        <td><div class="pname">${esc(p.name)}${p.overseas ? '<span class="os"> ✈</span>' : ''}</div><div class="sub">${esc(p.country)} · ${p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped'}</div></td>
+        <td><span class="chip">${p.set}</span></td>
+        <td>${ROLE_ONE[p.role]}</td>
+        <td class="num">${fmt(p.base)}</td>
+        <td class="num">${p.rating}</td>
+        <td>${s.html}</td>
+        <td>${canProxy ? `<input type="number" min="0" step="0.05" inputmode="decimal" placeholder="Cr" aria-label="Max bid in crore for ${esc(p.name)}" data-max="${p.id}" value="${game.starred[p.id] ? game.starred[p.id] / 100 : ''}">` : '<span class="muted">—</span>'}</td>
+      </tr>`;
+    }).join('');
+  }
+  $('#pBody').addEventListener('click', e => { const b = e.target.closest('[data-star]'); if (b) toggleStar(b.dataset.star); });
+  $('#pBody').addEventListener('change', e => {
+    const inp = e.target.closest('[data-max]'); if (!inp) return;
+    const cr = parseFloat(inp.value);
+    const p = byId[inp.dataset.max];
+    const lakh = isFinite(cr) && cr > 0 ? Math.round(cr * 100) : 0;
+    if (lakh && lakh < p.base) { toast(`Max bid must be at least the base price, ${fmt(p.base)}`); inp.value = ''; game.starred[p.id] = 0; }
+    else { game.starred[p.id] = lakh; if (lakh) toast(`Will bid up to ${fmt(lakh)} for ${p.name}`); }
+    save();
+  });
+
+  // ---------- results ----------
+  function teamScores() {
+    return DATA.teams.map(t => {
+      const s = game.teams[t.id];
+      const spent = s.startPurse - s.purse;
+      let score = 0;
+      s.bought.forEach(b => {
+        const p = byId[b.pid];
+        const value = Math.min(1.6, Math.max(0.5, E.fairValue(p) / b.price));
+        score += Math.max(0, p.rating - 42) * value;
+      });
+      const size = E.count(game, t.id);
+      if (size < 18) score -= 40;
+      const filled = s.bought.length / Math.max(1, t.slots);
+      score *= 0.7 + 0.3 * Math.min(1, filled);
+      return { id: t.id, spent, buys: s.bought.length, score, size, os: E.overseasCount(game, t.id), purse: s.purse };
+    }).sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i + 1, grade: ['A+', 'A', 'A', 'B+', 'B+', 'B', 'B', 'C+', 'C', 'D'][i] }));
+  }
+
+  function badgesFor(teamId) {
+    const s = game.teams[teamId];
+    const t = TEAM[teamId];
+    const out = [];
+    const sold = Object.entries(game.results).filter(([, r]) => r.status === 'sold');
+    const top = sold.sort((a, b) => b[1].price - a[1].price)[0];
+    if (top && top[1].team === teamId) out.push(['Big fish', `Bought the priciest player, ${byId[top[0]].name}`]);
+    const bargain = s.bought.find(b => byId[b.pid].rating >= 62 && b.price <= E.fairValue(byId[b.pid]) * 0.5);
+    if (bargain) out.push(['Bargain hunter', `${byId[bargain.pid].name} for ${fmt(bargain.price)}`]);
+    const spent = s.startPurse - s.purse;
+    if (spent >= s.startPurse * 0.95) out.push(['All in', 'Spent 95% or more of the purse']);
+    if (s.purse >= s.startPurse * 0.3 && s.bought.length) out.push(['Penny wise', `Kept ${fmt(s.purse)} in the bank`]);
+    if (E.count(game, teamId) === 25) out.push(['Full house', 'Filled all 25 slots']);
+    if (E.overseasCount(game, teamId) === 8) out.push(['Passport stamps', 'All 8 overseas slots used']);
+    const war = s.bought.find(b => game.results[b.pid]?.bids >= 15);
+    if (war) out.push(['Bidding war', `Outlasted the room for ${byId[war.pid].name}`]);
+    if (s.bought.filter(b => byId[b.pid].cap === 'U').length >= 3) out.push(['Talent scout', '3 or more uncapped buys']);
+    if (s.bought.some(b => b.round === 'accelerated')) out.push(['Patient', 'Picked up a player in the accelerated round']);
+    const roles = E.roleCounts(game, teamId);
+    if (roles.WK >= 2 && roles.SPIN >= 2 && roles.PACE >= 5 && roles.AR >= 4 && roles.BAT >= 4) out.push(['Balanced', 'Every role covered']);
+    if (!s.bought.length) out.push(['Spectator', `${t.id} bought nobody`]);
+    return out;
+  }
+
+  function renderResults() {
+    const box = $('#resultsBody');
+    if (!game) { box.innerHTML = '<div class="empty"><p>No auction yet.</p><a class="btn primary" href="#teams">Pick a team</a></div>'; return; }
+    const ranks = teamScores();
+    const sold = Object.entries(game.results).filter(([, r]) => r.status === 'sold').map(([id, r]) => ({ p: byId[id], ...r })).sort((a, b) => b.price - a.price);
+    const totalSpent = sold.reduce((a, b) => a + b.price, 0);
+    const me = game.humans[0];
+    const myRank = me && ranks.find(r => r.id === me);
+    const done = game.phase === 'done';
+    const topUnsold = DATA.players.filter(p => game.results[p.id]?.status === 'unsold').sort((a, b) => b.rating - a.rating).slice(0, 8);
+
+    box.innerHTML = `
+      ${done ? '' : `<div class="card resume"><div><b>Auction in progress</b><div class="hint" style="margin:2px 0 0">${progressText()} · these are results so far</div></div><a class="btn primary" href="#room">Back to the room</a></div>`}
+      <div class="stats">
+        <div class="stat"><b>${sold.length}</b><span>players sold</span></div>
+        <div class="stat"><b>${fmt(totalSpent)}</b><span>spent of ₹297.95 Cr</span></div>
+        <div class="stat"><b>${sold[0] ? fmt(sold[0].price) : '—'}</b><span>top price${sold[0] ? ' · ' + esc(sold[0].p.name) : ''}</span></div>
+        <div class="stat"><b>${Object.values(game.results).filter(r => r.status === 'unsold').length}</b><span>unsold</span></div>
+      </div>
+      <div class="res-grid">
+        <div style="display:grid;gap:16px">
+          ${game.humans.map(h => myCard(h, ranks.find(r => r.id === h))).join('')}
+          <div class="card">
+            <h3 class="h3">League table</h3>
+            <table class="rank-table"><thead><tr><th>#</th><th>Team</th><th>Buys</th><th>Spent</th><th>Left</th><th>Squad</th><th>Grade</th></tr></thead>
+            <tbody>${ranks.map(r => `<tr><td>${r.rank}</td><td><span class="row gap-s center">${swatch(r.id)}${game.humans.includes(r.id) ? '<b>You</b>' : ''}</span></td><td>${r.buys}</td><td>${fmt(r.spent)}</td><td>${fmt(r.purse)}</td><td>${r.size}</td><td><b>${r.grade}</b></td></tr>`).join('')}</tbody></table>
+            <p class="hint">Grades rank auction work only: the quality of each buy against what was paid, and slots filled.</p>
+          </div>
+        </div>
+        <div style="display:grid;gap:16px">
+          ${me ? `<div class="card"><h3 class="h3">Share card</h3><canvas id="shareCanvas" width="1080" height="1350"></canvas>
+            <div class="actions"><button class="btn primary" id="dlCard">Download image</button><button class="btn" id="shareCard">Share</button></div></div>` : ''}
+          <div class="card"><h3 class="h3">Top buys</h3><ol class="log">${sold.slice(0, 12).map(x => `<li><span class="name">${esc(x.p.name)}</span>${swatch(x.team)}<span class="amt">${fmt(x.price)}</span></li>`).join('') || '<li class="empty-li">None yet.</li>'}</ol></div>
+          <div class="card"><h3 class="h3">Best of the unsold</h3><ol class="log">${topUnsold.map(p => `<li><span class="name">${esc(p.name)}</span><span class="chip">${ROLE_ONE[p.role]}</span><span class="muted">${fmt(p.base)}</span></li>`).join('') || '<li class="empty-li">None.</li>'}</ol></div>
+          <div class="card"><h3 class="h3">Export</h3><div class="actions" style="margin:0"><button class="btn" id="csvBtn">Download CSV</button><button class="btn" id="jsonBtn">Download JSON</button><a class="btn ghost" href="#teams" id="newBtn">New auction</a></div></div>
+        </div>
+      </div>`;
+
+    if (me) { drawCard(me, myRank); $('#dlCard').onclick = () => downloadCard(me); $('#shareCard').onclick = () => shareCard(me); }
+    $('#csvBtn').onclick = exportCSV;
+    $('#jsonBtn').onclick = () => download('ipl-2027-mock-auction.json', new Blob([JSON.stringify(exportRows(), null, 2)], { type: 'application/json' }));
+    $('#newBtn').onclick = e => { if (game.phase !== 'done' && !confirm('Start over? This auction will be lost.')) { e.preventDefault(); return; } game = null; save(); picked = []; };
+  }
+
+  function myCard(h, rank) {
+    const s = game.teams[h];
+    const badges = badgesFor(h);
+    const buys = s.bought.slice().sort((a, b) => b.price - a.price);
+    return `<div class="card">
+      <div class="row between" style="gap:16px">
+        <div><div class="h3">${game.humans.length > 1 ? esc(TEAM[h].name) : 'Your auction'}</div>
+          <div class="grade">${rank.grade}</div>
+          <div class="hint" style="margin:6px 0 0">Ranked ${rank.rank} of 10 · ${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left</div></div>
+        ${swatch(h)}
+      </div>
+      <div class="badges">${badges.map(([b, d]) => `<div class="badge"><b>${esc(b)}</b>${esc(d)}</div>`).join('')}</div>
+      <ol class="log">${buys.map(b => `<li><span class="name">${esc(byId[b.pid].name)}</span><span class="chip">${ROLE_ONE[byId[b.pid].role]}</span><span class="amt">${fmt(b.price)}</span></li>`).join('') || '<li class="empty-li">No buys yet.</li>'}</ol>
+    </div>`;
+  }
+
+  // ---------- share card ----------
+  function drawCard(h, rank) {
+    const c = $('#shareCanvas'); if (!c) return;
+    const x = c.getContext('2d');
+    const t = TEAM[h], s = game.teams[h];
+    const W = c.width, H = c.height;
+    x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, W, H);
+    x.fillStyle = t.color; x.fillRect(0, 0, W, 18);
+    const font = (w, px) => `${w} ${px}px ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif`;
+    x.fillStyle = '#9a9aa3'; x.font = font(600, 34); x.fillText('IPL 2027 MOCK AUCTION', 80, 120);
+    let size = 92; x.font = font(800, size);
+    while (x.measureText(t.name).width > W - 160 && size > 40) { size -= 4; x.font = font(800, size); }
+    x.fillStyle = '#ffffff'; x.fillText(t.name, 80, 230);
+    x.fillStyle = t.color; x.font = font(800, 220); x.fillText(rank.grade, 80, 470);
+    x.fillStyle = '#f2f2f3'; x.font = font(500, 38);
+    x.fillText(`Ranked ${rank.rank} of 10`, 80, 540);
+    x.fillStyle = '#9a9aa3'; x.font = font(500, 32);
+    x.fillText(`${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left`, 80, 595);
+    x.strokeStyle = '#26262b'; x.lineWidth = 2; x.beginPath(); x.moveTo(80, 650); x.lineTo(W - 80, 650); x.stroke();
+    const buys = s.bought.slice().sort((a, b) => b.price - a.price).slice(0, 8);
+    let y = 720;
+    x.font = font(600, 40);
+    if (!buys.length) { x.fillStyle = '#9a9aa3'; x.fillText('No buys. Watched the room.', 80, y); }
+    buys.forEach(b => {
+      x.fillStyle = '#f2f2f3'; x.textAlign = 'left'; x.fillText(trim(x, byId[b.pid].name, 640), 80, y);
+      x.fillStyle = t.color === '#1c2a44' ? '#8fb3ff' : t.color; x.textAlign = 'right'; x.fillText(fmt(b.price), W - 80, y);
+      y += 66;
+    });
+    x.textAlign = 'left';
+    const badges = badgesFor(h).slice(0, 3).map(b => b[0]).join(' · ');
+    x.fillStyle = '#9a9aa3'; x.font = font(600, 32); x.fillText(badges, 80, H - 120);
+    x.fillStyle = '#5c5c66'; x.font = font(500, 26); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 80, H - 60);
+  }
+  function trim(x, text, max) { let t = text; while (x.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t === text ? t : t + '…'; }
+  function cardBlob() { return new Promise(r => $('#shareCanvas').toBlob(r, 'image/png')); }
+  async function downloadCard(h) { download(`mock-auction-${h}.png`, await cardBlob()); }
+  async function shareCard(h) {
+    const blob = await cardBlob();
+    const file = new File([blob], `mock-auction-${h}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My IPL 2027 mock auction' }); } catch {}
+    } else { download(file.name, blob); toast('Sharing is not supported here, so the image was downloaded'); }
+  }
+  function download(name, blob) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function exportRows() {
+    return DATA.players.map(p => {
+      const r = game.results[p.id] || {};
+      return { order: p.sr, set: p.set, player: p.name, country: p.country, role: ROLE_ONE[p.role], base_lakh: p.base, status: r.status || 'not reached', team: r.team || '', price_lakh: r.price || '' };
+    });
+  }
+  function exportCSV() {
+    const rows = exportRows();
+    const head = Object.keys(rows[0]);
+    const csv = [head.join(',')].concat(rows.map(r => head.map(k => /[",]/.test(String(r[k])) ? `"${String(r[k]).replace(/"/g, '""')}"` : r[k]).join(','))).join('\n');
+    download('ipl-2027-mock-auction.csv', new Blob([csv], { type: 'text/csv' }));
+  }
+
+  // ---------- boot ----------
+  if (game?.humans) picked = game.humans.slice();
+  if (!location.hash && game && game.phase !== 'done') location.hash = 'room';
+  onRoute();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
