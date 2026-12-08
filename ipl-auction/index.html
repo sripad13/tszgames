@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>IPL 2027 Mock Auction</title>
-  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Minimal light and dark design, like a cricket auction simulator or fantasy auction room.">
+  <meta name="claude:search" content="A playable IPL 2027 mock auction game. Pick a franchise and bid or pass on 282 players set by set against nine computer teams, then review squads, grades and a share card. Styled like a poker table: green felt, wooden rail, teams as casino chips around the table and the player as a playing card. Like a cricket auction simulator or fantasy auction room.">
   <meta name="description" content="Run the IPL 2027 mini-auction yourself: pick a franchise, bid on all 282 players in the official 39-set order, and build your squad against nine computer teams.">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b1310">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
@@ -28,7 +30,11 @@
         <a href="#players" data-tab="players">Players</a>
         <a href="#results" data-tab="results">Results</a>
       </nav>
-      <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+      <div class="felt-pick" role="group" aria-label="Table felt colour">
+        <button data-felt="green" style="background:#1f7048" aria-label="Green felt"></button>
+        <button data-felt="blue" style="background:#1d5a8c" aria-label="Blue felt"></button>
+        <button data-felt="red" style="background:#8c2433" aria-label="Red felt"></button>
+      </div>
     </div>
   </header>
 
@@ -36,14 +42,14 @@
     <!-- TEAMS -->
     <section data-view="teams" hidden>
       <div class="hero">
-        <h1>Run the IPL 2027 auction yourself.</h1>
-        <p class="lead">Pick a franchise, then bid or pass on all 282 players in the official 39-set order. Nine computer teams bid against you with their real purses and retained squads.</p>
+        <h1>Take a seat at the IPL 2027 auction table.</h1>
+        <p class="lead">Pick a franchise and play every hand: 282 players dealt in the official 39-set order. Raise or fold against nine computer teams playing with their real purses and retained squads.</p>
       </div>
 
       <div id="resumeBox"></div>
 
       <div class="row between center gap">
-        <h2 class="h2">Choose your team</h2>
+        <h2 class="h2">Choose your seat</h2>
         <div class="row gap-s center">
           <label class="switch"><input type="checkbox" id="multiToggle"> <span>Play with friends</span></label>
           <select id="teamSort" aria-label="Sort teams">
@@ -62,14 +68,14 @@
       </details>
 
       <div class="start-bar">
-        <button class="btn primary lg" id="startBtn" disabled>Start auction</button>
+        <button class="btn primary lg" id="startBtn" disabled>Deal me in</button>
       </div>
 
       <section class="how" id="how">
         <h2 class="h2">How it works</h2>
         <ol class="steps">
           <li><b>Pick a team.</b> You start with its real remaining purse and retained players.</li>
-          <li><b>Bid or pass.</b> Players come up set by set. Raise with the standard IPL increments, or pass and let the room fight it out.</li>
+          <li><b>Raise or fold.</b> Players are dealt set by set. Raise with the standard IPL increments, or fold and let the table fight it out. Faded chips around the table have dropped out of the hand.</li>
           <li><b>Review.</b> See every squad, your auction grade and badges, and download a share card.</li>
         </ol>
         <h3 class="h3">Rules</h3>
@@ -81,7 +87,7 @@
           <li>Unsold players come back once in a final accelerated round.</li>
         </ul>
         <h3 class="h3">Shortcuts</h3>
-        <p class="hint"><kbd>B</kbd> bid · <kbd>P</kbd> pass · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed · <kbd>S</kbd> star player</p>
+        <p class="hint"><kbd>B</kbd> raise · <kbd>P</kbd> fold · <kbd>Space</kbd> pause · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed · <kbd>S</kbd> star player</p>
         <h3 class="h3">Questions</h3>
         <details class="faq"><summary>Where does the data come from?</summary><p>The BCCI auction register of 3 December 2026 (282 players, 39 sets) and the franchise retention lists of 17 November 2026.</p></details>
         <details class="faq"><summary>How do the computer teams decide?</summary><p>Each one values a player from his profile, what its squad still lacks, its purse and its open slots, with a little personality. They keep money back for the slots they still need.</p></details>
@@ -103,22 +109,31 @@
             <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
           </div>
 
-          <article class="lot card" id="lotCard" aria-live="polite">
-            <div class="lot-top">
-              <span class="chip" id="lotSet"></span>
-              <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
-            </div>
-            <h2 class="lot-name" id="lotName"></h2>
-            <div class="chips" id="lotChips"></div>
-            <div class="bid-block">
-              <div>
-                <div class="label" id="bidLabel">Base price</div>
-                <div class="bid" id="bidAmt">—</div>
+          <div class="table-area">
+            <div class="seats" id="seats" aria-label="Teams at the table"></div>
+            <article class="felt" id="lotCard" aria-live="polite">
+              <div class="felt-inner">
+                <div class="pcard" id="pcard" aria-hidden="true"></div>
+                <div class="lot-info">
+                  <div class="lot-top">
+                    <span class="chip" id="lotSet"></span>
+                    <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
+                  </div>
+                  <h2 class="lot-name" id="lotName"></h2>
+                  <div class="chips" id="lotChips"></div>
+                  <div class="pot">
+                    <div class="stack empty" id="stack" aria-hidden="true"></div>
+                    <div>
+                      <div class="label" id="bidLabel">Base price</div>
+                      <div class="bid" id="bidAmt">—</div>
+                    </div>
+                  </div>
+                  <div class="leader" id="leader"></div>
+                  <div class="call" id="callLine">&nbsp;</div>
+                </div>
               </div>
-              <div class="leader" id="leader"></div>
-            </div>
-            <div class="call" id="callLine">&nbsp;</div>
-          </article>
+            </article>
+          </div>
 
           <div class="controls" id="humanControls"></div>
 
@@ -156,7 +171,7 @@
 
         <aside class="room-side">
           <div class="card">
-            <h3 class="h3">Purses</h3>
+            <h3 class="h3">Chip counts</h3>
             <table class="purses">
               <thead><tr><th>Team</th><th>Purse</th><th title="Open slots / overseas slots">Slots</th><th>Max bid</th></tr></thead>
               <tbody id="purseBody"></tbody>
