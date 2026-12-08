@@ -5,8 +5,28 @@
   const money = m => '$' + (Math.round(m * 10) / 10) + 'M';
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const SITE_URL = 'https://buildf1.thesportzine.com/';
+  // Leaderboard web app URL from leaderboard/Code.gs (Deploy → Web app → URL ending in /exec). Empty = no sign-up form or leaderboard.
+  const LB_URL = '';
   const LIVERIES = ['#e10600', '#ff8000', '#ffd400', '#00d26a', '#00b8d9', '#2f6bff', '#8b5cf6', '#ff4fa3', '#f5f5f5', '#222831'];
   const KEY = 'f1tb27';
+  // Anything from a link, another player or old storage goes through these before it is used or shown.
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const cleanName = v => String(v || '').replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22);
+  const intIn = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+  function cleanBuild(b) {
+    b = b && typeof b === 'object' ? b : {};
+    const pick = (cat, id) => D.parts[cat].options.some(o => o.id === id) ? id : null;
+    return {
+      name: cleanName(b.name), num: /^\d{1,2}$/.test(String(b.num)) ? String(b.num) : '27', color: HEX.test(b.color) ? b.color : LIVERIES[0],
+      pu: pick('pu', b.pu), chassis: pick('chassis', b.chassis), aero: pick('aero', b.aero), crew: pick('crew', b.crew),
+      drivers: [...new Set(Array.isArray(b.drivers) ? b.drivers : [])].filter(id => E.byDriver[id]).slice(0, 2),
+    };
+  }
+  function cleanFriend(f) {
+    if (!f || typeof f !== 'object') return null;
+    const b = f.b && typeof f.b === 'object' ? f.b : {};
+    return { n: cleanName(f.n) || 'A friend', p: intIn(f.p, 0, 2000, 0), pos: intIn(f.pos, 1, 13, 12), s: Number(f.s) >>> 0, b: { pu: b.pu, ch: b.ch, ae: b.ae, cr: b.cr, d: Array.isArray(b.d) ? b.d : [] } };
+  }
   const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 
   const saved = store.get();
@@ -261,7 +281,7 @@
     const opt = e.target.closest('.opt'); const svg = $('#carSvg');
     ['pu', 'chassis', 'aero', 'crew'].forEach(c => svg.classList.toggle('hl-' + c, !!opt && opt.dataset.cat === c));
   });
-  $('#teamName').addEventListener('input', e => { build.name = e.target.value.trim(); save(); renderCar(); });
+  $('#teamName').addEventListener('input', e => { build.name = cleanName(e.target.value); save(); renderCar(); });
   $('#carNum').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 2); build.num = e.target.value; save(); renderCar(); });
   $('#driverSort').addEventListener('change', renderDrivers);
 
@@ -895,7 +915,7 @@
     $('#finalDrivers').innerHTML = fin.drivers.map((d, i) => { const s = S.dStats[d.id]; return `<li class="${s.team === ME ? 'mine' : isHuman(s.team) ? 'opp' : ''}" style="--tc:${colorOf(s.team)}"><span class="p">${i + 1}</span><span class="n">${esc(s.name)}</span><span class="w">${s.wins} W</span><span class="pts">${d.pts}</span></li>`; }).join('');
     drawChart();
     drawCard();
-    renderExtras();
+    LB.status = ''; renderExtras(); lbSubmit();
     checkSeasonAchievements();
     if (pos === 1) { setTimeout(() => celebrate($('#finalBox'), 100), 200); SFX.fanfare(); setTimeout(() => SFX.cheer(), 500); } else if (pos <= 3) SFX.cheer();
     track('season_complete', { mode, position: pos, points: pts, wins: st.wins });
@@ -1033,8 +1053,9 @@
   // =====================================================================
   // Game modes: solo, daily challenge, career, friend challenge, head-to-head
   // =====================================================================
-  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const dailyNo = () => Math.floor((new Date(todayStr()) - new Date('2026-12-09')) / 864e5) + 1;
+  // The daily challenge changes at midnight UTC (5:30 am in India) so everyone shares the same day.
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const dailyNo = () => Math.round((Date.parse(todayStr()) - Date.parse('2026-12-08')) / 864e5) + 1;
   // Today's rules: a budget and one twist, the same for everyone.
   function dailyRules() {
     const r = E.rng(E.hash('daily', todayStr()));
@@ -1091,7 +1112,7 @@
     if (b.id === 'dExit') setMode('solo');
     if (b.id === 'cExit') { store2.careerActive = false; save2(); location.reload(); }
     if (b.id === 'cResume') { store2.careerActive = true; save2(); location.reload(); }
-    if (b.id === 'frUse') { Object.assign(build, { pu: friend.b.pu, chassis: friend.b.ch, aero: friend.b.ae, crew: friend.b.cr, drivers: friend.b.d.filter(id => E.byDriver[id]) }); setMode('friend'); renderBuild(); toast('Their car is loaded. Same season, same luck.'); }
+    if (b.id === 'frUse') { Object.assign(build, cleanBuild({ ...build, pu: friend.b.pu, chassis: friend.b.ch, aero: friend.b.ae, crew: friend.b.cr, drivers: friend.b.d })); setMode('friend'); renderBuild(); toast('Their car is loaded. Same season, same luck.'); }
     if (b.id === 'frOwn') { setMode('friend'); toast('Build your car. You race their exact season.'); }
     if (b.id === 'frExit') { friend = null; history.replaceState(null, '', location.pathname); setMode('solo'); }
     if (b.id === 'hCreate') net.create();
@@ -1105,6 +1126,7 @@
   $('#startBtn').onclick = () => {
     const prob = ruleProblem(); if (prob) return toast(prob);
     if (mode === 'h2h') return toast(net.role === 'host' ? 'Start the head-to-head from the room panel' : 'Waiting for the host to start');
+    if (LB_URL && !PROFILE) return gateOpen(() => $('#startBtn').click());
     SFX.unlock(); SFX.rev();
     const go = () => startSeason(mode === 'daily' ? { seed: rules.seed } : mode === 'friend' ? { seed: friend.s } : {});
     const c = $('#carSvg');
@@ -1135,7 +1157,10 @@
     let next = drivers.filter(d => !retired.includes(d.id));
     for (const id of retired) {
       const nm = ROOKIES[Math.floor(r() * ROOKIES.length)];
-      const nd = { id: nm.split(' ')[1].slice(0, 3).toUpperCase() + (career.year || 0) % 10, name: nm, nat: '', pace: 80 + Math.floor(r() * 6), craft: 76 + Math.floor(r() * 6), cons: 76 + Math.floor(r() * 6), wet: 76 + Math.floor(r() * 6), age: 19 + Math.floor(r() * 3) };
+      const used = new Set(next.map(d => d.id));
+      let rid = nm.split(' ')[1].slice(0, 3).toUpperCase() + (career.year || 0) % 10, k = 0;
+      while (used.has(rid)) rid = nm.split(' ')[1].slice(0, 2).toUpperCase() + String.fromCharCode(65 + k++) + (career.year || 0) % 10;
+      const nd = { id: rid, name: nm, nat: '', pace: 80 + Math.floor(r() * 6), craft: 76 + Math.floor(r() * 6), cons: 76 + Math.floor(r() * 6), wet: 76 + Math.floor(r() * 6), age: 19 + Math.floor(r() * 3) };
       nd.price = priceOf(nd); next.push(nd);
       teams.forEach(t => { t.drivers = t.drivers.map(x => x === id ? nd.id : x); });
     }
@@ -1190,6 +1215,7 @@
       parts.push(`<div class="panel vs ${won ? 'won' : 'lost'}"><h3>Head-to-head</h3><p class="vs-big">${won ? `You beat ${esc(nameOf(OPP))}! 🏆` : F.pts === op.pts ? 'Dead heat!' : `${esc(nameOf(OPP))} wins this one`}</p><p class="hint">You: ${F.pts} pts (P${F.pos}) · ${esc(nameOf(OPP))}: ${op.pts} pts (P${oi})</p></div>`);
     }
     if (mode === 'solo' || mode === 'career') parts.push(`<div class="panel career-next"><h3>${mode === 'career' ? 'Career' : 'Start a career'}</h3><p>Take ${esc(nameOf(ME))} into <b>${D.season + 1}</b>. Prize money for P${F.pos}: <b>${money(200 + PRIZE[Math.min(11, F.pos - 1)])}</b> budget. Drivers age, young ones improve, veterans fade or retire.</p><button class="btn primary sm" id="cNext">Race the ${D.season + 1} season</button></div>`);
+    parts.unshift(lbPanel());
     parts.push(`<div class="panel"><h3>Achievements <small>${Object.keys(store2.ach).length}/${ACH.length}</small></h3><div class="ach-grid sm">${achHTML()}</div></div>`);
     $('#resultExtras').innerHTML = `<div class="extras">${parts.join('')}</div>`;
     const cn = $('#cNext'); if (cn) cn.onclick = () => { if (mode !== 'career') { career = { history: [], budget: D.budget }; } nextCareerYear(F.pos); location.reload(); };
@@ -1307,11 +1333,12 @@
     compact(b) { return { name: b.name || '', color: b.color, num: b.num, pu: b.pu, chassis: b.chassis, aero: b.aero, crew: b.crew, drivers: b.drivers }; },
     mine: {},
     push(patch = {}) {
-      Object.assign(net.mine, { host: net.role === 'host', build: net.compact(build), len: net.len }, patch);
+      Object.assign(net.mine, { host: net.role === 'host', build: net.compact(build), len: net.len, dh: dataHash() }, patch);
       if (net.room) net.room.presence(net.mine).catch(() => {});
     },
     async open(role, code) {
       if (!window.MqttRoom) return toast('Live rooms need the website version');
+      if (store2.careerActive) return toast('Leave career mode to race a friend');
       net.role = role; net.code = code; net.status = 'Connecting…'; net.started = false; net.opp = null; net.mine = {};
       setMode('h2h');
       try {
@@ -1325,7 +1352,8 @@
         net.room = net.conn.room('bf1-' + code);
         net.room.onPeers(({ peers }) => {
           const other = peers.filter(p => !p.isMe && p.presence && p.presence.build).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-          net.opp = other ? other.presence : null;
+          net.opp = other ? cleanPresence(other.presence) : null;
+          if (net.opp?.ghost && net.started && !net.ghost) { net.ghost = true; toast(`${nameOf(OPP)} carried on without you; you're now racing on your own`); }
           net.status = other ? '' : 'Waiting for your friend to join…';
           if (net.opp?.start && !net.started && net.role === 'guest') net.begin(net.opp.start);
           net.waiters = net.waiters.filter(w => !w.check());
@@ -1343,17 +1371,21 @@
     async leave() { try { await net.room?.leave(); net.conn?.close(); } catch {} Object.assign(net, { role: null, room: null, conn: null, opp: null, started: false }); try { history.replaceState(null, '', location.pathname); } catch {} },
     start() {
       if (!net.opp) return toast('Your friend has not joined yet');
+      if (net.opp.dh !== dataHash()) return toast('Your games have different data. Both of you reload the page, then try again.');
       const ob = net.opp.build;
       if (!(ob.pu && ob.chassis && ob.aero && ob.crew && ob.drivers?.length === 2)) return toast(`${ob.name || 'Your friend'} hasn't finished their car`);
       if (E.cost(ob) > D.budget) return toast(`${ob.name || 'Your friend'} is over budget`);
       if (!complete() || E.cost(build) > D.budget) return toast('Finish your own car within budget first');
       if (build.drivers.some(id => ob.drivers.includes(id))) return toast('You both signed the same driver: one of you must swap');
-      const st = { seed: (Math.random() * 2 ** 31) >>> 0, len: net.len, H: net.compact(build), G: ob };
+      const st = { seed: (Math.random() * 2 ** 31) >>> 0, len: net.len, H: net.compact(build), G: ob, dh: dataHash() };
       net.push({ start: st });
       net.begin(st);
     },
     begin(st) {
-      net.started = true;
+      const ok = b => b.pu && b.chassis && b.aero && b.crew && b.drivers.length === 2 && E.cost(b) <= D.budget;
+      if (st.dh !== dataHash()) { net.started = true; return toast('Your games have different data. Both of you reload the page and make a new room.'); }
+      if (!ok(st.H) || !ok(st.G) || st.H.drivers.some(id => st.G.drivers.includes(id))) { net.started = true; return toast("The host's season isn't valid. Make a new room."); }
+      net.started = true; net.ghost = false;
       const me = net.role === 'host' ? 'H' : 'G', opp = me === 'H' ? 'G' : 'H';
       Object.assign(build, net.compact(st[me])); save();
       SFX.unlock(); SFX.rev();
@@ -1362,43 +1394,183 @@
     sendPlan(r, p) { net.push({ plan: { r, p } }); },
     sendCalls(r, l) { net.push({ calls: { r, l } }); },
     sendUpg(u) { net.push({ upg: u }); },
+    // If the friend stops answering, offer to carry on alone. Both sides then race the friend's team on defaults.
+    goGhost() { net.ghost = true; net.push({ ghost: true }); net.waiters.splice(0).forEach(w => w.fallback()); toast('Racing on: your friend\'s team now runs on default plans'); },
     // Wait for the friend's plan / calls for a round (or upgrades). After 90 s, carry on with defaults.
     waitFor(kind, r) {
       return new Promise(res => {
-        const read = () => { const o = net.opp; if (!o) return undefined; if (kind === 'upg') return o.upg; const v = o[kind]; return v && v.r === r ? (kind === 'plan' ? v.p : v.l) : undefined; };
-        const w = { check: () => { const v = read(); if (v !== undefined) { clearTimeout(w.t); res(v); return true; } return false; } };
+        const ob = () => teamObj(OPP).build;
+        const fallback = () => kind === 'plan' ? { mode: 'balanced', ...JSON.parse(JSON.stringify(E.STANDARD)) } : kind === 'upg' ? E.autoUpgrade(ob()) : [];
+        const read = () => { const o = net.opp; if (!o) return undefined; if (kind === 'upg') return o.upg ? cleanUpg(o.upg, ob()) : undefined; const v = o[kind]; return v && v.r === r ? (kind === 'plan' ? v.p : (Array.isArray(v.l) ? v.l : [])) : undefined; };
+        const w = { check: () => { const v = read(); if (v !== undefined) { done(v); return true; } return false; }, fallback: () => done(fallback()) };
+        let finished = false;
+        const done = v => { if (finished) return; finished = true; clearTimeout(w.t); $('#ghostBtn')?.remove(); net.waiters = net.waiters.filter(x => x !== w); res(v); };
+        if (net.ghost) return done(fallback());
         if (w.check()) return;
-        w.t = setTimeout(() => {
-          net.waiters = net.waiters.filter(x => x !== w);
-          toast(`${nameOf(OPP)} isn't responding: using their default plan`);
-          const ob = teamObj(OPP).build;
-          res(kind === 'plan' ? { mode: 'balanced', ...JSON.parse(JSON.stringify(E.STANDARD)) } : kind === 'upg' ? E.autoUpgrade(ob) : []);
-        }, 90000);
         net.waiters.push(w);
+        w.t = setTimeout(() => {
+          if (finished || $('#ghostBtn')) return;
+          const b = document.createElement('button'); b.className = 'btn'; b.id = 'ghostBtn'; b.textContent = `Continue without ${nameOf(OPP)}`;
+          b.onclick = () => net.goGhost();
+          $('.season-ctrl').appendChild(b);
+        }, 45000);
       });
     },
   };
+  // Same driver ratings and cars on both sides, or the two seasons would differ.
+  const dataHash = () => String(E.hash(JSON.stringify([D.drivers.map(d => [d.id, d.pace, d.craft, d.cons, d.wet, d.price]), (D.teamsOverride || D.teams).map(t => [t.id, t.car, t.rel, t.drivers])])));
+  function cleanPresence(p) {
+    const st = p.start && typeof p.start === 'object' ? { seed: Number(p.start.seed) >>> 0, len: [6, 12, 24].includes(p.start.len) ? p.start.len : 12, H: cleanBuild(p.start.H), G: cleanBuild(p.start.G), dh: String(p.start.dh || '') } : null;
+    return { host: !!p.host, build: cleanBuild(p.build), len: [6, 12, 24].includes(p.len) ? p.len : 12, dh: String(p.dh || ''), start: st, plan: p.plan, calls: p.calls, upg: p.upg, ghost: !!p.ghost };
+  }
+  // Upgrades from the friend: never more than the money they had left.
+  function cleanUpg(u, b) {
+    const k = ['aero', 'power', 'rel', 'crew'], v = Object.fromEntries(k.map(x => [x, Math.max(0, Number(u && u[x]) || 0)]));
+    const sum = k.reduce((a, x) => a + v[x], 0), f = E.fund(b);
+    if (sum > f) k.forEach(x => { v[x] = sum ? v[x] * f / sum : 0; });
+    return v;
+  }
   function lobbyHTML() {
     const o = net.opp?.build, ok = b => b && b.pu && b.chassis && b.aero && b.crew && b.drivers?.length === 2;
     const team = (b, who) => b ? `<div class="lob-team" style="--tc:${b.color}"><b>${esc(b.name || who)}</b><small>${ok(b) ? `${money(E.cost(b))} · ${b.drivers.map(id => E.byDriver[id]?.name.split(' ').slice(-1)[0]).join(' & ')}` : 'Still building…'}</small>${ok(b) && E.cost(b) > D.budget ? '<em>Over budget</em>' : ok(b) ? '<em class="ok">Ready</em>' : ''}</div>` : `<div class="lob-team empty"><b>${who}</b><small>Not here yet</small></div>`;
     return `<div class="mcard h2h on"><div class="mc-ic">🆚</div><div class="mc-body">
       <b>Head-to-head room <span class="code">${esc(net.code)}</span></b>
-      <p>${net.status || (net.role === 'host' ? 'Both cars ready? Pick a season length and start.' : 'The host starts the season when both cars are ready.')}</p>
+      <p>${net.status || (net.opp && net.opp.dh !== dataHash() ? 'Your games have different data: both of you reload the page.' : net.role === 'host' ? 'Both cars ready? Pick a season length and start.' : 'The host starts the season when both cars are ready.')}</p>
       <div class="lob">${team(build, 'You')}<span class="vs">VS</span>${team(o, 'Friend')}</div>
       <div class="mc-btns">
         ${net.role === 'host' ? `<span class="lbl" style="margin:0">Season</span>${[6, 12, 24].map(n => `<button class="btn sm ${net.len === n ? 'on' : ''}" data-len="${n}">${n} races</button>`).join('')}<button class="btn primary sm" id="hStart">Start head-to-head</button>` : `<span class="hint" style="margin:0">Season: ${net.opp?.len || '?'} races</span>`}
         <button class="btn sm" id="hCopy">Copy invite link</button><button class="btn sm ghost" id="hLeave">Leave</button>
-      </div></div></div>`;
+      </div><p class="fine">Anyone with the room code can join and see your team name.</p></div></div>`;
   }
+
+
+  // =====================================================================
+  // Sign-up form and leaderboard (Google Apps Script backend in leaderboard/Code.gs)
+  // =====================================================================
+  const ISO='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI XK KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
+  const FLAG_SPECIAL = { England: '🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}', Scotland: '🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', Wales: '🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}', 'Northern Ireland': '🇬🇧' };
+  let FLAGS = null;
+  function flag(country) {
+    if (!country) return ''; if (FLAG_SPECIAL[country]) return FLAG_SPECIAL[country];
+    if (!FLAGS) { FLAGS = {}; try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); ISO.forEach(c => { FLAGS[dn.of(c)] = c; }); } catch {} }
+    const c = FLAGS[country]; return c ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0))) : '';
+  }
+  const COUNTRIES = (() => { let dn = null; try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch {} return [...new Set(ISO.map(c => dn ? dn.of(c) : c).concat(['England', 'Scotland', 'Wales', 'Northern Ireland']))].sort((a, b) => a.localeCompare(b)); })();
+  // Blocks rude words in sign-up fields (same list as the Sheet). Matches leetspeak, separators and stretched letters.
+  const VULGAR_WORDS = ['fuk', 'fck', 'sht', 'ass', 'cunt', 'cock', 'dick', 'piss', 'prick', 'tit', 'wank', 'bloody'];
+  const VULGAR_PARTS = ['fuck', 'shit', 'bitch', 'bastard', 'pussy', 'asshole', 'motherfuck', 'nigger', 'nigga', 'faggot', 'whore', 'slut', 'wanker', 'twat', 'bollocks'];
+  function isVulgar(s) {
+    if (!s) return false;
+    const t = String(s).toLowerCase().replace(/[013457@$!]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' })[c]);
+    if (t.split(/[^a-z]+/).some(w => VULGAR_WORDS.includes(w))) return true;
+    const flat = t.replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
+    return VULGAR_PARTS.some(w => flat.includes(w.replace(/(.)\1+/g, '$1')));
+  }
+  let PROFILE = null; try { PROFILE = JSON.parse(localStorage.getItem('bf1-profile') || 'null'); } catch {}
+  if (PROFILE && (typeof PROFILE !== 'object' || !PROFILE.name)) PROFILE = null;
+  const profileSave = () => { try { localStorage.setItem('bf1-profile', JSON.stringify(PROFILE)); } catch {} };
+  const post = body => fetch(LB_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+  // Send the sign-up to the Sheet; retried on later visits until the Sheet confirms it.
+  function profileSync() {
+    if (!LB_URL || !PROFILE || PROFILE.synced) return;
+    const P = PROFILE;
+    post({ type: 'player', name: P.name, country: P.country, x: P.x || '', email: P.email || '' })
+      .then(d => { if (d && d.ok && PROFILE === P) { P.synced = true; delete P.email; profileSave(); } }).catch(() => {});
+  }
+  $('#gC').insertAdjacentHTML('beforeend', COUNTRIES.map(c => `<option>${esc(c)}</option>`).join(''));
+  let gateThen = null;
+  function gateOpen(then) {
+    gateThen = then || null;
+    if (PROFILE) { $('#gN').value = PROFILE.name; $('#gC').value = PROFILE.country; $('#gX').value = PROFILE.x || ''; $('#gE').value = PROFILE.email || ''; }
+    $('#gErr').textContent = ''; $('#gate').hidden = false; setTimeout(() => $('#gN').focus(), 30);
+  }
+  $('#gate').addEventListener('click', e => { if (e.target.id === 'gate') { $('#gate').hidden = true; gateThen = null; } });
+  $('#gateF').onsubmit = e => {
+    e.preventDefault();
+    const name = $('#gN').value.replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20), country = $('#gC').value, x = $('#gX').value.trim().replace(/^@+/, ''), email = $('#gE').value.trim();
+    const err = !name ? 'Please enter your name.' : !country ? 'Please choose your country.' : (x && !/^[A-Za-z0-9_]{1,15}$/.test(x)) ? 'X usernames use only letters, numbers and _ (up to 15).'
+      : (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ? 'That email address doesn’t look right.' : (isVulgar(name) || isVulgar(x) || isVulgar(email)) ? 'Please keep rude words out of your name, X handle and email.' : '';
+    if (err) { $('#gErr').textContent = err; return; }
+    const isNew = !PROFILE;
+    PROFILE = { name, country, x, email, synced: false }; profileSave(); profileSync();
+    track(isNew ? 'profile_created' : 'profile_updated', { has_email: !!email, has_x: !!x });
+    $('#gate').hidden = true;
+    const t = gateThen; gateThen = null; if (t) t();
+  };
+
+  // Scores go to the board only for standard full seasons: free play, friend challenges and the daily challenge.
+  const LB = { cache: {}, status: '' };
+  const lbBoard = () => mode === 'daily' ? 'daily' : (mode === 'solo' || mode === 'friend') ? 'season' : null;
+  function lbSubmit() {
+    const board = lbBoard();
+    if (!LB_URL || !PROFILE || !F || !board || S.n !== D.races.length || F.sent) return;
+    F.sent = 'saving'; LB.status = 'Saving your score to the leaderboard…'; renderLbStatus();
+    post({ name: PROFILE.name, country: PROFILE.country, x: PROFILE.x || '', board, day: board === 'daily' ? rules.date : '', points: F.pts, position: F.pos, wins: F.st.wins, podiums: F.st.podiums, team: F.build.name || 'My team', pu: F.build.pu, drivers: F.build.drivers.join(',') })
+      .then(d => {
+        if (!d || !d.ok) throw new Error(d && d.error === 'busy' ? 'The leaderboard is busy.' : 'This score could not be saved.');
+        F.sent = true; LB.cache = {};
+        LB.status = d.rank ? `You're <b>#${d.rank}</b> on the ${board === 'daily' ? 'daily challenge board' : 'all-time board'}${d.best > F.pts ? ` (your best is ${d.best} pts)` : ''}.` : 'Your score is on the leaderboard.';
+        track('leaderboard_submit', { board, rank: d.rank || 0 });
+      })
+      .catch(err => { F.sent = false; LB.status = `${esc(err.message || 'Could not reach the leaderboard.')} <button class="btn sm" id="lbRetry">Retry</button>`; })
+      .finally(renderLbStatus);
+  }
+  function renderLbStatus() { const el = $('#lbStatus'); if (el) el.innerHTML = LB.status; const b = $('#lbRetry'); if (b) b.onclick = lbSubmit; }
+  function lbPanel() {
+    if (!LB_URL || !lbBoard() || S.n !== D.races.length) return '';
+    return `<div class="panel lb-panel"><h3>Leaderboard</h3><p id="lbStatus">${PROFILE ? LB.status : 'Sign up to put this score on the leaderboard.'}</p>
+      <div class="mc-btns">${PROFILE ? '' : '<button class="btn primary sm" id="lbSign">Sign up and save</button>'}<button class="btn sm" id="lbSee">See the leaderboard</button>${PROFILE ? `<button class="btn sm ghost" id="lbEdit">Edit ${esc(PROFILE.name)}</button>` : ''}</div></div>`;
+  }
+  document.addEventListener('click', e => {
+    const id = e.target.closest('button')?.id;
+    if (id === 'lbSign') gateOpen(() => { renderExtras(); lbSubmit(); });
+    if (id === 'lbSee') openLb(lbBoard() === 'daily' ? 'daily' : 'all');
+    if (id === 'lbEdit') gateOpen(() => renderExtras());
+  });
+
+  let lbTabNow = 'week';
+  function openLb(tab) {
+    if (playing) return toast('Finish the race first');
+    lbTabNow = tab || lbTabNow; show('leaderboard'); renderLb(); fillAds(); track('leaderboard_open');
+  }
+  function renderLb() {
+    const tabs = [['week', 'This week'], ['all', 'All time'], ['daily', `Daily #${dailyNo()}`]];
+    $('#lbTabs').innerHTML = tabs.map(([k, l]) => `<button data-lb="${k}" class="${lbTabNow === k ? 'on' : ''}">${l}</button>`).join('');
+    const url = LB_URL + (lbTabNow === 'daily' ? `?board=daily&day=${todayStr()}` : `?board=season&period=${lbTabNow}`);
+    const c = LB.cache[url];
+    if (c && Date.now() - c.t < 30000) return drawLb(c.rows);
+    $('#lbBox').innerHTML = '<p class="hint">Loading…</p>';
+    fetch(url).then(r => r.json()).then(rows => { rows = Array.isArray(rows) ? rows : []; LB.cache[url] = { t: Date.now(), rows }; if (document.body.dataset.screen === 'leaderboard') drawLb(rows); })
+      .catch(() => { $('#lbBox').innerHTML = '<p class="hint">Could not load the leaderboard. Try again in a moment.</p>'; });
+  }
+  function drawLb(rows) {
+    const P = E.partById;
+    if (!rows.length) { $('#lbBox').innerHTML = `<p class="hint">${lbTabNow === 'daily' ? 'No scores yet today. Be the first!' : 'No scores yet. Be the first!'}</p>`; return; }
+    const me = PROFILE && (PROFILE.name + '|' + PROFILE.country).toLowerCase();
+    $('#lbBox').innerHTML = `<ol class="lb-list">${rows.map((r, i) => {
+      const f = flag(r.country), x = /^[A-Za-z0-9_]{1,15}$/.test(r.x || '') ? r.x : '';
+      const drv = String(r.drivers || '').split(',').filter(Boolean).map(id => E.byDriver[id] ? E.byDriver[id].name.split(' ').slice(-1)[0] : id).join(' & ');
+      return `<li class="${me === (String(r.name) + '|' + String(r.country)).toLowerCase() ? 'mine' : ''} ${i < 3 ? 'top' + (i + 1) : ''}">
+        <span class="lb-r">${i + 1}</span>
+        <span class="lb-who"><b>${esc(r.name)}</b><small>${f ? f + ' ' : ''}${esc(r.country || '')}${x ? ` · <a href="https://x.com/${encodeURIComponent(x)}" target="_blank" rel="noopener nofollow">@${esc(x)}</a>` : ''}</small></span>
+        <span class="lb-team"><b>${esc(r.team || '')}</b><small>${esc(P[r.pu]?.name || '')} · ${esc(drv)}</small></span>
+        <span class="lb-pos">P${intIn(r.position, 1, 13, 12)}<small>${intIn(r.wins, 0, 24, 0)} wins</small></span>
+        <span class="lb-pts">${intIn(r.points, 0, 2000, 0)}<small>pts</small></span></li>`;
+    }).join('')}</ol>`;
+  }
+  $('#lbTabs').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) { lbTabNow = b.dataset.lb; renderLb(); } });
+  $('#lbTab').onclick = () => openLb();
+  $('#lbTab').hidden = !LB_URL;
 
   // ---------- start-up ----------
   const careerOn = applyCareer();
   rebuildTeamOf();
-  build.drivers = (build.drivers || []).filter(id => E.byDriver[id]).slice(0, 2);
+  Object.assign(build, cleanBuild(build));
   if (careerOn) mode = 'career';
   const q = new URLSearchParams(location.search);
-  try { if (q.get('c')) { friend = b64d(q.get('c')); mode = 'friend'; } } catch { friend = null; }
+  try { if (q.get('c')) { friend = cleanFriend(b64d(q.get('c'))); if (friend) mode = 'friend'; } } catch { friend = null; }
   setMode(mode);
+  profileSync();
   document.querySelectorAll('.brand .yr, .yr-now').forEach(el => { el.textContent = D.season; });
   show('build'); renderBuild(); renderCalendar(); renderMute(); renderAch(); intent(); driveIn(); fillAds();
   if (q.get('room')) { $('#hCode') && ($('#hCode').value = q.get('room').toUpperCase()); net.join(q.get('room').toUpperCase()); }

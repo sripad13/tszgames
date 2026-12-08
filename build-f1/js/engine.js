@@ -52,6 +52,16 @@ window.F1Engine = (() => {
     return v;
   }
   const STANDARD = { start: 'M', stops: [{ at: 0.46, tyre: 'H' }] };
+  // Plans can come from another player's browser: keep only values the game can produce.
+  function cleanPlan(p) {
+    const T = ['S', 'M', 'H'], ok = p && typeof p === 'object';
+    const stops = (ok && Array.isArray(p.stops) ? p.stops : []).slice(0, 2)
+      .map(x => ({ at: Math.min(0.95, Math.max(0.05, Number(x && x.at) || 0.46)), tyre: T.includes(x && x.tyre) ? x.tyre : 'H' }))
+      .sort((a, b) => a.at - b.at);
+    return { mode: ok && MODES_OK.includes(p.mode) ? p.mode : 'balanced', start: ok && T.includes(p.start) ? p.start : 'M', stops: stops.length ? stops : [{ at: 0.46, tyre: 'H' }] };
+  }
+  const MODES_OK = ['push', 'balanced', 'save'];
+  const CHOICES = { pit: ['A', 'B', 'C'], sc: ['box', 'stay'], ovt: ['go', 'hold'] };
   function bestPlan(race) {
     let best = null;
     const C = ['S', 'M', 'H'];
@@ -171,6 +181,7 @@ window.F1Engine = (() => {
     return { delta: 0, text: '' };
   }
   function decide(S, R, call, choice) {
+    if (!CHOICES[call.kind].includes(choice)) choice = DEFAULT_CHOICE[call.kind];
     const plan = R.plans?.[call.team];
     const eff = callEffect(S, R.race, R.main, call, choice, plan);
     call.choice = choice; call.result = eff;
@@ -205,6 +216,7 @@ window.F1Engine = (() => {
   // Run sprint and qualifying+race; points are not added until commitRound.
   function prepareRound(S, plans = {}) {
     const race = raceAt(S); if (!race) return null;
+    plans = Object.fromEntries(Object.entries(plans).map(([k, p]) => [k, cleanPlan(p)]));
     if (race.round > BREAK_AFTER) for (const id of S.humans) if (!S.upg[id]) S.upg[id] = autoUpgrade(S.teams.find(t => t.id === id).build);
     const sprint = race.sprint ? runSession(S, race, S.r, true, plans) : null;
     const main = runSession(S, race, S.r, false, plans);
@@ -293,7 +305,7 @@ window.F1Engine = (() => {
     return { win: top(wins), pole: top(poles) };
   }
 
-  const api = { rng, hash, cost, fund, budgetOf, carRating, reliability, autoUpgrade, planValue, planDelta, bestFor, STANDARD, TYRES, season, newSeason, prepareRound, commitRound, runRound, decide, DEFAULT_CHOICE, raceAt, swapDriver, rivalOffer, addDriver, project, raceOdds, reindex, partById, RACE_PTS, SPRINT_PTS, BREAK_AFTER, MODES };
+  const api = { cleanPlan, CHOICES, rng, hash, cost, fund, budgetOf, carRating, reliability, autoUpgrade, planValue, planDelta, bestFor, STANDARD, TYRES, season, newSeason, prepareRound, commitRound, runRound, decide, DEFAULT_CHOICE, raceAt, swapDriver, rivalOffer, addDriver, project, raceOdds, reindex, partById, RACE_PTS, SPRINT_PTS, BREAK_AFTER, MODES };
   reindex();
   return api;
 })();

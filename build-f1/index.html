@@ -45,6 +45,7 @@
         <span data-step="build">1 Build</span><span data-step="season">2 Race</span><span data-step="results">3 Results</span>
       </nav>
       <button class="btn sm ghost" id="predictTab">Predict</button>
+      <button class="btn sm ghost" id="lbTab" hidden>🏆 Top</button>
       <button class="mute" id="muteBtn" aria-label="Sound on">🔊</button>
     </div>
   </div>
@@ -162,6 +163,16 @@
     <div class="pred-list" id="predList"></div>
   </section>
 
+  <!-- LEADERBOARD -->
+  <section data-view="leaderboard" hidden>
+    <div class="hero">
+      <h1>The <span class="red">grid of champions</span></h1>
+      <p class="lead">The best team principals on Build Your F1 Team. Full 24-race seasons with the standard $225M budget, and today's daily challenge. Each player shows once, with their best score.</p>
+    </div>
+    <div class="seg2 lb-tabs" id="lbTabs"></div>
+    <div class="lb" id="lbBox"></div>
+  </section>
+
   <!-- RESULTS -->
   <section data-view="results" hidden>
     <div class="final" id="finalBox"></div>
@@ -205,6 +216,24 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="modal" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT" hidden>
+  <form class="modal-in gate-card" id="gateF" novalidate>
+    <p class="gate-k">Before your first season</p>
+    <h2 id="gateT">Sign your team principal contract</h2>
+    <p class="gate-sub">No account or password needed. Your name, country and team could appear on the leaderboard.</p>
+    <label class="lbl" for="gN">Name <span class="req">required</span></label>
+    <input id="gN" maxlength="20" autocomplete="nickname" required>
+    <label class="lbl" for="gC">Country <span class="req">required</span></label>
+    <select id="gC" required><option value="">Choose your country</option></select>
+    <label class="lbl" for="gX">X username <span class="optl">(optional)</span></label>
+    <div class="gx"><span>@</span><input id="gX" maxlength="15" autocomplete="off" placeholder="yourhandle"></div>
+    <label class="lbl" for="gE">Email <span class="optl">(optional)</span></label>
+    <input id="gE" type="email" maxlength="80" autocomplete="email" placeholder="you@example.com">
+    <p class="gate-note">Enter email for The Sportzine newsletter. We promise no spam. By signing up you agree to our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>
+    <p class="gate-err" id="gErr" role="alert"></p>
+    <button class="btn primary lg" type="submit">Start the season</button>
+  </form>
+</div>
 <div class="modal" id="modal" hidden><div class="modal-in" id="modalIn" role="dialog" aria-modal="true"></div></div>
 
 <script src="js/data.js"></script>
