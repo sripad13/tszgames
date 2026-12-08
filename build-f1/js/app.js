@@ -10,23 +10,31 @@
   const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 
   const saved = store.get();
+  // Long-lived progress: achievements, daily bests, predictions, career.
+  const KEY2 = 'bf1-progress';
+  const store2 = Object.assign({ ach: {}, daily: {}, pred: {}, career: null, careerActive: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY2)) || {}; } catch { return {}; } })());
+  const save2 = () => { try { localStorage.setItem(KEY2, JSON.stringify(store2)); } catch {} };
+  let career = store2.career || { history: [] };
   const build = Object.assign({ name: '', num: '27', color: LIVERIES[0], pu: null, chassis: null, aero: null, crew: null, drivers: [] }, saved.build || {});
-  build.drivers = (build.drivers || []).filter(id => E.byDriver[id]).slice(0, 2);
+  delete build.budget;
   let speed = saved.speed || 1;
-  let strat = saved.strat || 'balanced';
+  const prefs = saved.prefs || {};
+  let mode = 'solo';
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2400);
   }
-  function save() { store.set({ build, speed, strat }); }
+  function save() { store.set({ build, speed, prefs }); if (mode === 'h2h' && net.room && !net.started) net.push(); }
   function show(screen) {
     document.body.dataset.screen = screen;
     document.querySelectorAll('[data-view]').forEach(v => { v.hidden = v.dataset.view !== screen; });
     document.querySelectorAll('[data-step]').forEach(s => s.classList.toggle('on', s.dataset.step === screen));
     window.scrollTo(0, 0);
   }
-  const teamOf = Object.fromEntries(D.teams.flatMap(t => t.drivers.map(d => [d, t])));
+  let teamOf = {};
+  const rebuildTeamOf = () => { teamOf = Object.fromEntries((D.teamsOverride || D.teams).flatMap(t => t.drivers.map(d => [d, t]))); };
+  rebuildTeamOf();
   function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(c => f(c).toString(16).padStart(2, '0')).join(''); }
 
@@ -135,7 +143,7 @@
         <span class="drv-card">
           <span class="drv-ovr"><b>${ovr}</b><small>OVR</small></span>
           ${helmet(t ? t.color : '#777')}
-          <span class="drv-code">${d.id}</span>
+          <span class="drv-code">${d.id}${d.form ? `<i class="form ${d.form > 0 ? 'up' : 'down'}" title="Real 2027 form">${d.form > 0 ? '▲' : '▼'}</i>` : ''}</span>
         </span>
         <span class="drv-top"><span><b>${esc(d.name)}</b><small>${t ? esc(t.name) : 'Free agent'} · ${d.nat}</small></span><span class="price">${money(d.price)}</span></span>
         <span class="bars">${bar('Pace', d.pace)}${bar('Racecraft', d.craft)}${bar('Consistency', d.cons)}${bar('Wet', d.wet)}</span>
@@ -165,7 +173,7 @@
     const crew = build.crew ? E.partById[build.crew].crew : 0;
     const drv = build.drivers.map(id => E.byDriver[id]);
     const avg = drv.length ? Math.round(drv.reduce((s, d) => s + d.pace * 0.6 + d.craft * 0.2 + d.cons * 0.2, 0) / drv.length) : 0;
-    const left = D.budget - E.cost(build);
+    const left = budget() - E.cost(build);
     const dial = (label, v, sub) => {
       const k = v ? Math.max(0, Math.min(1, (v - 70) / 30)) : 0;
       return `<div class="dial"><svg viewBox="0 0 100 60"><path d="M10 55 A40 40 0 0 1 90 55" class="d-bg"/><path d="M10 55 A40 40 0 0 1 90 55" class="d-fg" style="stroke-dasharray:${(126 * k).toFixed(1)} 200"/></svg><b>${v ? Math.round(v) : '–'}</b><span>${label}</span><small>${sub || '&nbsp;'}</small></div>`;
@@ -178,22 +186,26 @@
         ${dial('Pit crew', crew)}
         ${dial('Drivers', avg, drv.length ? drv.map(d => d.id).join(' · ') : '')}
       </div>
-      ${left > 0 && complete() ? `<p class="dev">+${E.devGain(build).toFixed(1)} pace by Abu Dhabi from ${money(left)} unspent</p>` : ''}
+      ${left > 0 && complete() ? `<p class="dev">${money(left)} unspent goes into upgrades at the summer break</p>` : ''}
       <div class="quick"><button class="btn sm" id="randomBtn">Surprise me</button><button class="btn sm ghost" id="clearBtn">Clear</button></div>`;
     const spent = E.cost(build);
     $('#bbLeft').textContent = money(left);
     $('#bbLeft').classList.toggle('over', left < 0);
-    $('#bbFill').style.width = Math.min(100, spent / D.budget * 100) + '%';
+    $('#bbFill').style.width = Math.min(100, spent / budget() * 100) + '%';
     $('#bbFill').classList.toggle('over', left < 0);
-    $('#startBtn').disabled = !complete() || left < 0;
+    $('#startBtn').disabled = !complete() || left < 0 || !!ruleProblem();
+    $('#startBtn').textContent = mode === 'daily' ? 'Start daily challenge' : mode === 'friend' ? 'Take the challenge' : mode === 'career' ? `Start ${D.season}` : mode === 'h2h' ? 'Waiting in room' : 'Start season';
+    if (ruleProblem()) $('#bbProj').innerHTML = `<span class="bad">${esc(ruleProblem())}</span>`;
+    else
     project();
+    if (mode === 'h2h' && typeof net !== 'undefined') renderModeBox();
   }
   let projT;
   function project() {
     clearTimeout(projT);
     const el = $('#bbProj');
     if (!complete()) { el.innerHTML = `Pick ${['pu', 'chassis', 'aero', 'crew'].filter(k => !build[k]).length + 2 - build.drivers.length} more`; return; }
-    if (E.cost(build) > D.budget) { el.innerHTML = '<span class="bad">Over budget by ' + money(E.cost(build) - D.budget) + '</span>'; return; }
+    if (E.cost(build) > budget()) { el.innerHTML = '<span class="bad">Over budget by ' + money(E.cost(build) - budget()) + '</span>'; return; }
     el.innerHTML = '<span class="muted">Running simulations…</span>';
     projT = setTimeout(() => {
       const p = E.project(build, 30);
@@ -226,7 +238,7 @@
       build[cat] = build[cat] === opt.dataset.id ? null : opt.dataset.id;
       save(); renderParts(); renderRatings(); renderCar();
       if (build[cat]) { flashPart(cat); SFX.install(); installBadge(opt.querySelector('b').textContent); }
-      if (E.cost(build) > D.budget) toast('Over budget: swap something cheaper');
+      if (E.cost(build) > budget()) toast('Over budget: swap something cheaper');
       return;
     }
     const drv = e.target.closest('.drv');
@@ -236,7 +248,7 @@
       else if (build.drivers.length >= 2) { toast('You already have two drivers. Tap one to release him.'); return; }
       else { build.drivers.push(id); SFX.sign(); toast(`${E.byDriver[id].name} signs for ${build.name || 'your team'}!`); }
       save(); renderDrivers(); renderRatings();
-      if (E.cost(build) > D.budget) toast('Over budget: swap something cheaper');
+      if (E.cost(build) > budget()) toast('Over budget: swap something cheaper');
       return;
     }
     const sw = e.target.closest('.sw');
@@ -259,7 +271,7 @@
       const b = { pu: pick(D.parts.pu.options).id, chassis: pick(D.parts.chassis.options).id, aero: pick(D.parts.aero.options).id, crew: pick(D.parts.crew.options).id };
       const ds = D.drivers.slice().sort(() => Math.random() - 0.5).slice(0, 2).map(d => d.id);
       const c = E.cost({ ...b, drivers: ds });
-      if (c <= D.budget && c >= D.budget - 25) { Object.assign(build, b, { drivers: ds }); save(); renderBuild(); toast('Random build within budget'); return; }
+      if (c <= budget() && c >= budget() - 25 && (!rules || rules.ok({ ...b, drivers: ds }))) { Object.assign(build, b, { drivers: ds }); save(); renderBuild(); toast('Random build within budget'); return; }
     }
   }
 
@@ -308,80 +320,145 @@
 
   // ---------- season ----------
   let S = null, playing = false, auto = false, gen = 0;
+  let ME = 'YOU', OPP = null;
   const SPEEDS = { 1: 1, 2: 0.45, 3: 0 };
   let timers = [];
-  const anim = { raf: 0 };
+  const anim = { raf: 0, paused: false };
   const wait = ms => new Promise(r => { timers.push(setTimeout(r, ms * SPEEDS[speed])); });
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(anim.raf); SFX.engineStop(); };
-  const nameOf = id => id === 'YOU' ? (build.name || 'Your team') : (D.teams.find(t => t.id === id)?.name || id);
-  const colorOf = id => id === 'YOU' ? build.color : (D.teams.find(t => t.id === id)?.color || '#888');
+  const teamObj = id => S?.teams.find(t => t.id === id);
+  const isHuman = id => !!S && S.humans.includes(id);
+  const nameOf = id => isHuman(id) ? (teamObj(id).build.name || (id === ME ? 'Your team' : 'Friend')) : (teamObj(id)?.name || D.teams.find(t => t.id === id)?.name || id);
+  const colorOf = id => isHuman(id) ? teamObj(id).build.color : (teamObj(id)?.color || D.teams.find(t => t.id === id)?.color || '#888');
   const surname = n => n.endsWith(' reserve') ? n : n.split(' ').slice(-1)[0];
   const code = id => id.endsWith('-R') ? id.slice(0, 3) + '*' : id;
   const TYRE = { S: ['Soft', '#ff2a2a'], M: ['Medium', '#ffd400'], H: ['Hard', '#f2f2f2'], I: ['Inter', '#2ecc71'] };
   const tyre = c => `<i class="tyre" style="--t:${TYRE[c][1]}" title="${TYRE[c][0]}">${c}</i>`;
   const nextIdx = () => S.rounds.length;
+  const total = () => S.n;
   const teamOfEntry = id => S.dStats[id]?.team;
+  const myBuild = () => teamObj(ME).build;
 
-  function startSeason(seed) {
+  // opts: { seed, humans, rounds }
+  function startSeason(opts = {}) {
     save();
     gen++; clearTimers(); playing = false; auto = false;
-    S = E.newSeason(build, seed ?? (Date.now() & 0xffffff));
+    ME = opts.me || 'YOU'; OPP = opts.opp || null;
+    const humans = opts.humans || [{ id: 'YOU', build: JSON.parse(JSON.stringify(build)) }];
+    S = E.newSeason({ humans, seed: opts.seed ?? (Date.now() & 0xffffff), rounds: opts.rounds });
+    S.mode = mode; S.fund = {}; S.breakDone = false; S.log = []; S.callLog = [];
     show('season');
     $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = 'Auto-play';
+    $('#autoBtn').hidden = $('#skipBtn').hidden = mode === 'h2h';
     $('#speedVal').textContent = ({ 1: '1×', 2: '2×', 3: 'Instant' })[speed];
     prevTeamPos = {};
     renderDots(); renderStandings(null); preRace();
+    track('season_start', { mode, pu: myBuild().pu, drivers: myBuild().drivers.join(',') });
   }
   function renderDots() {
-    $('#roundDots').innerHTML = D.races.map((r, i) => {
+    $('#roundDots').style.gridTemplateColumns = `repeat(${Math.min(total(), matchMedia('(max-width: 760px)').matches ? 12 : 24)}, 1fr)`;
+    $('#roundDots').innerHTML = D.races.slice(0, total()).map((r, i) => {
       let cls = i < nextIdx() ? 'done' : i === nextIdx() ? 'now' : '';
-      if (i < nextIdx()) { const best = Math.min(...S.rounds[i].main.order.filter(e => e.team === 'YOU' && e.pos).map(e => e.pos), 99); if (best === 1) cls += ' win'; else if (best <= 3) cls += ' pod'; }
+      if (i < nextIdx()) { const best = Math.min(...S.rounds[i].main.order.filter(e => e.team === ME && e.pos).map(e => e.pos), 99); if (best === 1) cls += ' win'; else if (best <= 3) cls += ' pod'; }
+      if (i === E.BREAK_AFTER - 1 && total() > E.BREAK_AFTER) cls += ' brk';
       return `<i class="${cls}" title="R${r.round} ${esc(r.name)}"><span>${r.flag}</span></i>`;
     }).join('');
   }
   function bcTop(race, lap, extra = '') {
     $('#bcTop').innerHTML = `<span class="bc-logo">F1</span><span class="bc-flag">${race.flag}</span><b>${esc(race.name.toUpperCase())} GP</b><span class="bc-rd">R${race.round}</span>${extra}<span class="bc-lap">${lap}</span>`;
   }
-  const STRAT_INFO = {
+  const MODE_INFO = {
     push: ['Push', 'More pace, more failures'],
     balanced: ['Balanced', 'The standard plan'],
     save: ['Save the car', 'Slower, fewer retirements'],
   };
+
+  // ---------- race plan (tyres and pit laps) ----------
+  let plan = null;
+  const lapOf = (at, race) => Math.max(1, Math.min(race.laps - 1, Math.round(at * race.laps)));
+  function freshPlan(race) { const p = JSON.parse(JSON.stringify(E.STANDARD)); return { mode: prefs.mode || 'balanced', start: p.start, stops: p.stops }; }
+  function planHTML(race) {
+    const v = E.planDelta(plan, race), compounds = new Set([plan.start, ...plan.stops.map(s => s.tyre)]);
+    const life = c => Math.round(E.TYRES[c].life / race.deg * race.laps);
+    const tyreBtns = (sel, attr) => ['S', 'M', 'H'].map(c => `<button class="tb${sel === c ? ' on' : ''}" ${attr}="${c}" style="--t:${TYRE[c][1]}" title="${TYRE[c][0]}: about ${life(c)} laps here"><i>${c}</i><span>${TYRE[c][0]}</span></button>`).join('');
+    return `
+      <div class="plan">
+        <div class="plan-row"><small>Start on</small><div class="tbs">${tyreBtns(plan.start, 'data-start')}</div></div>
+        <div class="plan-row"><small>Stops</small><div class="seg2">${[1, 2].map(n => `<button data-stops="${n}" class="${plan.stops.length === n ? 'on' : ''}">${n}-stop</button>`).join('')}</div></div>
+        ${plan.stops.map((st, i) => `<div class="plan-row stop">
+          <small>Stop ${i + 1}</small>
+          <div class="lap"><input type="range" min="1" max="${race.laps - 1}" value="${lapOf(st.at, race)}" data-lap="${i}" aria-label="Stop ${i + 1} lap"><b>Lap ${lapOf(st.at, race)}</b></div>
+          <div class="tbs">${tyreBtns(st.tyre, `data-tyre="${i}" data-t`)}</div>
+        </div>`).join('')}
+        <div class="plan-foot">
+          <span class="life">Tyre life here: ${['S', 'M', 'H'].map(c => `${tyre(c)} ~${life(c)} laps`).join(' ')}</span>
+          <span class="pv ${v > 0.05 ? 'good' : v < -0.3 ? 'bad' : ''}">${compounds.size < 2 ? '⚠️ Use two different compounds' : v > 0.05 ? `+${v.toFixed(1)} vs the field's plan` : v < -0.3 ? `${v.toFixed(1)} vs the field's plan` : 'Same as the field'}</span>
+          <button class="btn sm" id="engBtn">Engineer's call</button>
+        </div>
+      </div>`;
+  }
   function preRace() {
-    const race = D.races[nextIdx()];
+    const race = E.raceAt(S);
+    plan = freshPlan(race);
     drawTrack(race, false);
     bcTop(race, `${race.laps} LAPS`, race.sprint ? '<span class="bc-tag">SPRINT WEEKEND</span>' : '');
     $('#towerHead').textContent = 'Drivers';
     const entries = S.rounds.length ? S.final.drivers.map(d => ({ driver: d.id, team: teamOfEntry(d.id) })) : S.teams.flatMap(t => t.cars.map(c => ({ driver: c.id, team: t.id })));
     renderTowerStatic(entries, S.rounds.length ? S.final.drivers.map(d => d.pts + ' pts') : null);
-    ['#lightsOv', '#flagOv', '#podiumOv', '#scBanner'].forEach(s => { $(s).hidden = true; });
+    ['#lightsOv', '#flagOv', '#podiumOv', '#scBanner', '#callOv'].forEach(s => { $(s).hidden = true; });
     $('#ticker').innerHTML = `<span>${race.date} · ${esc(race.circuit)} · ${race.sprint ? 'Sprint weekend' : 'Grand Prix weekend'}</span>`;
-    const forecast = race.wet >= 0.25 ? '🌧️ Rain likely' : race.wet >= 0.1 ? '🌦️ Chance of rain' : '☀️ Dry';
-    $('#weekend').innerHTML = `
-      <div class="wk-info">
-        <div><small>Laps</small><b>${race.laps}</b></div>
-        <div><small>Track</small><b>${TYPE[race.type]}</b></div>
-        <div><small>Forecast</small><b>${forecast}</b></div>
-        <div><small>Your pace here</small><b>${carOnTrack(race)}</b></div>
-      </div>
-      <div class="strat"><small>Race strategy</small><div class="seg">${Object.entries(STRAT_INFO).map(([k, [l, h]]) => `<button data-strat="${k}" class="${strat === k ? 'on' : ''}"><b>${l}</b><span>${h}</span></button>`).join('')}</div></div>`;
+    renderWeekend();
     $('#nextBtn').textContent = race.sprint ? 'Start the Sprint weekend' : 'Go to qualifying';
     $('#nextBtn').disabled = false;
     placeCars(null);
   }
+  function renderWeekend() {
+    const race = E.raceAt(S);
+    const forecast = race.wet >= 0.25 ? '🌧️ Rain likely' : race.wet >= 0.1 ? '🌦️ Chance of rain' : '☀️ Dry';
+    $('#weekend').innerHTML = `
+      <div class="wk-info">
+        <div><small>Laps</small><b>${race.laps}</b></div>
+        <div><small>Tyre wear</small><b>${race.deg >= 1.2 ? 'High' : race.deg <= 0.8 ? 'Low' : 'Medium'}</b></div>
+        <div><small>Forecast</small><b>${forecast}</b></div>
+        <div><small>Your pace here</small><b>${carOnTrack(race)}</b></div>
+      </div>
+      <div class="strat"><small>Race plan</small>${planHTML(race)}</div>
+      <div class="strat"><small>Driving mode</small><div class="seg">${Object.entries(MODE_INFO).map(([k, [l, h]]) => `<button data-mode="${k}" class="${plan.mode === k ? 'on' : ''}"><b>${l}</b><span>${h}</span></button>`).join('')}</div></div>
+      ${race.wet >= 0.1 ? '<p class="hint">If it rains, everyone runs intermediates and the tyre plan is skipped.</p>' : ''}`;
+  }
   $('#weekend').addEventListener('click', e => {
-    const b = e.target.closest('[data-strat]'); if (!b || playing) return;
-    strat = b.dataset.strat; save();
-    $('#weekend').querySelectorAll('[data-strat]').forEach(x => x.classList.toggle('on', x === b));
+    if (playing || !plan) return;
+    const race = E.raceAt(S); if (!race) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mode) { plan.mode = b.dataset.mode; prefs.mode = plan.mode; save(); }
+    else if (b.dataset.start) plan.start = b.dataset.start;
+    else if (b.dataset.stops) {
+      const n = +b.dataset.stops;
+      if (n === 1) plan.stops = [plan.stops[0]];
+      else if (plan.stops.length === 1) { plan.stops = [{ at: 0.3, tyre: plan.stops[0].tyre }, { at: 0.65, tyre: 'M' }]; }
+    } else if (b.dataset.tyre != null) plan.stops[+b.dataset.tyre].tyre = b.dataset.t;
+    else if (b.id === 'engBtn') { const p = E.bestFor(race); plan.start = p.start; plan.stops = JSON.parse(JSON.stringify(p.stops)); toast('Engineer: "' + describePlan(plan, race) + '"'); }
+    else return;
+    renderWeekend();
   });
-  const carOnTrack = race => Math.round(E.carRating(build, race.type) + E.devGain(build) * (race.round - 1) / (D.races.length - 1));
+  $('#weekend').addEventListener('input', e => {
+    const i = e.target.dataset.lap; if (i == null) return;
+    const race = E.raceAt(S), lap = +e.target.value;
+    plan.stops[+i].at = lap / race.laps;
+    plan.stops.sort((a, b) => a.at - b.at);
+    if (plan.stops[1] && plan.stops[1].at - plan.stops[0].at < 3 / race.laps) plan.stops[1].at = plan.stops[0].at + 3 / race.laps;
+    e.target.nextElementSibling.textContent = 'Lap ' + lap;
+    clearTimeout(renderWeekend._t); renderWeekend._t = setTimeout(renderWeekend, 250);
+  });
+  const describePlan = (p, race) => `Start on ${TYRE[p.start][0]}s, ${p.stops.map(s => `${TYRE[s.tyre][0]}s on lap ${lapOf(s.at, race)}`).join(', then ')}`;
+  const carOnTrack = race => Math.round(E.carRating(myBuild(), race.type, race.round > E.BREAK_AFTER ? S.upg[ME] : null));
 
   // Timing tower
   const ROW_H = () => (matchMedia('(max-width: 760px)').matches ? 19 : 17);
   function renderTowerStatic(entries, labels) {
     const h = ROW_H();
     $('#towerRows').style.height = entries.length * h + 'px';
-    $('#towerRows').innerHTML = entries.map((e, i) => `<div class="tr${e.team === 'YOU' ? ' mine' : ''}" data-d="${e.driver}" style="--tc:${colorOf(e.team)};transform:translateY(${i * h}px)"><span class="tp">${i + 1}</span><span class="tc">${code(e.driver)}</span><span class="tg">${labels ? labels[i] || '' : ''}</span><span class="tt"></span></div>`).join('');
+    $('#towerRows').innerHTML = entries.map((e, i) => `<div class="tr${e.team === ME ? ' mine' : isHuman(e.team) ? ' opp' : ''}" data-d="${e.driver}" style="--tc:${colorOf(e.team)};transform:translateY(${i * h}px)"><span class="tp">${i + 1}</span><span class="tc">${code(e.driver)}</span><span class="tg">${labels ? labels[i] || '' : ''}</span><span class="tt"></span></div>`).join('');
   }
   function updateTower(rows) {
     const h = ROW_H(), box = $('#towerRows');
@@ -405,12 +482,13 @@
     if (g.dataset.n !== String(positions.length)) {
       g.dataset.n = positions.length;
       g.innerHTML = positions.map(p => {
-        const me = p.team === 'YOU', k = me ? 1.35 : 1, c = colorOf(p.team);
-        return `<g class="car${me ? ' me' : ''}" data-d="${p.driver}"><g class="body">${me ? `<ellipse rx="10" ry="6" fill="${c}" opacity=".55" filter="url(#carGlow)"/>` : ''}
-          <path d="M${-6 * k} ${-2.6 * k} L${3 * k} ${-2.2 * k} L${7 * k} 0 L${3 * k} ${2.2 * k} L${-6 * k} ${2.6 * k} Z" fill="${c}" stroke="${me ? '#fff' : '#0b0c10'}" stroke-width="${me ? 1.2 : 0.8}"/>
+        const me = p.team === ME, hum = isHuman(p.team), k = hum ? 1.35 : 1, c = colorOf(p.team);
+        return `<g class="car${me ? ' me' : hum ? ' opp' : ''}" data-d="${p.driver}"><g class="body">${hum ? `<ellipse rx="10" ry="6" fill="${c}" opacity=".55" filter="url(#carGlow)"/>` : ''}
+          <path d="M${-6 * k} ${-2.6 * k} L${3 * k} ${-2.2 * k} L${7 * k} 0 L${3 * k} ${2.2 * k} L${-6 * k} ${2.6 * k} Z" fill="${c}" stroke="${me ? '#fff' : hum ? '#ffd400' : '#0b0c10'}" stroke-width="${hum ? 1.2 : 0.8}"/>
           <rect x="${-7 * k}" y="${-3.4 * k}" width="${2 * k}" height="${6.8 * k}" fill="#111"/><rect x="${6 * k}" y="${-3 * k}" width="${1.4 * k}" height="${6 * k}" fill="#111"/></g>
-          ${me ? `<text y="-10" text-anchor="middle">${code(p.driver)}</text>` : ''}</g>`;
+          ${hum ? `<text y="-10" text-anchor="middle">${code(p.driver)}</text>` : ''}</g>`;
       }).join('');
+      g.querySelectorAll('.car.opp').forEach(n => g.appendChild(n));
       g.querySelectorAll('.car.me').forEach(n => g.appendChild(n));
     }
     for (const p of positions) {
@@ -426,28 +504,29 @@
     }
   }
 
-  // Animate one session from the grid to the flag.
+  // Animate one session from the grid to the flag. Calls pause the race until answered.
   function sessionModel(sess) {
     const fin = sess.order.filter(e => !e.dnf);
     const gapF = {}; let acc = 0;
     fin.forEach((e, i) => { if (i) acc += Math.max(0.4, Math.min(14, (fin[i - 1].score - e.score) * 2.4)); gapF[e.driver] = acc; });
     sess.order.filter(e => e.dnf).forEach(e => { gapF[e.driver] = acc + 5; });
-    const seedR = E.rng(Math.floor(Math.abs(sess.order[0].score) * 1000));
+    const seedR = E.rng(Math.floor(Math.abs(sess.order[0].base) * 1000));
     const wob = {}; sess.order.forEach(e => { wob[e.driver] = [seedR() * 6.28, 1 + seedR() * 1.5, 0.15 + seedR() * 0.45]; });
     return { gapF, wob };
   }
-  function gapsAt(sess, M, t, sprint) {
-    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const stopsDone = (e, t) => e.tyres.stops.filter(s => s.at <= t);
+  function gapsAt(sess, model, t, sprint) {
+    const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
     const rows = [];
     for (const e of sess.order) {
       const out = e.dnf && t >= e.dnfAt;
       const g0 = (e.gridPos - 1) * 0.28;
-      const [ph, fr, amp] = M.wob[e.driver];
-      let g = g0 + (M.gapF[e.driver] - g0) * ease + Math.sin(t * Math.PI * 2 * fr + ph) * amp * 4 * t * (1 - t);
-      const pitted = !sprint && t >= e.pitAt;
-      const inPit = !sprint && t >= e.pitAt && t < e.pitAt + 0.025;
-      if (pitted) g += 21;
-      rows.push({ e, g, out, pitted, inPit });
+      const gapOf = M => { const [ph, fr, amp] = M.wob[e.driver]; return g0 + (M.gapF[e.driver] - g0) * ease(t) + Math.sin(t * Math.PI * 2 * fr + ph) * amp * 4 * t * (1 - t); };
+      let g = gapOf(model.cur);
+      if (model.prev) { const w = Math.min(1, (t - model.td) / 0.08); g = gapOf(model.prev) * (1 - w) + g * w; }
+      let inPit = false;
+      if (!sprint) for (const s of e.tyres.stops) { if (t >= s.at) g += 21 * Math.max(0, 1 - (t - s.at) / 0.22); if (t >= s.at && t < s.at + 0.02) inPit = true; }
+      rows.push({ e, g, out, inPit, tyre: sprint ? e.tyres.start : (stopsDone(e, t).pop()?.tyre || e.tyres.start) });
     }
     if (sess.sc != null && t >= sess.sc && t < sess.sc + 0.1) {
       const k = 1 - Math.min(1, (t - sess.sc) / 0.03) * 0.85;
@@ -459,21 +538,31 @@
     const dead = rows.filter(r => r.out).sort((a, b) => b.e.dnfAt - a.e.dnfAt);
     return { live, dead };
   }
-  function playSession(sess, race, sprint, durMs) {
+  function playSession(R, sess, race, sprint, durMs, onCall) {
     return new Promise(resolve => {
-      const M = sessionModel(sess);
+      const model = { cur: sessionModel(sess), prev: null, td: 0 };
       const laps = sprint ? Math.round(race.laps / 3) : race.laps;
       const my = gen;
-      const t0 = performance.now();
+      let elapsed = 0, last = performance.now();
       let lastTxt = 0, prevPos = {}, scOn = false, lastLap = 0;
       const dnfSeen = new Set(), pitTold = new Set(), told = {};
+      const myCalls = sprint ? [] : sess.calls.filter(c => c.team === ME);
       renderTowerStatic(sess.grid.map(id => sess.order.find(e => e.driver === id)), null);
       $('#towerHead').textContent = sprint ? 'Sprint' : 'Race';
       SFX.engineStart(); SFX.engineRev(0.8);
       const frame = now => {
         if (my !== gen) return;
-        const t = Math.min(1, (now - t0) / durMs);
-        const { live, dead } = gapsAt(sess, M, t, sprint);
+        if (anim.paused) { last = now; anim.raf = requestAnimationFrame(frame); return; }
+        elapsed += now - last; last = now;
+        const t = Math.min(1, elapsed / durMs);
+        // A call is due: pause and ask.
+        const due = myCalls.find(c => !c.choice && !c.asked && t >= c.at);
+        if (due && onCall) {
+          due.asked = true; anim.paused = true; SFX.engineRev(0.25);
+          onCall(due).then(() => { model.prev = model.cur; model.cur = sessionModel(sess); model.td = t; anim.paused = false; SFX.engineRev(0.75); });
+          anim.raf = requestAnimationFrame(frame); return;
+        }
+        const { live, dead } = gapsAt(sess, model, t, sprint);
         const sc = sess.sc != null && t >= sess.sc && t < sess.sc + 0.1;
         const leadG = live[0]?.g || 0;
         const leadProg = laps * t;
@@ -481,16 +570,17 @@
         const lap = Math.min(laps, Math.max(1, Math.ceil(leadProg)));
         if (lap !== lastLap) { if (lastLap && !sc) { SFX.whoosh(); SFX.engineRev(0.45 + Math.random() * 0.5); } lastLap = lap; bcTop(race, `LAP ${lap}/${laps}`, sprint ? '<span class="bc-tag">SPRINT</span>' : sess.wet ? '<span class="bc-tag wet">WET</span>' : ''); }
         if (sc !== scOn) { scOn = sc; $('#scBanner').hidden = !sc; if (sc) SFX.sc(); SFX.engineRev(sc ? 0.1 : 0.7); tick(sc ? `🟨 Lap ${lap}: Safety car deployed` : `🟢 Lap ${lap}: Green flag, racing resumes`); }
-        for (const r of dead) if (!dnfSeen.has(r.e.driver)) { dnfSeen.add(r.e.driver); if (r.e.team === 'YOU' || r.e.dnf === 'Crash' || r.e.dnf === 'Collision') SFX.crash(); tick(`${r.e.team === 'YOU' ? '🔴' : '⚠️'} Lap ${lap}: ${esc(surname(r.e.name))} retires (${r.e.dnf})`, r.e.team === 'YOU'); }
+        for (const r of dead) if (!dnfSeen.has(r.e.driver)) { dnfSeen.add(r.e.driver); if (r.e.team === ME || r.e.dnf === 'Crash' || r.e.dnf === 'Collision') SFX.crash(); tick(`${r.e.team === ME ? '🔴' : '⚠️'} Lap ${lap}: ${esc(surname(r.e.name))} retires (${r.e.dnf})`, r.e.team === ME); }
         if (now - lastTxt > 110 || t === 1) {
           lastTxt = now;
+          const anyPit = live.some(x => x.inPit);
           const rows = live.map((r, i) => {
             const was = prevPos[r.e.driver];
-            if (t > 0.04 && was != null && r.e.team === 'YOU' && i < was && !live.some(x => x.inPit) && now - (told[r.e.driver] || 0) > 1800 / Math.max(0.3, SPEEDS[speed]) && (told[r.e.driver] = now) && (SFX.pass(), 1)) tick(`⚡ Lap ${lap}: ${esc(surname(r.e.name))} uses Overtake Mode, up to P${i + 1}`, true);
-            if (t > 0.04 && i === 0 && was != null && was !== 0) tick(`🏁 Lap ${lap}: ${esc(surname(r.e.name))} takes the lead`, r.e.team === 'YOU');
+            if (t > 0.04 && was != null && r.e.team === ME && i < was && !anyPit && now - (told[r.e.driver] || 0) > 1800 / Math.max(0.3, SPEEDS[speed]) && (told[r.e.driver] = now) && (SFX.pass(), 1)) tick(`⚡ Lap ${lap}: ${esc(surname(r.e.name))} uses Overtake Mode, up to P${i + 1}`, true);
+            if (t > 0.04 && i === 0 && was != null && was !== 0) tick(`🏁 Lap ${lap}: ${esc(surname(r.e.name))} takes the lead`, r.e.team === ME);
             prevPos[r.e.driver] = i;
-            if (r.inPit && r.e.team === 'YOU' && !pitTold.has(r.e.driver)) { pitTold.add(r.e.driver); SFX.pit(); tick(`🔧 Lap ${lap}: ${esc(surname(r.e.name))} pits for ${TYRE[r.e.end][0]}s${r.e.note ? ' — slow stop!' : ''}`, true); }
-            return { driver: r.e.driver, gap: i === 0 ? (t === 1 ? 'WINNER' : 'LEADER') : r.inPit ? 'PIT' : '+' + (r.g - leadG).toFixed(1), tyre: sprint ? r.e.start : r.pitted ? r.e.end : r.e.start, pit: r.inPit, fl: t === 1 && r.e.driver === sess.fastest, ovt: i > 0 && !sc && r.g - live[i - 1].g < 1 && t > 0.05, flash: !live.some(x => x.inPit) };
+            if (r.inPit && r.e.team === ME) { const k = r.e.driver + ':' + stopsDone(r.e, t).length; if (!pitTold.has(k)) { pitTold.add(k); SFX.pit(); tick(`🔧 Lap ${lap}: ${esc(surname(r.e.name))} pits for ${TYRE[r.tyre][0]}s${r.e.note ? ' (slow stop!)' : ''}`, true); } }
+            return { driver: r.e.driver, gap: i === 0 ? (t === 1 ? 'WINNER' : 'LEADER') : r.inPit ? 'PIT' : '+' + (r.g - leadG).toFixed(1), tyre: r.tyre, pit: r.inPit, fl: t === 1 && r.e.driver === sess.fastest, ovt: i > 0 && !sc && r.g - live[i - 1].g < 1 && t > 0.05, flash: !anyPit };
           });
           dead.forEach(r => rows.push({ driver: r.e.driver, gap: 'OUT', out: true }));
           updateTower(rows);
@@ -498,6 +588,44 @@
         if (t < 1) anim.raf = requestAnimationFrame(frame); else { SFX.engineStop(); resolve(); }
       };
       anim.raf = requestAnimationFrame(frame);
+    });
+  }
+
+  // ---------- in-race calls ----------
+  const CALLS = {
+    pit: (race, R) => {
+      const st = R.plans[ME]?.stops[0], lap = st ? lapOf(st.at, race) : 0;
+      return { title: 'Pit window open', q: `Your stop is planned for lap ${lap}. What's the call?`, opts: [
+        ['A', 'Plan A', `Stick to the plan: box on lap ${lap}`],
+        ['B', 'Plan B', `Undercut: box now, around lap ${Math.max(1, lap - 3)}`],
+        ['C', 'Plan C', `Overcut: stay out until lap ${Math.min(race.laps - 1, lap + 3)}`],
+      ] };
+    },
+    sc: () => ({ title: 'Safety car!', q: 'The field is bunched up. A stop costs less right now.', opts: [['box', 'Box, box', 'Pit now for fresh tyres'], ['stay', 'Stay out', 'Keep track position']] }),
+    ovt: () => ({ title: 'Final laps', q: 'You are in a battle. Use Overtake Mode now?', opts: [['go', 'Attack', 'Deploy Overtake Mode now'], ['hold', 'Hold', 'Keep the battery, hold position']] }),
+  };
+  function askCall(R, call) {
+    return new Promise(res => {
+      const race = R.race, C = CALLS[call.kind](race, R);
+      const ov = $('#callOv');
+      const def = E.DEFAULT_CHOICE[call.kind];
+      let left = 10, done = false;
+      ov.innerHTML = `<div class="call-card"><div class="call-radio"><span class="live-dot"></span>TEAM RADIO</div><h4>${C.title}</h4><p>${C.q}</p>
+        <div class="call-opts">${C.opts.map(([k, l, h]) => `<button data-c="${k}" class="${k === def ? 'def' : ''}"><b>${l}</b><span>${h}</span></button>`).join('')}</div>
+        <div class="call-timer"><i></i><span id="callLeft">${left}s</span></div></div>`;
+      ov.hidden = false; SFX.sc();
+      ov.querySelector('.call-timer i').style.animationDuration = '10s';
+      const finishCall = choice => {
+        if (done) return; done = true; clearInterval(iv); ov.hidden = true;
+        const eff = E.decide(S, R, call, choice);
+        S.callLog.push({ round: race.round, kind: call.kind, choice, ok: eff.delta > 0 });
+        tick(`📻 ${C.opts.find(o => o[0] === choice)[1]}: ${eff.text}`, true);
+        if (eff.delta > 0) SFX.fanfare(); else if (eff.delta < 0) SFX.crash();
+        if (call.kind === 'sc' && choice === 'box') SFX.pit();
+        res();
+      };
+      ov.onclick = e => { const b = e.target.closest('[data-c]'); if (b) finishCall(b.dataset.c); };
+      const iv = setInterval(() => { left--; const l = $('#callLeft'); if (l) l.textContent = left + 's'; if (left <= 0) finishCall(def); }, 1000);
     });
   }
   function tick(html, mine) {
@@ -509,7 +637,7 @@
   function finalTower(sess, title) {
     $('#towerHead').textContent = title;
     renderTowerStatic(sess.order, null);
-    updateTower(sess.order.map(e => ({ driver: e.driver, gap: e.dnf ? 'OUT' : e.pts ? '+' + e.pts : '', tyre: e.dnf ? null : e.end || e.start, out: !!e.dnf, fl: e.driver === sess.fastest })));
+    updateTower(sess.order.map(e => ({ driver: e.driver, gap: e.dnf ? 'OUT' : e.pts ? '+' + e.pts : '', tyre: e.dnf ? null : (e.tyres.stops.at(-1)?.tyre || e.tyres.start), out: !!e.dnf, fl: e.driver === sess.fastest, flash: false })));
   }
   async function lightsOut() {
     const ov = $('#lightsOv'), L = $('#lights');
@@ -528,63 +656,89 @@
   function podium(sess) {
     const top = sess.order.filter(e => e.pos && e.pos <= 3);
     const ord = [top[1], top[0], top[2]].filter(Boolean);
-    $('#podiumOv').innerHTML = `<div class="pod">${ord.map(e => `<div class="step s${e.pos}${e.team === 'YOU' ? ' mine' : ''}" style="--tc:${colorOf(e.team)}">
+    $('#podiumOv').innerHTML = `<div class="pod">${ord.map(e => `<div class="step s${e.pos}${e.team === ME ? ' mine' : ''}" style="--tc:${colorOf(e.team)}">
       ${helmet(colorOf(e.team))}<b>${esc(surname(e.name))}</b><small>${esc(nameOf(e.team))}</small><div class="block-s"><span>${e.pos}</span></div></div>`).join('')}</div><button class="pod-x" aria-label="Show the track">✕</button>`;
     $('#podiumOv').hidden = false;
     champagne($('#podiumOv'));
-    if (top.some(e => e.team === 'YOU')) { celebrate($('#podiumOv'), 70); SFX.fanfare(); } else SFX.cheer();
+    if (top.some(e => e.team === ME)) { celebrate($('#podiumOv'), 70); SFX.fanfare(); } else SFX.cheer();
   }
   $('#podiumOv').addEventListener('click', e => { if (e.target.closest('.pod-x')) $('#podiumOv').hidden = true; });
 
   async function runWeekend() {
-    if (playing || !S || nextIdx() >= D.races.length) return;
-    playing = true; $('#nextBtn').disabled = true; $('#nextBtn').textContent = 'Race weekend in progress…';
+    if (playing || !S || !E.raceAt(S)) return;
+    playing = true; $('#nextBtn').disabled = true;
     const my = gen, stale = () => my !== gen;
-    const R = E.runRound(S, strat), race = R.race;
-    $('#weekend').innerHTML = `<div class="wk-run"><span class="live-dot"></span>Live · Strategy: <b>${STRAT_INFO[strat][0]}</b></div>`;
+    const race = E.raceAt(S);
+    const plans = { [ME]: JSON.parse(JSON.stringify(plan)) };
+    if (OPP) {
+      $('#nextBtn').textContent = `Waiting for ${nameOf(OPP)}…`;
+      const op = await net.waitFor('plan', race.round); if (stale()) return;
+      plans[OPP] = op;
+    }
+    $('#nextBtn').textContent = 'Race weekend in progress…';
+    const R = E.prepareRound(S, plans);
+    $('#weekend').innerHTML = `<div class="wk-run"><span class="live-dot"></span>Live · ${esc(describePlan(plan, race))} · <b>${MODE_INFO[plan.mode][0]}</b></div>`;
     drawTrack(race, R.main.wet);
     placeCars(null);
-    ['#flagOv', '#podiumOv', '#scBanner'].forEach(s => { $(s).hidden = true; });
+    ['#flagOv', '#podiumOv', '#scBanner', '#callOv'].forEach(s => { $(s).hidden = true; });
     $('#ticker').innerHTML = '';
     const instant = speed === 3 || calm.matches;
+    const interactive = !instant && !auto;
     if (R.sprint) {
       tick('🏎️ Sprint race: ' + Math.round(race.laps / 3) + ' laps, points for the top 8');
-      if (!instant) { await lightsOut(); if (stale()) return; await playSession(R.sprint, race, true, 6500 * SPEEDS[speed]); if (stale()) return; await chequered(); if (stale()) return; }
+      if (!instant) { await lightsOut(); if (stale()) return; await playSession(R, R.sprint, race, true, 6500 * SPEEDS[speed]); if (stale()) return; await chequered(); if (stale()) return; }
       const sw = R.sprint.order[0];
       finalTower(R.sprint, 'Sprint result');
-      tick(`🏁 Sprint won by ${esc(surname(sw.name))}`, sw.team === 'YOU');
+      tick(`🏁 Sprint won by ${esc(surname(sw.name))}`, sw.team === ME);
       await wait(instant ? 0 : 1600); if (stale()) return;
     }
     bcTop(race, 'QUALIFYING', R.main.wet ? '<span class="bc-tag wet">WET</span>' : '');
     $('#towerHead').textContent = 'Qualifying';
     renderTowerStatic(R.main.grid.map(id => R.main.order.find(e => e.driver === id)), R.main.grid.map((_, i) => i === 0 ? 'POLE' : i < 10 ? 'Q3' : i < 16 ? 'Q2' : 'Q1'));
     const pole = R.main.order.find(e => e.driver === R.main.grid[0]);
-    tick(`⏱️ Pole position: ${esc(surname(pole.name))} (${esc(nameOf(pole.team))})`, pole.team === 'YOU');
-    tick(`Your grid: ${R.main.grid.map((id, i) => [id, i + 1]).filter(([id]) => R.main.order.find(e => e.driver === id).team === 'YOU').map(([id, p]) => code(id) + ' P' + p).join(' · ')}`, true);
-    if (R.main.wet) tick('🌧️ Rain! Everyone starts on intermediates');
+    tick(`⏱️ Pole position: ${esc(surname(pole.name))} (${esc(nameOf(pole.team))})`, pole.team === ME);
+    tick(`Your grid: ${R.main.grid.map((id, i) => [id, i + 1]).filter(([id]) => R.main.order.find(e => e.driver === id).team === ME).map(([id, p]) => code(id) + ' P' + p).join(' · ')}`, true);
+    if (R.main.wet) tick('🌧️ Rain! Everyone starts on intermediates; the tyre plan is off');
     await wait(instant ? 0 : 2000); if (stale()) return;
-    if (!instant) { await lightsOut(); if (stale()) return; await playSession(R.main, race, false, 15000 * SPEEDS[speed]); if (stale()) return; await chequered(); if (stale()) return; }
+    if (!instant) {
+      await lightsOut(); if (stale()) return;
+      await playSession(R, R.main, race, false, 15000 * SPEEDS[speed], interactive ? call => askCall(R, call) : null); if (stale()) return;
+      await chequered(); if (stale()) return;
+    }
+    // Calls nobody answered take the default; a friend's calls arrive over the network.
+    if (OPP) {
+      net.sendCalls(race.round, R.main.calls.filter(c => c.team === ME).map(c => ({ kind: c.kind, choice: c.choice || E.DEFAULT_CHOICE[c.kind] })));
+      $('#nextBtn').textContent = `Waiting for ${nameOf(OPP)} to finish…`;
+      const theirs = await net.waitFor('calls', race.round); if (stale()) return;
+      for (const c of R.main.calls.filter(c => c.team === OPP)) { const x = (theirs || []).find(t => t.kind === c.kind); E.decide(S, R, c, x?.choice || E.DEFAULT_CHOICE[c.kind]); }
+    }
+    for (const c of R.main.calls.filter(c => c.team === ME && !c.choice)) E.decide(S, R, c, E.DEFAULT_CHOICE[c.kind]);
+    E.commitRound(S, R);
     finalTower(R.main, 'Race result');
-    const mine = R.main.order.filter(e => e.team === 'YOU');
-    const got = mine.reduce((s, e) => s + e.pts, 0) + (R.sprint ? R.sprint.order.filter(e => e.team === 'YOU').reduce((s, e) => s + e.pts, 0) : 0);
+    const mine = R.main.order.filter(e => e.team === ME);
+    const got = mine.reduce((s, e) => s + e.pts, 0) + (R.sprint ? R.sprint.order.filter(e => e.team === ME).reduce((s, e) => s + e.pts, 0) : 0);
     const fl = R.main.order.find(e => e.driver === R.main.fastest);
-    if (fl) tick(`🟣 Fastest lap: ${esc(surname(fl.name))}`, fl.team === 'YOU');
-    tick(`<b>${esc(nameOf('YOU'))}: ${mine.map(e => `${code(e.driver)} ${e.pos ? 'P' + e.pos : 'DNF'}`).join(' · ')} · +${got} pts</b>`, true);
+    if (fl) tick(`🟣 Fastest lap: ${esc(surname(fl.name))}`, fl.team === ME);
+    tick(`<b>${esc(nameOf(ME))}: ${mine.map(e => `${code(e.driver)} ${e.pos ? 'P' + e.pos : 'DNF'}`).join(' · ')} · +${got} pts</b>`, true);
     if (!instant) podium(R.main);
+    checkRaceAchievements(R);
     renderStandings(nextIdx() - 1);
     renderDots();
     playing = false;
     $('#weekend').innerHTML = weekendSummary(R, got);
-    if (nextIdx() >= D.races.length) { $('#nextBtn').textContent = 'See the final standings'; $('#nextBtn').disabled = false; if (auto) { await wait(2200); if (!stale()) finish(); } return; }
-    $('#nextBtn').textContent = `Next: ${D.races[nextIdx()].flag} ${D.races[nextIdx()].name}`;
+    if (!E.raceAt(S)) { $('#nextBtn').textContent = 'See the final standings'; $('#nextBtn').disabled = false; if (auto) { await wait(2200); if (!stale()) finish(); } return; }
+    const breakNow = nextIdx() === E.BREAK_AFTER && !S.breakDone && total() > E.BREAK_AFTER;
+    $('#nextBtn').textContent = breakNow ? '☀️ Summer break' : `Next: ${E.raceAt(S).flag} ${E.raceAt(S).name}`;
     $('#nextBtn').disabled = false;
-    if (auto) { await wait(2600); if (auto && !stale()) { preRace(); await wait(700); if (auto && !stale()) runWeekend(); } }
+    if (auto) { await wait(2600); if (auto && !stale()) { if (breakNow) autoBreak(); preRace(); await wait(700); if (auto && !stale()) runWeekend(); } }
   }
   function weekendSummary(R, got) {
-    const pos = R.teams.findIndex(t => t.id === 'YOU') + 1;
+    const pos = R.teams.findIndex(t => t.id === ME) + 1;
     const lead = R.teams[0];
     const gap = pos === 1 ? `${lead.pts - R.teams[1].pts} pts clear` : `${lead.pts - R.teams[pos - 1].pts} pts behind ${esc(nameOf(lead.id))}`;
-    return `<div class="wk-sum"><div><small>This weekend</small><b>+${got} pts</b></div><div><small>Constructors</small><b>P${pos}</b></div><div><small>Title fight</small><b>${gap}</b></div><div><small>Rounds left</small><b>${D.races.length - nextIdx()}</b></div></div>`;
+    const calls = R.main.calls.filter(c => c.team === ME && c.result);
+    return `<div class="wk-sum"><div><small>This weekend</small><b>+${got} pts</b></div><div><small>Constructors</small><b>P${pos}</b></div><div><small>Title fight</small><b>${gap}</b></div><div><small>Rounds left</small><b>${total() - nextIdx()}</b></div></div>
+      ${calls.length ? `<p class="calls-sum">${calls.map(c => `📻 ${esc(c.result.text)}`).join(' · ')}</p>` : ''}`;
   }
 
   let prevTeamPos = {};
@@ -592,14 +746,13 @@
     const st = idx == null ? { teams: S.teams.map(t => ({ id: t.id, pts: 0 })), drivers: [] } : S.rounds[idx];
     $('#teamStand').innerHTML = st.teams.map((t, i) => {
       const was = prevTeamPos[t.id], mv = idx == null || was == null ? '' : was > i ? '<em class="up">▲</em>' : was < i ? '<em class="down">▼</em>' : '';
-      return `<li class="${t.id === 'YOU' ? 'mine' : ''}" style="--tc:${colorOf(t.id)}"><span class="p">${i + 1}</span><span class="n">${esc(nameOf(t.id))}</span>${mv}<span class="pts">${t.pts}</span></li>`;
+      return `<li class="${t.id === ME ? 'mine' : isHuman(t.id) ? 'opp' : ''}" style="--tc:${colorOf(t.id)}"><span class="p">${i + 1}</span><span class="n">${esc(nameOf(t.id))}</span>${mv}<span class="pts">${t.pts}</span></li>`;
     }).join('');
     prevTeamPos = Object.fromEntries(st.teams.map((t, i) => [t.id, i]));
     const ds = S.dStats;
-    $('#driverStand').innerHTML = st.drivers.slice(0, 10).map((d, i) => `<li class="${ds[d.id]?.team === 'YOU' ? 'mine' : ''}" style="--tc:${colorOf(ds[d.id]?.team)}"><span class="p">${i + 1}</span><span class="n">${esc(surname(ds[d.id]?.name || d.id))}</span><span class="pts">${d.pts}</span></li>`).join('')
+    $('#driverStand').innerHTML = st.drivers.slice(0, 10).map((d, i) => `<li class="${ds[d.id]?.team === ME ? 'mine' : isHuman(ds[d.id]?.team) ? 'opp' : ''}" style="--tc:${colorOf(ds[d.id]?.team)}"><span class="p">${i + 1}</span><span class="n">${esc(surname(ds[d.id]?.name || d.id))}</span><span class="pts">${d.pts}</span></li>`).join('')
       || '<li class="empty">Standings appear after round 1</li>';
   }
-  // Champagne spray from the top step.
   function champagne(host) {
     if (calm.matches) return;
     const box = document.createElement('div'); box.className = 'spray';
@@ -620,28 +773,88 @@
     host.appendChild(box); setTimeout(() => box.remove(), 1700);
   }
 
+  // ---------- summer break: upgrades and driver market ----------
+  const UPG = [['aero', 'Aero package', 'Downforce and drag: faster everywhere, most at twisty tracks'], ['power', 'Power unit', 'More power: most gain at fast tracks'], ['rel', 'Reliability', 'Fewer failures'], ['crew', 'Pit crew training', 'Faster, safer stops']];
+  function openBreak() {
+    if (!S.fund[ME]) S.fund[ME] = E.fund(myBuild());
+    const alloc = { aero: 0, power: 0, rel: 0, crew: 0 };
+    const offer = mode === 'h2h' ? null : E.rivalOffer(S, ME);
+    let offerState = offer ? 'open' : null;
+    SFX.fanfare();
+    const render = () => {
+      const left = S.fund[ME] - Object.values(alloc).reduce((a, b) => a + b, 0);
+      const me = teamObj(ME);
+      $('#modalIn').innerHTML = `
+        <div class="m-head"><span class="m-ic">☀️</span><div><h3>Summer break</h3><p>13 rounds down, ${total() - E.BREAK_AFTER} to go. Upgrades arrive at round ${E.BREAK_AFTER + 1}.</p></div></div>
+        <div class="m-fund"><small>Development fund</small><b class="${left < 0 ? 'over' : ''}">${money(left)}</b><span>of ${money(S.fund[ME])}</span></div>
+        <div class="upg">${UPG.map(([k, l, h]) => `<div class="upg-row"><div><b>${l}</b><small>${h}</small></div><div class="upg-ctl"><button data-u="${k}" data-d="-5" ${alloc[k] <= 0 ? 'disabled' : ''}>−</button><span>${money(alloc[k])}</span><button data-u="${k}" data-d="5" ${left < 5 ? 'disabled' : ''}>+</button></div></div>`).join('')}</div>
+        ${mode === 'h2h' ? '' : `<h4 class="m-sub">Driver market</h4>
+        ${offer && offerState === 'open' ? `<div class="offer"><p><b>${esc(nameOf(offer.team))}</b> bid <b>${money(offer.amount)}</b> for <b>${esc(E.byDriver[offer.driver].name)}</b>. Accept and the money goes into your fund; you sign a replacement.</p><div class="offer-btns"><button class="btn primary sm" id="offAcc">Accept and sign a replacement</button><button class="btn sm" id="offDec">Decline</button></div></div>`
+          : offerState === 'accepted' ? '<p class="hint">Offer accepted. Pick a replacement below.</p>' : offerState === 'done' ? '<p class="hint">Transfer complete.</p>' : offer ? '<p class="hint">You turned down the offer.</p>' : '<p class="hint">No offers for your drivers this summer.</p>'}
+        <div class="market"><label class="lbl" for="mkOut">Replace a driver</label>
+          <div class="mk-row"><select id="mkOut">${me.cars.map(c => `<option value="${c.id}">${esc(c.name)} (${S.dPts[c.id] || 0} pts)</option>`).join('')}</select>
+          <span>with</span>
+          <select id="mkIn"><option value="">Choose a driver…</option>${D.drivers.filter(d => !me.cars.some(c => c.id === d.id)).sort((a, b) => b.price - a.price).map(d => `<option value="${d.id}">${esc(d.name)} · ${money(d.price)}</option>`).join('')}</select>
+          <button class="btn sm" id="mkGo">Sign</button></div>
+          <p class="hint">Signing costs the new driver's price; the driver you release refunds half of his. If the new driver races for another team, they use a reserve.</p></div>`}
+        <div class="m-foot"><button class="btn primary lg" id="brkDone" ${left < 0 ? 'disabled' : ''}>Back to racing</button></div>`;
+    };
+    render();
+    $('#modal').hidden = false;
+    $('#modalIn').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.u) { alloc[b.dataset.u] = Math.max(0, alloc[b.dataset.u] + +b.dataset.d); SFX.install(); render(); return; }
+      if (b.id === 'offAcc') { offerState = 'accepted'; S.fund[ME] += offer.amount; const t = offer.team; const out = offer.driver; S.pendingOut = { out, to: t }; SFX.sign(); toast(`${E.byDriver[out].name} joins ${nameOf(t)} for ${money(offer.amount)}`); render(); $('#mkOut').value = out; $('#mkOut').disabled = true; return; }
+      if (b.id === 'offDec') { offerState = 'declined'; render(); return; }
+      if (b.id === 'mkGo') {
+        const out = $('#mkOut').value, inn = $('#mkIn').value; if (!inn) return toast('Choose a driver to sign');
+        const accepted = S.pendingOut?.out === out;
+        const costIn = E.byDriver[inn].price, refund = accepted ? 0 : Math.round(E.byDriver[out].price / 2);
+        const left = S.fund[ME] - Object.values(alloc).reduce((a, b) => a + b, 0);
+        if (costIn - refund > left) return toast(`Not enough in the fund: need ${money(costIn - refund)}`);
+        S.fund[ME] += refund - costIn;
+        E.swapDriver(S, ME, out, inn, accepted ? S.pendingOut.to : null);
+        S.pendingOut = null; offerState = offerState === 'accepted' ? 'done' : offerState;
+        SFX.sign(); toast(`${E.byDriver[inn].name} signs for ${nameOf(ME)}!`);
+        unlock('market');
+        render(); return;
+      }
+      if (b.id === 'brkDone') {
+        if (S.pendingOut) return toast('Sign a replacement first');
+        S.upg[ME] = alloc; S.breakDone = true; $('#modal').hidden = true;
+        if (OPP) net.sendUpg(alloc);
+        const finishBreak = async () => {
+          if (OPP) { $('#nextBtn').textContent = `Waiting for ${nameOf(OPP)}…`; $('#nextBtn').disabled = true; S.upg[OPP] = await net.waitFor('upg', 0); }
+          preRace();
+        };
+        finishBreak();
+      }
+    };
+  }
+  function autoBreak() { if (!S.breakDone) { S.upg[ME] = E.autoUpgrade(myBuild()); S.breakDone = true; if (OPP) net.sendUpg(S.upg[ME]); } }
+
   $('#nextBtn').onclick = () => {
     if (playing) return;
-    if (nextIdx() >= D.races.length) return finish();
-    if ($('#nextBtn').textContent.startsWith('Next')) { preRace(); return; }
+    if (!E.raceAt(S)) return finish();
+    const t = $('#nextBtn').textContent;
+    if (t.startsWith('☀️')) { openBreak(); return; }
+    if (t.startsWith('Next')) { preRace(); return; }
+    if (OPP) net.sendPlan(E.raceAt(S).round, plan);
     runWeekend();
   };
   $('#autoBtn').onclick = () => {
     auto = !auto;
     $('#autoBtn').classList.toggle('on', auto); $('#autoBtn').textContent = auto ? 'Pause' : 'Auto-play';
-    if (auto && !playing) { if (nextIdx() >= D.races.length) finish(); else { if ($('#nextBtn').textContent.startsWith('Next')) preRace(); runWeekend(); } }
+    if (auto && !playing) {
+      if (!E.raceAt(S)) return finish();
+      const t = $('#nextBtn').textContent;
+      if (t.startsWith('☀️')) autoBreak();
+      if (t.startsWith('Next') || t.startsWith('☀️')) preRace();
+      runWeekend();
+    }
   };
   $('#speedBtn').onclick = () => { speed = speed % 3 + 1; $('#speedVal').textContent = ({ 1: '1×', 2: '2×', 3: 'Instant' })[speed]; save(); };
   $('#skipBtn').onclick = () => finish();
-  $('#startBtn').onclick = () => {
-    SFX.unlock(); SFX.rev();
-    const c = $('#carSvg');
-    if (calm.matches) return startSeason();
-    c.querySelectorAll('.wheel').forEach(w => w.classList.add('spin'));
-    c.classList.remove('drive-in'); c.classList.add('drive-out');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => { c.classList.remove('drive-out'); startSeason(); track('season_start', { pu: build.pu, drivers: build.drivers.join(',') }); }, 900);
-  };
 
   // ---------- results ----------
   function verdict(pos) {
@@ -653,35 +866,42 @@
     <path d="M54 68h12v26H54z" fill="url(#gold)"/><path d="M40 94h40l6 14H34z" fill="url(#gold)"/><rect x="28" y="108" width="64" height="30" rx="4" fill="#1a1b20"/><rect x="40" y="116" width="40" height="12" rx="2" fill="url(#gold)"/></svg>`;
   let F = null;
   function finish() {
-    auto = false; gen++; clearTimers(); playing = false;
-    while (S.rounds.length < D.races.length) E.runRound(S, strat);
+    auto = false; gen++; clearTimers(); playing = false; $('#modal').hidden = true; $('#callOv').hidden = true;
+    if (OPP) { if (E.raceAt(S)) return toast('Head-to-head seasons are raced to the end'); }
+    while (E.raceAt(S)) { if (nextIdx() === E.BREAK_AFTER) autoBreak(); E.runRound(S); }
     const fin = S.final;
-    const pos = fin.teams.findIndex(t => t.id === 'YOU') + 1;
+    const pos = fin.teams.findIndex(t => t.id === ME) + 1;
     const pts = fin.teams[pos - 1].pts;
-    const st = S.tStats.YOU;
-    const drv = build.drivers.map(id => ({ id, name: E.byDriver[id].name, pos: fin.drivers.findIndex(d => d.id === id) + 1, pts: fin.drivers.find(d => d.id === id).pts, wins: S.dStats[id].wins }));
+    const st = S.tStats[ME];
+    const me = teamObj(ME);
+    const drv = me.cars.map(c => ({ id: c.id, name: c.name, pos: fin.drivers.findIndex(d => d.id === c.id) + 1, pts: S.dPts[c.id] || 0, wins: S.dStats[c.id].wins }));
     const [title, line] = verdict(pos);
     const champ = fin.drivers[0];
-    const dChamp = build.drivers.includes(champ.id);
-    F = { pos, pts, st, drv, title, dChamp };
+    const dChamp = me.cars.some(c => c.id === champ.id);
+    const perRound = S.rounds.map(R => { const b = Math.min(...R.main.order.filter(e => e.team === ME && e.pos).map(e => e.pos), 99); const p = R.main.order.filter(e => e.team === ME).reduce((s, e) => s + e.pts, 0); return b === 1 ? '🟩' : b <= 3 ? '🟨' : p ? '🟦' : '⬛'; });
+    F = { pos, pts, st, drv, title, dChamp, perRound, build: me.build, seed: S.seed, mode, rounds: total() };
     show('results');
-    $('#finalBox').style.setProperty('--tc', build.color);
+    $('#finalBox').style.setProperty('--tc', me.build.color);
     $('#finalBox').innerHTML = `
       <div class="final-pos">${pos === 1 ? trophy() : `<span>P${pos}</span>`}<small>Constructors</small></div>
       <div class="final-main">
+        <div class="final-tag">${{ solo: `${D.season} season`, daily: `Daily challenge #${dailyNo()}`, career: `Career · ${D.season}`, friend: 'Friend challenge', h2h: 'Head-to-head' }[mode]}</div>
         <h1>${esc(title)}</h1>
-        <p class="lead">${esc(nameOf('YOU'))} ${pos === 1 ? 'win' : 'finish P' + pos + ' in'} the 2027 Constructors' Championship with ${pts} points. ${dChamp ? `<b>${esc(E.byDriver[champ.id].name)} is World Champion!</b>` : esc(line)}</p>
+        <p class="lead">${esc(nameOf(ME))} ${pos === 1 ? 'win' : 'finish P' + pos + ' in'} the ${D.season} Constructors' Championship with ${pts} points. ${dChamp ? `<b>${esc(champ && S.dStats[champ.id].name)} is World Champion!</b>` : esc(line)}</p>
         <div class="stats"><div><b>${st.wins}</b><span>Wins</span></div><div><b>${st.podiums}</b><span>Podiums</span></div><div><b>${st.poles}</b><span>Poles</span></div><div><b>${st.dnfs}</b><span>Retirements</span></div></div>
-        <div class="final-drivers">${drv.map(d => `<div>${helmet(build.color)}<span><b>${esc(d.name)}</b><span>P${d.pos} in the drivers' standings · ${d.pts} pts${d.wins ? ' · ' + d.wins + ' win' + (d.wins > 1 ? 's' : '') : ''}</span></span></div>`).join('')}</div>
+        <div class="final-drivers">${drv.map(d => `<div>${helmet(me.build.color)}<span><b>${esc(d.name)}</b><span>P${d.pos} in the drivers' standings · ${d.pts} pts${d.wins ? ' · ' + d.wins + ' win' + (d.wins > 1 ? 's' : '') : ''}</span></span></div>`).join('')}</div>
       </div>`;
-    $('#finalTeams').innerHTML = fin.teams.map((t, i) => `<li class="${t.id === 'YOU' ? 'mine' : ''}" style="--tc:${colorOf(t.id)}"><span class="p">${i + 1}</span><span class="n">${esc(nameOf(t.id))}</span><span class="w">${S.tStats[t.id].wins} W</span><span class="pts">${t.pts}</span></li>`).join('');
-    $('#finalDrivers').innerHTML = fin.drivers.map((d, i) => { const s = S.dStats[d.id]; return `<li class="${s.team === 'YOU' ? 'mine' : ''}" style="--tc:${colorOf(s.team)}"><span class="p">${i + 1}</span><span class="n">${esc(s.name)}</span><span class="w">${s.wins} W</span><span class="pts">${d.pts}</span></li>`; }).join('');
+    $('#finalTeams').innerHTML = fin.teams.map((t, i) => `<li class="${t.id === ME ? 'mine' : isHuman(t.id) ? 'opp' : ''}" style="--tc:${colorOf(t.id)}"><span class="p">${i + 1}</span><span class="n">${esc(nameOf(t.id))}</span><span class="w">${S.tStats[t.id].wins} W</span><span class="pts">${t.pts}</span></li>`).join('');
+    $('#finalDrivers').innerHTML = fin.drivers.map((d, i) => { const s = S.dStats[d.id]; return `<li class="${s.team === ME ? 'mine' : isHuman(s.team) ? 'opp' : ''}" style="--tc:${colorOf(s.team)}"><span class="p">${i + 1}</span><span class="n">${esc(s.name)}</span><span class="w">${s.wins} W</span><span class="pts">${d.pts}</span></li>`; }).join('');
     drawChart();
     drawCard();
+    renderExtras();
+    checkSeasonAchievements();
     if (pos === 1) { setTimeout(() => celebrate($('#finalBox'), 100), 200); SFX.fanfare(); setTimeout(() => SFX.cheer(), 500); } else if (pos <= 3) SFX.cheer();
-    track('season_complete', { position: pos, points: pts, wins: st.wins });
+    track('season_complete', { mode, position: pos, points: pts, wins: st.wins });
     countUp();
     fillAds();
+    $('#againBtn').hidden = mode === 'h2h' || mode === 'daily';
   }
   function countUp() {
     if (calm.matches) return;
@@ -694,24 +914,25 @@
   }
   function drawChart() {
     const top = S.final.teams.slice(0, 5).map(t => t.id);
-    if (!top.includes('YOU')) top.push('YOU');
-    const max = S.final.teams[0].pts || 1;
+    for (const h of S.humans) if (!top.includes(h)) top.push(h);
+    const max = S.final.teams[0].pts || 1, n = S.rounds.length;
     const L = 46, B = 286, T = 16, Rr = 884;
-    const x = i => L + (Rr - L) * (i / (D.races.length - 1));
+    const x = i => L + (Rr - L) * (i / Math.max(1, n - 1));
     const y = v => B - (B - T) * (v / max);
     const series = top.slice().reverse().map(id => {
       const pts = S.rounds.map(R => R.teams.find(t => t.id === id).pts);
-      return `<path d="${pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${colorOf(id)}" stroke-width="${id === 'YOU' ? 4.5 : 2.5}" ${id === 'YOU' ? '' : 'opacity=".8"'} stroke-linejoin="round"/>
-        <circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1])}" r="${id === 'YOU' ? 6 : 4}" fill="${colorOf(id)}"/>`;
+      return `<path d="${pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${colorOf(id)}" stroke-width="${isHuman(id) ? 4.5 : 2.5}" ${isHuman(id) ? '' : 'opacity=".8"'} stroke-linejoin="round"/>
+        <circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1])}" r="${isHuman(id) ? 6 : 4}" fill="${colorOf(id)}"/>`;
     }).join('');
     const grid = [0, 0.25, 0.5, 0.75, 1].map(k => `<line x1="${L}" x2="${Rr}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(max * k) + 4}" text-anchor="end" class="ax">${Math.round(max * k)}</text>`).join('');
-    const xl = D.races.map((r, i) => i % 3 === 0 || i === D.races.length - 1 ? `<text x="${x(i)}" y="${B + 24}" text-anchor="middle" class="ax">${r.flag}</text>` : '').join('');
+    const step = n > 12 ? 3 : 1;
+    const xl = D.races.slice(0, n).map((r, i) => i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${B + 24}" text-anchor="middle" class="ax">${r.flag}</text>` : '').join('');
     $('#ptsChart').innerHTML = grid + xl + series;
-    $('#chartLegend').innerHTML = top.map(id => `<span style="--tc:${colorOf(id)}" class="${id === 'YOU' ? 'mine' : ''}"><i></i>${esc(nameOf(id))}</span>`).join('');
+    $('#chartLegend').innerHTML = top.map(id => `<span style="--tc:${colorOf(id)}" class="${id === ME ? 'mine' : ''}"><i></i>${esc(nameOf(id))}</span>`).join('');
   }
-  $('#againBtn').onclick = () => startSeason();
-  $('#rebuildBtn').onclick = () => { show('build'); renderBuild(); driveIn(); fillAds(); };
-  $('#homeLink').onclick = e => { e.preventDefault(); auto = false; gen++; clearTimers(); playing = false; show('build'); renderBuild(); };
+  $('#againBtn').onclick = () => startSeason({ rounds: S?.n });
+  $('#rebuildBtn').onclick = () => { if (OPP) net.leave(); setMode(mode === 'daily' || mode === 'h2h' || mode === 'friend' ? 'solo' : mode); show('build'); renderBuild(); driveIn(); fillAds(); };
+  $('#homeLink').onclick = e => { e.preventDefault(); auto = false; gen++; clearTimers(); playing = false; $('#modal').hidden = true; show('build'); renderBuild(); renderModeBox(); };
 
   // ---------- share card ----------
   function carImage() {
@@ -731,7 +952,7 @@
     x.globalAlpha = 0.5; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
     for (let i = 0; i < W / 40; i++) { x.fillStyle = i % 2 ? '#fff' : '#e10600'; x.fillRect(i * 40, 0, 40, 16); }
     const font = (w, s) => `${w} ${s}px "Titillium Web", "Segoe UI", system-ui, sans-serif`;
-    x.fillStyle = '#fff'; x.font = font(700, 32); x.fillText('F1 TEAM BUILDER · 2027 SEASON', 70, 90);
+    x.fillStyle = '#fff'; x.font = font(700, 32); x.fillText(`BUILD YOUR F1 TEAM · ${D.season} SEASON`, 70, 90);
     let size = 92; x.font = font(900, size);
     const name = (build.name || 'My team').toUpperCase();
     while (x.measureText(name).width > 940 && size > 40) { size -= 4; x.font = font(900, size); }
@@ -764,7 +985,7 @@
     for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > max && line) { x.fillText(line, X, Y); Y += lh; line = w; } else line = t; }
     x.fillText(line, X, Y);
   }
-  const shareText = () => !F ? 'Build your own F1 team for the 2027 season:' : `My ${build.name || 'F1 team'} finished P${F.pos} in the 2027 F1 season with ${F.pts} points and ${F.st.wins} wins. Build your car and beat me:`;
+  const shareText = () => !F ? 'Build your own F1 team for the 2027 season:' : `My ${build.name || 'F1 team'} finished P${F.pos} in the ${D.season} F1 season with ${F.pts} points and ${F.st.wins} wins. Build your car and beat me:`;
   const blob = () => new Promise(r => $('#card').toBlob(r, 'image/png'));
   async function download() {
     const b = await blob();
@@ -809,5 +1030,381 @@
     });
   }
 
-  show('build'); renderBuild(); renderCalendar(); renderMute(); intent(); driveIn(); fillAds();
+  // =====================================================================
+  // Game modes: solo, daily challenge, career, friend challenge, head-to-head
+  // =====================================================================
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dailyNo = () => Math.floor((new Date(todayStr()) - new Date('2026-12-09')) / 864e5) + 1;
+  // Today's rules: a budget and one twist, the same for everyone.
+  function dailyRules() {
+    const r = E.rng(E.hash('daily', todayStr()));
+    const budget = 180 + Math.floor(r() * 11) * 5;
+    const pus = D.parts.pu.options;
+    const twists = [
+      () => { const pu = pus[Math.floor(r() * pus.length)]; return { text: `${pu.name} power only`, ok: b => b.pu === pu.id, pu: pu.id }; },
+      () => ({ text: 'No driver over $30M', ok: b => b.drivers.every(id => E.byDriver[id].price <= 30) }),
+      () => ({ text: 'At least one driver aged 23 or under', ok: b => b.drivers.some(id => E.byDriver[id].age <= 23) }),
+      () => ({ text: 'Rookie or average pit crew', ok: b => ['cr-rk', 'cr-av'].includes(b.crew) }),
+      () => ({ text: 'No S-tier parts', ok: b => !['pu-mer', 'ch-a', 'ae-hd', 'cr-el'].includes(b.pu) && b.chassis !== 'ch-a' && b.aero !== 'ae-hd' && b.crew !== 'cr-el' }),
+      () => ({ text: 'Mid-spec or Basic aero', ok: b => ['ae-md', 'ae-bs'].includes(b.aero) }),
+    ];
+    const tw = twists[Math.floor(r() * twists.length)]();
+    return { no: dailyNo(), date: todayStr(), budget, seed: E.hash('daily-season', todayStr()), ...tw };
+  }
+  let rules = null;   // daily rules when in daily mode
+  let friend = null;  // incoming challenge link data
+  function setMode(m) {
+    mode = m;
+    rules = m === 'daily' ? dailyRules() : null;
+    build.budget = m === 'daily' ? rules.budget : m === 'career' ? career.budget : undefined;
+    if (build.budget === undefined) delete build.budget;
+    save(); renderModeBox(); renderRatings();
+    document.body.dataset.mode = m;
+  }
+  const budget = () => E.budgetOf(build);
+  function ruleProblem() {
+    if (mode === 'daily' && rules && complete() && !rules.ok(build)) return `Today's rule: ${rules.text}`;
+    return null;
+  }
+
+  function renderModeBox() {
+    const best = store2.daily[todayStr()];
+    const cards = [];
+    if (friend) cards.push(`<div class="mcard friend"><div class="mc-ic">⚔️</div><div class="mc-body"><b>${esc(friend.n || 'A friend')} challenges you</b><p>They finished <b>P${friend.pos}</b> with <b>${friend.p} pts</b>. Same season, same weather, same luck. Beat it with your own build or theirs.</p>
+      <div class="mc-btns"><button class="btn primary sm" id="frUse">Use their car</button><button class="btn sm" id="frOwn">Build my own</button>${mode === 'friend' ? '<button class="btn sm ghost" id="frExit">Leave challenge</button>' : ''}</div></div></div>`);
+    if (mode === 'daily') {
+      cards.push(`<div class="mcard daily on"><div class="mc-ic">📅</div><div class="mc-body"><b>Daily challenge #${rules.no}</b><p>Budget <b>${money(rules.budget)}</b> · <b>${esc(rules.text)}</b> · same season for everyone today.${best ? ` Your best today: <b>${best.pts} pts (P${best.pos})</b>.` : ''}</p><div class="mc-btns"><button class="btn sm ghost" id="dExit">Back to free play</button></div></div></div>`);
+    } else if (mode === 'career') {
+      cards.push(`<div class="mcard career on"><div class="mc-ic">📈</div><div class="mc-body"><b>Career · ${D.season} season</b><p>Budget <b>${money(career.budget)}</b> from last year's finish. Drivers have aged a year and their ratings have moved. ${career.history.length ? 'Last: ' + career.history.slice(-3).map(h => `${h.year} P${h.pos}`).join(' · ') : ''}</p><div class="mc-btns"><button class="btn sm ghost" id="cExit">Leave career</button></div></div></div>`);
+    } else if (mode !== 'h2h' && mode !== 'friend') {
+      const r = dailyRules();
+      cards.push(`<div class="mcard daily"><div class="mc-ic">📅</div><div class="mc-body"><b>Daily challenge #${r.no}</b><p>${money(r.budget)} · ${esc(r.text)}${best ? ` · Best today: ${best.pts} pts` : ''}</p><div class="mc-btns"><button class="btn primary sm" id="dPlay">Play today's</button></div></div></div>`);
+      cards.push(`<div class="mcard h2h"><div class="mc-ic">🆚</div><div class="mc-body"><b>Race a friend live</b><p>Two teams, one season, in real time. Create a room and send the code.</p><div class="mc-btns"><button class="btn sm" id="hCreate">Create room</button><span class="or">or</span><input id="hCode" maxlength="5" placeholder="CODE" autocapitalize="characters" aria-label="Room code"><button class="btn sm" id="hJoin">Join</button></div></div></div>`);
+      if (career.year) cards.push(`<div class="mcard career"><div class="mc-ic">📈</div><div class="mc-body"><b>Career: ${career.year} season waiting</b><p>${career.history.map(h => `${h.year} P${h.pos}`).join(' · ')}</p><div class="mc-btns"><button class="btn sm" id="cResume">Continue career</button></div></div></div>`);
+    }
+    if (mode === 'h2h') cards.push(lobbyHTML());
+    $('#modeBox').innerHTML = cards.join('');
+  }
+  $('#modeBox').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'dPlay') { setMode('daily'); if (rules.pu) { build.pu = rules.pu; save(); renderBuild(); } toast(`Daily challenge: ${money(rules.budget)}, ${rules.text}`); }
+    if (b.id === 'dExit') setMode('solo');
+    if (b.id === 'cExit') { store2.careerActive = false; save2(); location.reload(); }
+    if (b.id === 'cResume') { store2.careerActive = true; save2(); location.reload(); }
+    if (b.id === 'frUse') { Object.assign(build, { pu: friend.b.pu, chassis: friend.b.ch, aero: friend.b.ae, crew: friend.b.cr, drivers: friend.b.d.filter(id => E.byDriver[id]) }); setMode('friend'); renderBuild(); toast('Their car is loaded. Same season, same luck.'); }
+    if (b.id === 'frOwn') { setMode('friend'); toast('Build your car. You race their exact season.'); }
+    if (b.id === 'frExit') { friend = null; history.replaceState(null, '', location.pathname); setMode('solo'); }
+    if (b.id === 'hCreate') net.create();
+    if (b.id === 'hJoin') net.join(($('#hCode').value || '').trim().toUpperCase());
+    if (b.id === 'hLeave') { net.leave(); setMode('solo'); }
+    if (b.id === 'hStart') net.start();
+    if (b.id === 'hCopy') { const link = SITE_URL + '?room=' + net.code; navigator.clipboard?.writeText(link).then(() => toast('Invite link copied'), () => toast(link)); }
+    if (b.dataset.len) { net.len = +b.dataset.len; net.push(); renderModeBox(); }
+  });
+
+  $('#startBtn').onclick = () => {
+    const prob = ruleProblem(); if (prob) return toast(prob);
+    if (mode === 'h2h') return toast(net.role === 'host' ? 'Start the head-to-head from the room panel' : 'Waiting for the host to start');
+    SFX.unlock(); SFX.rev();
+    const go = () => startSeason(mode === 'daily' ? { seed: rules.seed } : mode === 'friend' ? { seed: friend.s } : {});
+    const c = $('#carSvg');
+    if (calm.matches) return go();
+    c.querySelectorAll('.wheel').forEach(w => w.classList.add('spin'));
+    c.classList.remove('drive-in'); c.classList.add('drive-out');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => { c.classList.remove('drive-out'); go(); }, 900);
+  };
+
+  // ---------- career ----------
+  const PRIZE = [45, 38, 32, 27, 23, 20, 17, 14, 11, 8, 5, 0];
+  const ROOKIES = ['Luca Moretti', 'Jonas Berg', 'Mateo Ruiz', 'Kenji Arai', 'Theo Laurent', 'Oliver Grant', 'Rafael Costa', 'Nikolai Petrov', 'Sami Virtanen', 'Diego Herrera'];
+  const ovr = d => d.pace * 0.5 + d.craft * 0.25 + d.cons * 0.25;
+  const priceOf = d => Math.max(4, Math.round((ovr(d) - 80) * 3.4 + 5));
+  function nextCareerYear(pos) {
+    const r = E.rng(E.hash('career', career.year || D.season, pos, Date.now() & 0xffff));
+    const drivers = (career.drivers || D.drivers).map(d => ({ ...d }));
+    const teams = (career.teams || D.teams).map(t => ({ ...t, drivers: t.drivers.slice() }));
+    const retired = [];
+    for (const d of drivers) {
+      d.age++;
+      const k = d.age <= 23 ? 1.8 : d.age <= 27 ? 0.8 : d.age <= 32 ? 0 : d.age <= 36 ? -1 : -2;
+      for (const s of ['pace', 'craft', 'cons', 'wet']) d[s] = Math.max(70, Math.min(99, Math.round(d[s] + k + (r() - 0.5) * 2.4)));
+      d.price = priceOf(d);
+      if (d.age >= 38 && r() < 0.35 + (d.age - 38) * 0.1) retired.push(d.id);
+    }
+    let next = drivers.filter(d => !retired.includes(d.id));
+    for (const id of retired) {
+      const nm = ROOKIES[Math.floor(r() * ROOKIES.length)];
+      const nd = { id: nm.split(' ')[1].slice(0, 3).toUpperCase() + (career.year || 0) % 10, name: nm, nat: '', pace: 80 + Math.floor(r() * 6), craft: 76 + Math.floor(r() * 6), cons: 76 + Math.floor(r() * 6), wet: 76 + Math.floor(r() * 6), age: 19 + Math.floor(r() * 3) };
+      nd.price = priceOf(nd); next.push(nd);
+      teams.forEach(t => { t.drivers = t.drivers.map(x => x === id ? nd.id : x); });
+    }
+    teams.forEach(t => { t.car = Math.max(72, Math.min(96, +(t.car + (r() - 0.5) * 4).toFixed(1))); });
+    career.history.push({ year: career.year || D.season, pos, pts: F.pts, wins: F.st.wins });
+    Object.assign(career, { year: (career.year || D.season) + 1, budget: 200 + PRIZE[Math.min(11, pos - 1)], drivers: next, teams });
+    store2.career = career; store2.careerActive = true; save2();
+    if (career.history.length >= 2) unlock('career3');
+  }
+  function applyCareer() {
+    if (!store2.careerActive || !career.year) return false;
+    D.drivers.length = 0; career.drivers.forEach(d => D.drivers.push(d));
+    D.teamsOverride = career.teams; D.season = career.year;
+    E.reindex();
+    return true;
+  }
+
+  // ---------- friend challenge links ----------
+  const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64d = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+  function challengeLink() {
+    const b = F.build;
+    return SITE_URL + '?c=' + b64e({ v: 1, n: b.name || 'A friend', col: b.color, b: { pu: b.pu, ch: b.chassis, ae: b.aero, cr: b.crew, d: b.drivers }, s: F.seed, p: F.pts, pos: F.pos });
+  }
+  $('#chBtn').onclick = async () => {
+    if (!F) return;
+    const link = challengeLink(), text = `I scored ${F.pts} pts (P${F.pos}) in Build Your F1 Team. Same season, same luck: can you beat me?`;
+    if (navigator.share) { try { await navigator.share({ text, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text + ' ' + link); toast('Challenge link copied'); } catch { toast(link); }
+  };
+
+  // ---------- results extras ----------
+  function renderExtras() {
+    const parts = [];
+    if (mode === 'daily') {
+      const prev = store2.daily[rules.date];
+      if (!prev || F.pts > prev.pts) { store2.daily[rules.date] = { pts: F.pts, pos: F.pos }; save2(); }
+      unlock('daily');
+      const grid = F.perRound.join('');
+      const share = `Build F1 Daily #${rules.no} 🏎️\n${F.pts} pts · P${F.pos}\n${grid.slice(0, 12)}\n${grid.slice(12)}\n${SITE_URL}`;
+      parts.push(`<div class="panel daily-res"><h3>Daily challenge #${rules.no}</h3><div class="dgrid">${F.perRound.map(x => `<i>${x}</i>`).join('')}</div><p class="hint">🟩 win · 🟨 podium · 🟦 points · ⬛ no points. Best today: ${store2.daily[rules.date].pts} pts.</p><button class="btn primary sm" id="dShare">Share today's result</button></div>`);
+      setTimeout(() => { const b = $('#dShare'); if (b) b.onclick = async () => { if (navigator.share) { try { await navigator.share({ text: share }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(share); toast('Copied, paste it anywhere'); } catch { toast(share); } }; }, 0);
+    }
+    if (mode === 'friend' && friend) {
+      const diff = F.pts - friend.p;
+      if (diff > 0) unlock('friend');
+      parts.push(`<div class="panel vs ${diff > 0 ? 'won' : 'lost'}"><h3>Friend challenge</h3><p class="vs-big">${diff > 0 ? `You beat ${esc(friend.n)} by ${diff} pts! 🏆` : diff === 0 ? `Dead heat with ${esc(friend.n)}!` : `${esc(friend.n)} wins by ${-diff} pts`}</p><p class="hint">You: ${F.pts} pts (P${F.pos}) · ${esc(friend.n)}: ${friend.p} pts (P${friend.pos})</p></div>`);
+    }
+    if (mode === 'h2h' && OPP) {
+      const op = S.final.teams.find(t => t.id === OPP), oi = S.final.teams.indexOf(op) + 1, won = F.pts > op.pts;
+      if (won) unlock('h2h');
+      parts.push(`<div class="panel vs ${won ? 'won' : 'lost'}"><h3>Head-to-head</h3><p class="vs-big">${won ? `You beat ${esc(nameOf(OPP))}! 🏆` : F.pts === op.pts ? 'Dead heat!' : `${esc(nameOf(OPP))} wins this one`}</p><p class="hint">You: ${F.pts} pts (P${F.pos}) · ${esc(nameOf(OPP))}: ${op.pts} pts (P${oi})</p></div>`);
+    }
+    if (mode === 'solo' || mode === 'career') parts.push(`<div class="panel career-next"><h3>${mode === 'career' ? 'Career' : 'Start a career'}</h3><p>Take ${esc(nameOf(ME))} into <b>${D.season + 1}</b>. Prize money for P${F.pos}: <b>${money(200 + PRIZE[Math.min(11, F.pos - 1)])}</b> budget. Drivers age, young ones improve, veterans fade or retire.</p><button class="btn primary sm" id="cNext">Race the ${D.season + 1} season</button></div>`);
+    parts.push(`<div class="panel"><h3>Achievements <small>${Object.keys(store2.ach).length}/${ACH.length}</small></h3><div class="ach-grid sm">${achHTML()}</div></div>`);
+    $('#resultExtras').innerHTML = `<div class="extras">${parts.join('')}</div>`;
+    const cn = $('#cNext'); if (cn) cn.onclick = () => { if (mode !== 'career') { career = { history: [], budget: D.budget }; } nextCareerYear(F.pos); location.reload(); };
+  }
+
+  // ---------- achievements ----------
+  const ACH = [
+    ['first', '🏁', 'Lights out', 'Finish a season'],
+    ['champ', '🏆', 'World Champions', 'Win the Constructors\' title'],
+    ['double', '👑', 'The double', 'Win both titles in one season'],
+    ['win', '🥇', 'First win', 'Win a Grand Prix'],
+    ['onetwo', '✌️', 'One-two', 'Finish first and second in a Grand Prix'],
+    ['perfect', '💎', 'Perfect weekend', 'Pole, win and fastest lap in one race'],
+    ['monaco', '🇲🇨', 'Jewel in the crown', 'Win in Monaco'],
+    ['honda', '🔧', 'Underdog engine', 'Win a race with Honda power'],
+    ['underdog', '🐎', 'Giant killer', 'Win a race with car pace under 88'],
+    ['youth', '🌱', 'Next generation', 'Win with a driver aged 23 or under'],
+    ['undercut', '✂️', 'Undercut master', 'Make a successful undercut'],
+    ['scbox', '🟨', 'Safety car gamble', 'Gain from a safety car stop'],
+    ['bulletproof', '🛡️', 'Bulletproof', 'A full season without a retirement'],
+    ['frugal', '💰', 'Moneyball', 'Win the title spending under $200M'],
+    ['market', '✍️', 'Silly season', 'Sign a driver at the summer break'],
+    ['daily', '📅', 'Daily driver', 'Complete a daily challenge'],
+    ['friend', '⚔️', 'Bragging rights', 'Beat a friend\'s challenge'],
+    ['h2h', '🆚', 'Head-to-head winner', 'Beat a friend live'],
+    ['career3', '📈', 'Dynasty', 'Reach a third career season'],
+    ['predict', '🔮', 'Oracle', 'Score 20 prediction points'],
+  ].map(([id, icon, title, desc]) => ({ id, icon, title, desc }));
+  function unlock(id) {
+    if (store2.ach[id]) return;
+    store2.ach[id] = Date.now(); save2();
+    const a = ACH.find(x => x.id === id); if (!a) return;
+    const el = document.createElement('div'); el.className = 'ach-pop'; el.innerHTML = `<span>${a.icon}</span><div><small>Achievement unlocked</small><b>${esc(a.title)}</b></div>`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 3600);
+    SFX.fanfare(); renderAch(); track('achievement', { id });
+  }
+  const achHTML = () => ACH.map(a => `<div class="ach${store2.ach[a.id] ? ' got' : ''}" title="${esc(a.desc)}"><span>${a.icon}</span><b>${esc(a.title)}</b><small>${esc(a.desc)}</small></div>`).join('');
+  function renderAch() { $('#achGrid').innerHTML = achHTML(); $('#achCount').textContent = `${Object.keys(store2.ach).length}/${ACH.length}`; }
+  function checkRaceAchievements(R) {
+    const m = R.main.order, mine = m.filter(e => e.team === ME), win = mine.find(e => e.pos === 1);
+    const b = myBuild();
+    if (win) {
+      unlock('win');
+      if (R.race.name === 'Monaco') unlock('monaco');
+      if (b.pu === 'pu-hon') unlock('honda');
+      if (E.carRating(b, R.race.type) < 88) unlock('underdog');
+      if ((E.byDriver[win.driver]?.age || 99) <= 23) unlock('youth');
+      if (R.main.grid[0] === win.driver && R.main.fastest === win.driver) unlock('perfect');
+    }
+    if (m[0]?.team === ME && m[1]?.team === ME) unlock('onetwo');
+    for (const c of R.main.calls.filter(c => c.team === ME && c.result)) {
+      if (c.kind === 'pit' && c.choice === 'B' && c.result.delta > 0) unlock('undercut');
+      if (c.kind === 'sc' && c.choice === 'box' && c.result.delta > 0) unlock('scbox');
+    }
+  }
+  function checkSeasonAchievements() {
+    if (S.n < D.races.length && mode !== 'h2h') return;
+    unlock('first');
+    if (F.pos === 1) { unlock('champ'); if (E.cost(F.build) < 200) unlock('frugal'); if (F.dChamp) unlock('double'); }
+    if (F.st.dnfs === 0) unlock('bulletproof');
+  }
+
+  // ---------- predictions (real 2027 season) ----------
+  let REAL = { rounds: {} };
+  function predScore(round) {
+    const p = store2.pred[round], res = REAL.rounds[round]; if (!p || !res) return null;
+    let s = 0;
+    if (p.pole && p.pole === res.pole) s += 3;
+    ['p1', 'p2', 'p3'].forEach((k, i) => { if (!p[k]) return; if (res.order[i] === p[k]) s += 5; else if (res.order.slice(0, 3).includes(p[k])) s += 2; });
+    return s;
+  }
+  function renderPredict() {
+    const today = todayStr();
+    const grid = (D.teamsOverride || D.teams).flatMap(t => t.drivers).filter(id => E.byDriver[id]);
+    const total = D.races.reduce((s, r) => s + (predScore(r.round) || 0), 0);
+    if (total >= 20) unlock('predict');
+    $('#predScore').innerHTML = `<div><small>Your prediction points</small><b>${total}</b></div><div><small>Races scored</small><b>${Object.keys(REAL.rounds).length}</b></div><div><small>Next race</small><b>${(D.races.find(r => r.iso >= today) || {}).name || 'Season over'}</b></div>`;
+    $('#predList').innerHTML = D.races.map(r => {
+      const p = store2.pred[r.round] || {}, res = REAL.rounds[r.round], locked = r.iso <= today || !!res, sc = predScore(r.round);
+      const sel = (k, label) => `<label><small>${label}</small><select data-r="${r.round}" data-k="${k}" ${locked ? 'disabled' : ''}><option value="">–</option>${grid.map(id => `<option value="${id}" ${p[k] === id ? 'selected' : ''}>${esc(E.byDriver[id].name)}</option>`).join('')}</select></label>`;
+      return `<div class="pred${locked ? ' locked' : ''}" data-round="${r.round}">
+        <div class="pred-head"><span class="cal-flag">${r.flag}</span><div><b>${esc(r.name)} GP</b><small>R${r.round} · ${r.date} · ${esc(r.circuit)}</small></div>${miniTrack(r)}</div>
+        <div class="pred-sel">${sel('pole', 'Pole')}${sel('p1', 'Winner')}${sel('p2', '2nd')}${sel('p3', '3rd')}</div>
+        <div class="pred-foot">${res ? `<span>Result: ${res.order.slice(0, 3).map(id => code(id)).join(' · ')} · pole ${code(res.pole)}</span><b class="pts">+${sc} pts</b>` : locked ? '<span class="muted">Locked, waiting for the result</span>' : `<button class="btn sm ghost" data-odds="${r.round}">Show the odds</button><span class="odds" id="odds${r.round}"></span>`}</div>
+      </div>`;
+    }).join('');
+  }
+  $('#predList').addEventListener('change', e => {
+    const s = e.target.closest('select'); if (!s) return;
+    const r = s.dataset.r; store2.pred[r] = store2.pred[r] || {}; store2.pred[r][s.dataset.k] = s.value; save2(); SFX.click();
+  });
+  $('#predList').addEventListener('click', e => {
+    const b = e.target.closest('[data-odds]'); if (!b) return;
+    const o = E.raceOdds(+b.dataset.odds, 200);
+    $('#odds' + b.dataset.odds).innerHTML = `Win: ${o.win.slice(0, 4).map(x => `${code(x.id)} ${Math.round(x.p * 100)}%`).join(' · ')} — Pole: ${o.pole.slice(0, 3).map(x => `${code(x.id)} ${Math.round(x.p * 100)}%`).join(' · ')}`;
+  });
+  $('#predictTab').onclick = () => { if (playing) return toast('Finish the race first'); show('predict'); renderPredict(); fillAds(); track('predict_open'); };
+
+  // Real results move ratings: drivers who beat their expected finish gain pace, and their price follows.
+  function applyRealForm() {
+    const rounds = Object.values(REAL.rounds || {}); if (!rounds.length) return;
+    const ranked = D.drivers.slice().sort((a, b) => ovr(b) - ovr(a)).map(d => d.id);
+    const adj = {};
+    for (const res of rounds) (res.order || []).forEach((id, i) => {
+      const exp = ranked.indexOf(id); if (exp < 0) return;
+      adj[id] = Math.max(-4, Math.min(4, (adj[id] || 0) + Math.max(-1, Math.min(1, (exp - i) / 8))));
+    });
+    for (const d of D.drivers) if (adj[d.id]) { d.pace = Math.round(d.pace + adj[d.id]); d.form = adj[d.id]; d.price = Math.max(4, Math.round(d.price * (1 + adj[d.id] * 0.04))); }
+    E.reindex();
+  }
+  // ---------- live head-to-head (MQTT room, same transport as the IPL game) ----------
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const net = {
+    role: null, code: '', room: null, conn: null, len: 12, opp: null, oppPeer: null, started: false, status: '', waiters: [],
+    compact(b) { return { name: b.name || '', color: b.color, num: b.num, pu: b.pu, chassis: b.chassis, aero: b.aero, crew: b.crew, drivers: b.drivers }; },
+    mine: {},
+    push(patch = {}) {
+      Object.assign(net.mine, { host: net.role === 'host', build: net.compact(build), len: net.len }, patch);
+      if (net.room) net.room.presence(net.mine).catch(() => {});
+    },
+    async open(role, code) {
+      if (!window.MqttRoom) return toast('Live rooms need the website version');
+      net.role = role; net.code = code; net.status = 'Connecting…'; net.started = false; net.opp = null; net.mine = {};
+      setMode('h2h');
+      try {
+        if (!window.MqttRoom) throw new Error('no rooms');
+        const count = window.MqttRoom.brokers().length;
+        net.conn = await window.MqttRoom.open(role === 'host' ? {} : { index: CODE_CHARS.indexOf(code[0]) % count });
+        if (role === 'host') { // the first character records which broker worked
+          const firsts = [...CODE_CHARS].filter((_, i) => i % count === net.conn.index);
+          net.code = code = firsts[Math.floor(Math.random() * firsts.length)] + code.slice(1);
+        }
+        net.room = net.conn.room('bf1-' + code);
+        net.room.onPeers(({ peers }) => {
+          const other = peers.filter(p => !p.isMe && p.presence && p.presence.build).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+          net.opp = other ? other.presence : null;
+          net.status = other ? '' : 'Waiting for your friend to join…';
+          if (net.opp?.start && !net.started && net.role === 'guest') net.begin(net.opp.start);
+          net.waiters = net.waiters.filter(w => !w.check());
+          if (document.body.dataset.screen === 'build') renderModeBox();
+        });
+        net.status = 'Waiting for your friend to join…';
+        net.push();
+        try { history.replaceState(null, '', '?room=' + net.code); } catch {}
+        track(role === 'host' ? 'h2h_create' : 'h2h_join');
+      } catch (e) { net.status = 'Could not reach the room server. Check your connection and try again.'; }
+      renderModeBox();
+    },
+    create() { net.open('host', Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('')); },
+    join(code) { if (!/^[A-Z2-9]{5}$/.test(code)) return toast('Enter the 5-character room code'); net.open('guest', code); },
+    async leave() { try { await net.room?.leave(); net.conn?.close(); } catch {} Object.assign(net, { role: null, room: null, conn: null, opp: null, started: false }); try { history.replaceState(null, '', location.pathname); } catch {} },
+    start() {
+      if (!net.opp) return toast('Your friend has not joined yet');
+      const ob = net.opp.build;
+      if (!(ob.pu && ob.chassis && ob.aero && ob.crew && ob.drivers?.length === 2)) return toast(`${ob.name || 'Your friend'} hasn't finished their car`);
+      if (E.cost(ob) > D.budget) return toast(`${ob.name || 'Your friend'} is over budget`);
+      if (!complete() || E.cost(build) > D.budget) return toast('Finish your own car within budget first');
+      if (build.drivers.some(id => ob.drivers.includes(id))) return toast('You both signed the same driver: one of you must swap');
+      const st = { seed: (Math.random() * 2 ** 31) >>> 0, len: net.len, H: net.compact(build), G: ob };
+      net.push({ start: st });
+      net.begin(st);
+    },
+    begin(st) {
+      net.started = true;
+      const me = net.role === 'host' ? 'H' : 'G', opp = me === 'H' ? 'G' : 'H';
+      Object.assign(build, net.compact(st[me])); save();
+      SFX.unlock(); SFX.rev();
+      startSeason({ me, opp, seed: st.seed, rounds: st.len, humans: [{ id: 'H', build: JSON.parse(JSON.stringify(st.H)) }, { id: 'G', build: JSON.parse(JSON.stringify(st.G)) }] });
+    },
+    sendPlan(r, p) { net.push({ plan: { r, p } }); },
+    sendCalls(r, l) { net.push({ calls: { r, l } }); },
+    sendUpg(u) { net.push({ upg: u }); },
+    // Wait for the friend's plan / calls for a round (or upgrades). After 90 s, carry on with defaults.
+    waitFor(kind, r) {
+      return new Promise(res => {
+        const read = () => { const o = net.opp; if (!o) return undefined; if (kind === 'upg') return o.upg; const v = o[kind]; return v && v.r === r ? (kind === 'plan' ? v.p : v.l) : undefined; };
+        const w = { check: () => { const v = read(); if (v !== undefined) { clearTimeout(w.t); res(v); return true; } return false; } };
+        if (w.check()) return;
+        w.t = setTimeout(() => {
+          net.waiters = net.waiters.filter(x => x !== w);
+          toast(`${nameOf(OPP)} isn't responding: using their default plan`);
+          const ob = teamObj(OPP).build;
+          res(kind === 'plan' ? { mode: 'balanced', ...JSON.parse(JSON.stringify(E.STANDARD)) } : kind === 'upg' ? E.autoUpgrade(ob) : []);
+        }, 90000);
+        net.waiters.push(w);
+      });
+    },
+  };
+  function lobbyHTML() {
+    const o = net.opp?.build, ok = b => b && b.pu && b.chassis && b.aero && b.crew && b.drivers?.length === 2;
+    const team = (b, who) => b ? `<div class="lob-team" style="--tc:${b.color}"><b>${esc(b.name || who)}</b><small>${ok(b) ? `${money(E.cost(b))} · ${b.drivers.map(id => E.byDriver[id]?.name.split(' ').slice(-1)[0]).join(' & ')}` : 'Still building…'}</small>${ok(b) && E.cost(b) > D.budget ? '<em>Over budget</em>' : ok(b) ? '<em class="ok">Ready</em>' : ''}</div>` : `<div class="lob-team empty"><b>${who}</b><small>Not here yet</small></div>`;
+    return `<div class="mcard h2h on"><div class="mc-ic">🆚</div><div class="mc-body">
+      <b>Head-to-head room <span class="code">${esc(net.code)}</span></b>
+      <p>${net.status || (net.role === 'host' ? 'Both cars ready? Pick a season length and start.' : 'The host starts the season when both cars are ready.')}</p>
+      <div class="lob">${team(build, 'You')}<span class="vs">VS</span>${team(o, 'Friend')}</div>
+      <div class="mc-btns">
+        ${net.role === 'host' ? `<span class="lbl" style="margin:0">Season</span>${[6, 12, 24].map(n => `<button class="btn sm ${net.len === n ? 'on' : ''}" data-len="${n}">${n} races</button>`).join('')}<button class="btn primary sm" id="hStart">Start head-to-head</button>` : `<span class="hint" style="margin:0">Season: ${net.opp?.len || '?'} races</span>`}
+        <button class="btn sm" id="hCopy">Copy invite link</button><button class="btn sm ghost" id="hLeave">Leave</button>
+      </div></div></div>`;
+  }
+
+  // ---------- start-up ----------
+  const careerOn = applyCareer();
+  rebuildTeamOf();
+  build.drivers = (build.drivers || []).filter(id => E.byDriver[id]).slice(0, 2);
+  if (careerOn) mode = 'career';
+  const q = new URLSearchParams(location.search);
+  try { if (q.get('c')) { friend = b64d(q.get('c')); mode = 'friend'; } } catch { friend = null; }
+  setMode(mode);
+  document.querySelectorAll('.brand .yr, .yr-now').forEach(el => { el.textContent = D.season; });
+  show('build'); renderBuild(); renderCalendar(); renderMute(); renderAch(); intent(); driveIn(); fillAds();
+  if (q.get('room')) { $('#hCode') && ($('#hCode').value = q.get('room').toUpperCase()); net.join(q.get('room').toUpperCase()); }
+  fetch('data/results-2027.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.rounds || careerOn) return;
+    REAL = j;
+    if (Object.keys(j.rounds).length) { applyRealForm(); renderDrivers(); renderRatings(); }
+  }).catch(() => {});
 })();
