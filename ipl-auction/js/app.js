@@ -24,7 +24,6 @@
   const swatch = id => `<span class="swatch" style="background:${TEAM[id].color};color:${TEAM[id].ink}">${id}</span>`;
 
   // ---------- state ----------
-  let game = load();
   let prefs = Object.assign({ speed: 1, sound: false, sort: 'az' }, (() => { try { return safeParse(localStorage.getItem(PREF)); } catch { return {}; } })());
   let picked = [];
   let paused = false;
@@ -33,14 +32,22 @@
   let shownLot = null; // the lot on the card (kept after the hammer for display)
   let lastEvent = null;
   let squadTeam = null;
+  // Private room state (see the "private rooms" section).
+  const net = { role: null, code: null, ch: null, filter: false, name: '', myTeam: null, lastSeq: {}, teamOf: {}, seq: 0, unsub: [], lastSnap: '', hostSeen: 0 };
+  const G = window.AuctionGrades;
+  let game = load();
 
   function safeParse(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
   function load() {
     let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
     const g = safeParse(raw);
+    if (g && g.v === 1 && g.queue && g.net) { g.humans = g.proxyTeam ? [g.proxyTeam] : []; delete g.net; } // a room cannot be resumed alone
     return g && g.v === 1 && g.queue ? g : null;
   }
-  function save() { try { game ? localStorage.setItem(KEY, JSON.stringify(game)) : localStorage.removeItem(KEY); } catch {} }
+  function save() {
+    if (net.role === 'client') return; // a room guest only mirrors the host's game
+    try { game ? localStorage.setItem(KEY, JSON.stringify(game)) : localStorage.removeItem(KEY); } catch {}
+  }
   function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch {} }
 
   // In-page confirm (native dialogs are blocked in some embeds).
@@ -84,14 +91,15 @@
   function go(r) { if (location.hash !== '#' + r) location.hash = r; else onRoute(); }
   function onRoute() {
     const r = (location.hash || '#teams').slice(1);
-    const known = ['teams', 'room', 'squad', 'players', 'results', 'how'];
+    const known = ['teams', 'room', 'squad', 'players', 'results', 'how', 'lobby'];
     route = known.includes(r) ? r : 'teams';
     const view = route === 'how' ? 'teams' : route;
     $$('[data-view]').forEach(s => (s.hidden = s.dataset.view !== view));
     $$('.tabs a').forEach(a => a.dataset.tab === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     if (view === 'teams') renderTeams();
     if (view === 'room') { renderRoom(); schedule(400); }
-    else clearTimeout(timer); // the clock only runs while you are in the room
+    else if (net.role !== 'host') clearTimeout(timer); // solo: the clock only runs while you are in the room
+    if (view === 'lobby') renderLobby();
     if (view === 'squad') renderSquad();
     if (view === 'players') renderPlayers();
     if (view === 'results') renderResults();
@@ -102,6 +110,7 @@
 
   // ---------- team picker ----------
   function renderTeams() {
+    renderNetBox();
     const box = $('#resumeBox');
     if (game) {
       const who = game.humans.join(', ') || 'Spectator';
@@ -145,7 +154,7 @@
   $('#teamSort').onchange = e => { prefs.sort = e.target.value; savePrefs(); renderTeams(); };
   $('#startBtn').onclick = async () => {
     if (game && game.phase !== 'done' && !(await ask('Start a new auction? Your current one will be lost.', 'Start new'))) return;
-    game = E.newGame({ humans: picked.slice(), shuffle: $('#optShuffle').checked });
+    game = E.newGame({ humans: picked.slice() });
     shownLot = null; lastEvent = null; paused = false;
     save();
     go('room');
@@ -156,13 +165,15 @@
   const GOING = { 1: 1100, 2: 800, 3: 700 }; // the auctioneer's call always gets time on screen
   function schedule(ms) {
     clearTimeout(timer);
-    if (!game || game.phase === 'done' || paused || route !== 'room') return;
+    if (!game || game.phase === 'done' || paused || net.role === 'client') return;
+    if (route !== 'room' && net.role !== 'host') return;
     timer = setTimeout(tick, ms);
   }
   function humansIn() { return game.lot ? E.activeHumans(game).length > 0 : false; }
 
   function tick() {
-    if (!game || paused || route !== 'room') return;
+    if (!game || paused || net.role === 'client') return;
+    if (route !== 'room' && net.role !== 'host') return;
     if (!game.lot) {
       const ev = E.startLot(game);
       if (ev.type === 'done') { finish(); return; }
@@ -198,6 +209,7 @@
   function finish() {
     clearTimeout(timer);
     save();
+    broadcast();
     toast('Auction complete');
     go('results');
   }
@@ -253,7 +265,6 @@
     const setIdx = DATA.sets.indexOf(p.set) + 1;
     $('#lotMeta').textContent = `${progressText()} · Set ${setIdx} of ${DATA.sets.length} · ${paused ? 'Paused' : speedName()}`;
     $('#progressBar').style.width = (100 * game.idx / game.queue.length) + '%';
-    $('#lotSet').textContent = `${p.set} · #${p.sr}`;
     const nameEl = $('#lotName');
     if (nameEl.dataset.pid !== p.id) { nameEl.dataset.pid = p.id; nameEl.classList.remove('deal'); void nameEl.offsetWidth; nameEl.classList.add('deal'); }
     nameEl.textContent = p.name;
@@ -261,8 +272,7 @@
     renderCard(p);
     renderSeats(p, lot, hammered);
     $('#lotChips').innerHTML = [
-      ROLE_ONE[p.role], p.country, p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped',
-      `Base ${fmt(p.base)}`, `Rating ${p.rating}`,
+      p.country, p.cap === 'C' ? 'Capped' : p.cap === 'A' ? 'Associate' : 'Uncapped', `Base ${fmt(p.base)}`,
     ].map(c => `<span class="chip">${esc(c)}</span>`).join('') + (p.overseas ? '<span class="chip">✈ Overseas</span>' : '');
 
     const star = $('#starBtn');
@@ -278,7 +288,7 @@
     if (bidEl.dataset.v !== String(shown)) { bidEl.classList.remove('bump'); void bidEl.offsetWidth; bidEl.classList.add('bump'); }
     bidEl.dataset.v = shown;
     bidEl.textContent = fmt(shown);
-    $('#leader').innerHTML = leader ? `${paddle(leader)}<span>${game.humans.includes(leader) ? 'Your paddle' : esc(TEAM[leader].name)}</span>` : '<span class="muted">No paddles up yet</span>';
+    $('#leader').innerHTML = leader ? `${paddle(leader)}<span>${myTeams().includes(leader) ? 'Your paddle' : esc(TEAM[leader].name) + (netName(leader) ? ' · ' + esc(netName(leader)) : '')}</span>` : '<span class="muted">No paddles up yet</span>';
 
     const call = $('#callLine');
     const bar = $('#callBar');
@@ -309,9 +319,9 @@
       bar.classList.add('going');
       call.textContent = lastEvent.n === 1 ? (leader ? `Going once… ${fmt(lot.bid)} to ${leader}` : 'Any bids? Going once…') : (leader ? `Going twice… ${fmt(lot.bid)} to ${leader}` : 'Last call… going twice…');
     } else if (lastEvent?.type === 'wait') {
-      call.textContent = leader ? 'Your call: bid or pass' : 'Your call: open the bidding or pass';
+      call.textContent = net.role ? 'Waiting on the players still in…' : leader ? 'Your call: bid or pass' : 'Your call: open the bidding or pass';
     } else if (lastEvent?.type === 'bid') {
-      call.textContent = `${TEAM[lastEvent.team].name} ${lastEvent.auto ? '(auto-bid) ' : ''}bids ${fmt(lastEvent.amt)}`;
+      call.textContent = `${TEAM[lastEvent.team].name}${netName(lastEvent.team) ? ' (' + netName(lastEvent.team) + ')' : ''} ${lastEvent.auto ? 'auto-bids' : 'bids'} ${fmt(lastEvent.amt)}`;
     } else if (lot && !leader) {
       call.textContent = `Opening at base price ${fmt(p.base)}…`;
     } else call.innerHTML = '&nbsp;';
@@ -321,6 +331,12 @@
     renderUpNext();
     renderLog();
     $('#pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+    // In a private room only the host runs the clock, and nobody can skip ahead for everyone.
+    $('.toolbar').hidden = net.role === 'client';
+    $('#skipSetBtn').hidden = $('#moreBtn').parentElement.hidden = net.role === 'host';
+    $('#roomTag').hidden = !net.role;
+    if (net.role) $('#roomTag').textContent = `Room ${net.code} · ${roomPeers().length} here`;
+    broadcast();
     $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === prefs.speed)));
     $('#sound').textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off');
   }
@@ -340,7 +356,7 @@
     el.dataset.pid = p.id;
     el.className = 'pcard';
     el.style.setProperty('--rc', ROLE_TINT[p.role]);
-    el.innerHTML = `<div class="pc-top">${esc(p.set)}</div><svg viewBox="0 0 64 64" aria-hidden="true">${ICON[p.role]}</svg><div class="pc-role">${ROLE_SHORT[p.role]}</div>${p.overseas ? '<div class="pc-os">OS</div>' : ''}`;
+    el.innerHTML = `<div class="pc-top"><span class="pc-no">#${p.sr}</span><span>${esc(p.set)}</span></div><svg viewBox="0 0 64 64" aria-hidden="true">${ICON[p.role]}</svg><div class="pc-role">${ROLE_SHORT[p.role]}</div>${p.overseas ? '<div class="pc-os">OS</div>' : ''}`;
     void el.offsetWidth; el.classList.add('deal');
   }
 
@@ -359,33 +375,43 @@
       else if (why || mb < amt) inHand = false;
       else inHand = human ? !lot.passed.includes(t.id) : (lot.vals[t.id] || 0) >= amt;
       const raised = lead && lastEvent?.type === 'bid' && lastEvent.team === t.id;
-      const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', human ? 'me' : ''].join(' ');
+      const mineT = myTeams().includes(t.id);
+      const friend = human && !mineT ? (netName(t.id) || 'Friend') : '';
+      const cls = ['desk', lead ? 'lead' : '', raised ? 'raised' : '', inHand ? '' : 'folded', mineT ? 'me' : '', friend ? 'friend' : ''].join(' ');
       const open = 25 - E.count(game, t.id), os = 8 - E.overseasCount(game, t.id);
       return `<div class="${cls}" style="--c:${t.color}" title="${esc(t.name)} · ${lead ? 'highest bid' : inHand ? 'still in' : 'out for this player'}">
         ${paddle(t.id)}
-        <div class="desk-info"><b>${t.id}</b><span class="p">${fmt(s.purse)}</span><small>${open} slots · ${os} OS</small><small>${why ? esc(why.split(' (')[0]) : 'max ' + fmt(mb)}</small></div>
+        <div class="desk-info"><b>${t.id}</b>${friend ? `<span class="fr">${esc(friend)}</span>` : ''}<span class="p">${fmt(s.purse)}</span><small>${open} slots · ${os} OS</small><small>${why ? esc(why.split(' (')[0]) : 'max ' + fmt(mb)}</small></div>
       </div>`;
     }).join('');
   }
 
-  const speedName = () => ({ 1: '1× speed', 2: '2× speed', 3: 'Instant' })[prefs.speed];
+  const speedName = () => ({ 1: '1× speed', 2: '2× speed', 3: 'Instant' })[net.role === 'client' ? net.hostSpeed || 1 : prefs.speed];
 
+  // The teams this screen controls: all humans on one device, or just your own in a private room.
+  function myTeams() {
+    if (!game) return [];
+    if (net.role) return game.humans.includes(net.myTeam) ? [net.myTeam] : [];
+    return game.humans;
+  }
   function renderControls(p, lot, hammered) {
     const box = $('#humanControls');
-    if (!game.humans.length) { box.innerHTML = '<p class="hint">You are watching. Computer teams bid on everyone.</p>'; return; }
+    const mine = myTeams();
+    if (!mine.length) { box.innerHTML = `<p class="hint">${net.role ? 'You are watching this room.' : 'You are watching. Computer teams bid on everyone.'}</p>`; return; }
     const live = lot && game.lot === lot && !hammered;
     const amt = live ? E.nextAmount(game) : p.base;
-    box.innerHTML = game.humans.map(h => {
+    box.innerHTML = mine.map(h => {
       const why = E.eligible(game, h, p);
       const max = E.maxBid(game, h);
       const leading = live && lot.leader === h;
       const passed = live && lot.passed.includes(h);
+      const sent = net.role === 'client' && net.pending && net.pending.l === p.sr && net.pending.m === amt;
       let note = `Purse ${fmt(game.teams[h].purse)} · max bid ${fmt(Math.max(0, max))} · squad ${E.count(game, h)}/25 · overseas ${E.overseasCount(game, h)}/8`;
-      if (game.starred[p.id]) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
-      const disabled = !live || leading || !!why || max < amt;
-      const label = leading ? 'Your paddle is up' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
+      if (game.starred[p.id] && game.proxyTeam === h) note += ` · auto-bid up to ${fmt(game.starred[p.id])}`;
+      const disabled = !live || leading || !!why || max < amt || sent;
+      const label = sent ? 'Paddle up…' : leading ? 'Your paddle is up' : why ? why : max < amt ? 'Over your max' : passed ? `Back in at ${fmt(amt)}` : `Bid ${fmt(amt)}`;
       return `<div class="human-row">
-        ${game.humans.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
+        ${mine.length > 1 ? `<span class="who">${swatch(h)}</span>` : ''}
         <button class="btn primary bid-btn" data-bid="${h}" ${disabled ? 'disabled' : ''}>${label}</button>
         <button class="btn pass-btn" data-pass="${h}" ${!live || passed || leading ? 'disabled' : ''}>${passed ? 'Passed' : 'Pass'}</button>
         <span class="note">${note}</span>
@@ -393,8 +419,15 @@
     }).join('');
   }
   $('#humanControls').addEventListener('click', e => {
-    const b = e.target.closest('[data-bid]'); if (b) return doBid(b.dataset.bid);
-    const p = e.target.closest('[data-pass]'); if (p) return doPass(p.dataset.pass);
+    const b = e.target.closest('[data-bid]');
+    const p = e.target.closest('[data-pass]');
+    if (net.role === 'client') {
+      if (b) sendAct('bid');
+      if (p) sendAct('pass');
+      return;
+    }
+    if (b) return doBid(b.dataset.bid);
+    if (p) return doPass(p.dataset.pass);
   });
 
   function renderHistory(lot) {
@@ -431,6 +464,7 @@
   function toggleStar(pid) {
     if (!game || !pid) return;
     if (pid in game.starred) delete game.starred[pid]; else game.starred[pid] = 0;
+    if (net.role === 'client') net.stars = game.starred;
     save(); if (route === 'room') renderRoom(); if (route === 'players') renderPlayers();
   }
 
@@ -449,19 +483,311 @@
   $('#restartBtn').onclick = async () => {
     menu.hidden = true;
     if (!(await ask('Throw away this auction and pick again?', 'Restart'))) return;
+    if (net.role) { leaveRoom(); return; }
     clearTimeout(timer); game = null; save(); picked = []; go('teams');
   };
 
   document.addEventListener('keydown', e => {
     if (route !== 'room' || !game || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey) return;
-    const me = game.humans[0];
+    const me = myTeams()[0];
+    if (net.role === 'client') {
+      if (e.key === 'b' && me) sendAct('bid');
+      else if (e.key === 'p' && me) sendAct('pass');
+      else if (e.key === 's') toggleStar(currentPid());
+      return;
+    }
     if (e.key === 'b' && me) doBid(me);
     else if (e.key === 'p' && me) doPass(me);
     else if (e.key === ' ') { e.preventDefault(); togglePause(); }
     else if (['1', '2', '3'].includes(e.key)) setSpeed(+e.key);
     else if (e.key === 's') toggleStar(currentPid());
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else if (route === 'room') schedule(500); });
+  document.addEventListener('visibilitychange', () => { if (net.role === 'host') return; if (document.hidden) clearTimeout(timer); else if (route === 'room') schedule(500); });
+
+  // ---------- private rooms (2 to 10 players online) ----------
+  /*
+   * Uses the page's live "room" capability when it is hosted on claude.ai.
+   * Presence only: each person publishes one small object. The host's object
+   * carries the whole auction (st); a player's carries their name, team and
+   * their latest action (a). The host runs the engine and applies actions;
+   * guests rebuild the game from the host's snapshot (the queue comes from the seed).
+   */
+  let roomApi = null, roomChecked = false;
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('room').then(r => { roomApi = r; }).catch(() => {}).finally(() => { roomChecked = true; if (route === 'teams') renderNetBox(); });
+    } else roomChecked = true;
+  } catch { roomChecked = true; }
+
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 18);
+
+  function roomPeers() {
+    if (!net.ch) return [];
+    return net.ch.peers().filter(p => p.presence && p.presence.g === 'ipl27' && (!net.filter || p.presence.rc === net.code));
+  }
+  // Display name of the person playing a team in this room (untrusted text: always escape).
+  function netName(team) {
+    if (!net.role) return '';
+    const p = roomPeers().find(x => (net.teamOf[x.peer] || x.presence.tm) === team && !x.isMe);
+    return p ? cleanName(p.presence.nm) : '';
+  }
+
+  function renderNetBox() {
+    const box = $('#netBox');
+    if (!box) return;
+    if (net.role) {
+      box.innerHTML = `<div class="card net-card"><div><b>You are in room ${esc(net.code)}</b><div class="hint" style="margin:2px 0 0">${net.role === 'host' ? 'You are the host.' : 'Waiting for the host.'}</div></div><a class="btn primary" href="#${game && net.started ? 'room' : 'lobby'}">Back to the room</a></div>`;
+      return;
+    }
+    if (!roomChecked) { box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Checking whether rooms are available here…</div></div></div>'; return; }
+    if (!roomApi) {
+      box.innerHTML = '<div class="card net-card"><div><b>Private room</b><div class="hint" style="margin:2px 0 0">Online rooms need the version of this game hosted on claude.ai. Here you can still play on one device with "Same device".</div></div></div>';
+      return;
+    }
+    box.innerHTML = `<div class="card net-card">
+      <div class="net-intro"><b>Play with friends online</b><div class="hint" style="margin:2px 0 0">Create a private room for 2 to 10 players, or join one with its code.</div></div>
+      <div class="net-form">
+        <input id="netName" maxlength="18" placeholder="Your name" aria-label="Your name" value="${esc(net.name || prefs.name || '')}">
+        <button class="btn primary" id="netCreate">Create room</button>
+        <input id="netCode" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters">
+        <button class="btn" id="netJoin">Join</button>
+      </div>
+    </div>`;
+    $('#netCreate').onclick = () => enterRoom(newCode(), 'host');
+    $('#netJoin').onclick = () => {
+      const code = $('#netCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 5) { toast('Room codes have 5 letters or digits'); return; }
+      enterRoom(code, 'player');
+    };
+  }
+
+  async function enterRoom(code, role) {
+    const name = cleanName($('#netName')?.value);
+    if (!name) { toast('Add your name first'); $('#netName')?.focus(); return; }
+    prefs.name = name; savePrefs();
+    if (role === 'host' && game && game.phase !== 'done' && !(await ask('Hosting a room ends the auction you have in progress here. Continue?', 'Host room'))) return;
+    let ch = null, filter = false;
+    try { ch = await roomApi.join('ipl27-' + code.toLowerCase()); }
+    catch (e) { ch = roomApi; filter = true; } // fall back to the shared lobby, filtered by code
+    Object.assign(net, { role, code, ch, filter, name, myTeam: null, lastSeq: {}, teamOf: {}, seq: 0, lastSnap: '', started: false, hostSeen: Date.now(), pending: null, stars: {} });
+    clearTimeout(timer);
+    if (role === 'client' || role === 'player') net.role = 'client';
+    await ch.presence({ g: 'ipl27', rc: code, nm: name, rl: role === 'host' ? 'host' : 'player', tm: null, a: null, st: null }).catch(() => {});
+    net.unsub.push(ch.onPeers(onPeersChange, () => { toast('Lost the connection to the room'); }));
+    go('lobby');
+  }
+
+  async function leaveRoom(silent) {
+    net.unsub.forEach(u => { try { u(); } catch {} });
+    net.unsub = [];
+    try { if (net.filter) await net.ch.presence({ g: null, rc: null, nm: null, rl: null, tm: null, a: null, st: null }); else await net.ch.leave(); } catch {}
+    const wasClient = net.role === 'client';
+    Object.assign(net, { role: null, code: null, ch: null, started: false, myTeam: null });
+    clearTimeout(timer);
+    if (wasClient) { game = load(); shownLot = null; lastEvent = null; }
+    else if (game && game.net) { delete game.net; game.humans = game.proxyTeam ? [game.proxyTeam] : []; save(); }
+    if (!silent) toast('You left the room');
+    go('teams');
+  }
+
+  function renderLobby() {
+    const box = $('#lobbyBody');
+    if (!net.role) { go('teams'); return; }
+    const peers = roomPeers();
+    const host = peers.find(p => p.presence.rl === 'host');
+    const taken = {};
+    peers.forEach(p => { if (p.presence.tm && !p.isMe) taken[p.presence.tm] = cleanName(p.presence.nm) || 'Someone'; });
+    const players = peers.filter(p => p.presence.rl);
+    const picked = players.filter(p => p.presence.tm);
+    const dupes = picked.length !== new Set(picked.map(p => p.presence.tm)).size;
+    const ready = players.length >= 2 && players.length <= 10 && picked.length === players.length && !dupes;
+    const why = players.length < 2 ? 'Waiting for at least one friend to join' : players.length > 10 ? 'Rooms hold at most 10 players' : picked.length < players.length ? 'Waiting for everyone to pick a franchise' : dupes ? 'Two players picked the same franchise' : 'Everyone is ready';
+    box.innerHTML = `
+      <div class="lobby-head card">
+        <div>
+          <div class="h3">Private room</div>
+          <div class="room-code">${esc(net.code)}</div>
+          <div class="hint">Friends open this page, choose Join and enter this code. 2 to 10 players; the computer plays every franchise nobody picks.</div>
+        </div>
+        <div class="row gap-s"><button class="btn" id="copyCode">Copy code</button><button class="btn ghost danger" id="leaveRoom">Leave room</button></div>
+      </div>
+      <div class="lobby-grid">
+        <div class="card">
+          <h3 class="h3">Players · ${players.length}/10</h3>
+          <ol class="log">${players.map(p => `<li><span class="name">${esc(cleanName(p.presence.nm) || 'Someone')}${p.isMe ? ' <span class="muted">(you)</span>' : ''}${p.presence.rl === 'host' ? ' <span class="chip">Host</span>' : ''}</span>${p.presence.tm && TEAM[p.presence.tm] ? swatch(p.presence.tm) : '<span class="muted">picking…</span>'}</li>`).join('')}</ol>
+          ${!host && net.role === 'client' ? '<p class="hint">No host in this room yet. Check the code with whoever created it.</p>' : ''}
+        </div>
+        <div class="card">
+          <h3 class="h3">Pick your franchise</h3>
+          <div class="pick-grid">${DATA.teams.map(t => `<button class="pick${net.myTeam === t.id ? ' on' : ''}" data-pick="${t.id}" ${taken[t.id] ? 'disabled' : ''} title="${esc(t.name)}">${paddle(t.id)}<span>${taken[t.id] ? esc(taken[t.id]) : fmt(t.purse)}</span></button>`).join('')}</div>
+        </div>
+      </div>
+      ${net.role === 'host' ? `<div class="start-bar"><button class="btn primary lg" id="roomStart" ${ready ? '' : 'disabled'}>Start auction</button></div><p class="hint" style="text-align:center">${why}</p>` : `<p class="hint" style="text-align:center">${net.myTeam ? 'Ready. The host will start the auction.' : 'Pick a franchise, then wait for the host to start.'}</p>`}`;
+    $('#copyCode').onclick = async () => { try { await navigator.clipboard.writeText(net.code); toast('Code copied'); } catch { toast(`The code is ${net.code}`); } };
+    $('#leaveRoom').onclick = () => leaveRoom();
+    $$('[data-pick]', box).forEach(b => b.onclick = () => {
+      net.myTeam = b.dataset.pick;
+      net.ch.presence({ tm: net.myTeam }).catch(() => {});
+      renderLobby();
+    });
+    const st = $('#roomStart');
+    if (st) st.onclick = startRoomGame;
+  }
+
+  function startRoomGame() {
+    const players = roomPeers().filter(p => p.presence.rl && p.presence.tm && TEAM[p.presence.tm]);
+    net.teamOf = {};
+    players.forEach(p => { net.teamOf[p.peer] = p.presence.tm; });
+    const humans = [...new Set(players.map(p => p.presence.tm))];
+    game = E.newGame({ humans, proxyTeam: net.myTeam });
+    game.net = true;
+    shownLot = null; lastEvent = null; paused = false; net.started = true;
+    save();
+    go('room');
+    schedule(600);
+  }
+
+  // Host → everyone: the whole auction in one small object.
+  let bcPending = false;
+  function broadcast() {
+    if (net.role !== 'host' || !net.started || !game || bcPending) return;
+    bcPending = true;
+    setTimeout(() => {
+      bcPending = false;
+      if (net.role !== 'host' || !game) return;
+      let st = snapshot(10);
+      let json = JSON.stringify(st);
+      if (json.length > 3500) { st = snapshot(3); json = JSON.stringify(st); }
+      if (json === net.lastSnap) return;
+      net.lastSnap = json;
+      net.ch.presence({ st }).catch(() => {});
+    }, 30);
+  }
+  function snapshot(histN) {
+    const lot = shownLot || game.lot;
+    const hm = !!(lot && !game.lot && game.results[lot.pid]);
+    const so = [];
+    for (let i = game.log.length - 1; i >= 0; i--) {
+      const e = game.log[i];
+      if (e.status === 'sold') so.push([+e.pid.slice(1), e.team, e.price, e.phase === 'accelerated' ? 1 : 0, e.bids || 0]);
+    }
+    let L = null;
+    if (lot) {
+      const amt = game.lot === lot ? E.nextAmount(game) : 0;
+      L = { p: +lot.pid.slice(1), b: lot.bid, l: lot.leader, ps: lot.passed, h: lot.history.slice(-histN).map(x => [x.team, x.amt, x.auto ? 1 : 0]), i: Object.keys(lot.vals).filter(t => (lot.vals[t] || 0) >= amt) };
+    }
+    const ev = lastEvent ? { t: lastEvent.type, n: lastEvent.n || 0, tm: lastEvent.team || null, a: lastEvent.amt || 0, au: lastEvent.auto ? 1 : 0 } : null;
+    return { s: game.seed, hu: game.humans, ph: game.phase, i: game.idx, so, lot: L, hm, ev, sp: prefs.speed, pa: paused ? 1 : 0 };
+  }
+
+  // Guest: rebuild a full game from the host's snapshot.
+  function mirror(st) {
+    const g = E.newGame({ humans: (st.hu || []).filter(t => TEAM[t]), seed: st.s });
+    g.proxyTeam = null;
+    const liveQ = g.queue.slice();
+    const soldLive = {}, soldAcc = {};
+    for (const row of st.so || []) {
+      const [n, team, price, acc, bids] = row;
+      const pid = 'p' + n;
+      if (!byId[pid] || !TEAM[team]) continue;
+      g.teams[team].bought.push({ pid, price, round: acc ? 'accelerated' : 'live' });
+      g.teams[team].purse -= price;
+      (acc ? soldAcc : soldLive)[pid] = { status: 'sold', team, price, bids };
+    }
+    const results = {}, log = [];
+    const liveDone = st.ph === 'live' ? st.i : liveQ.length;
+    for (let k = 0; k < liveDone; k++) {
+      const pid = liveQ[k];
+      results[pid] = soldLive[pid] || { status: 'unsold' };
+      log.unshift({ pid, ...results[pid], phase: 'live' });
+    }
+    const accQ = liveQ.filter(pid => !soldLive[pid]);
+    const accDone = st.ph === 'accelerated' ? st.i : st.ph === 'done' ? accQ.length : 0;
+    for (let k = 0; k < accDone; k++) {
+      const pid = accQ[k];
+      if (soldAcc[pid]) results[pid] = soldAcc[pid];
+      if (soldAcc[pid] || st.ph === 'accelerated') log.unshift({ pid, ...(soldAcc[pid] || { status: 'unsold' }), phase: 'accelerated' });
+    }
+    g.queue = st.ph === 'accelerated' ? accQ : liveQ;
+    g.phase = st.ph; g.idx = st.i; g.results = results; g.log = log;
+    g.starred = net.stars;
+    let L = null;
+    if (st.lot && byId['p' + st.lot.p]) {
+      const vals = {};
+      DATA.teams.forEach(t => { if (!g.humans.includes(t.id)) vals[t.id] = (st.lot.i || []).includes(t.id) ? 1e9 : 0; });
+      L = { pid: 'p' + st.lot.p, bid: st.lot.b, leader: st.lot.l, passed: st.lot.ps || [], history: (st.lot.h || []).map(([team, amt, au]) => ({ team, amt, auto: !!au })), idle: 0, vals };
+    }
+    g.lot = st.hm ? null : L;
+    return { g, L };
+  }
+
+  function onPeersChange(change) {
+    const peers = roomPeers();
+    if (net.role === 'host') {
+      // Apply each player's newest action once.
+      for (const p of peers) {
+        const a = p.presence.a;
+        if (p.isMe || !a || typeof a.s !== 'number' || a.s <= (net.lastSeq[p.peer] || 0)) continue;
+        net.lastSeq[p.peer] = a.s;
+        const team = net.teamOf[p.peer];
+        if (!game || !game.lot || !team || !game.humans.includes(team) || +game.lot.pid.slice(1) !== a.l) continue;
+        if (a.k === 'bid' && a.m === E.nextAmount(game)) doBid(team);
+        else if (a.k === 'pass') doPass(team);
+      }
+      // A player who leaves mid-auction hands their franchise to the computer.
+      if (net.started && game) {
+        for (const left of change.left || []) {
+          const team = net.teamOf[left.peer];
+          if (team && game.humans.includes(team)) {
+            game.humans = game.humans.filter(t => t !== team);
+            if (game.lot) game.lot.vals[team] = 0;
+            toast(`${TEAM[team].name}'s player left. The computer takes over.`);
+          }
+        }
+      }
+      if (!net.started && route === 'lobby') renderLobby();
+      if (net.started && route === 'room') renderRoom();
+      return;
+    }
+    // Guest
+    const host = peers.find(p => p.presence.rl === 'host');
+    if (host) net.hostSeen = Date.now();
+    const st = host && host.presence.st;
+    if (st && typeof st.s === 'number') {
+      const json = JSON.stringify(st);
+      if (json !== net.lastSnap) {
+        net.lastSnap = json;
+        const firstStart = !net.started;
+        net.started = true;
+        const { g, L } = mirror(st);
+        game = g; shownLot = L; net.hostSpeed = st.sp; paused = !!st.pa;
+        lastEvent = st.ev ? { type: st.ev.t, n: st.ev.n, team: st.ev.tm, amt: st.ev.a, auto: !!st.ev.au } : null;
+        if (net.pending && (!L || L.pid !== 'p' + net.pending.l || (L.leader && L.bid >= net.pending.m))) net.pending = null;
+        if (firstStart) { go('room'); return; }
+        if (game.phase === 'done' && route === 'room') { toast('Auction complete'); go('results'); return; }
+        if (route === 'room') renderRoom(!!st.hm);
+        else if (route === 'squad') renderSquad();
+        else if (route === 'results') renderResults();
+      }
+    } else if (!net.started && route === 'lobby') renderLobby();
+    if (!host && Date.now() - net.hostSeen > 8000 && net.started) {
+      toast('The host has left. The room has ended.');
+      leaveRoom(true);
+    }
+  }
+
+  // Guest → host: my bid or pass, for the player on the block right now.
+  function sendAct(kind) {
+    if (!game || !game.lot || !myTeams().length) return;
+    const amt = E.nextAmount(game);
+    net.seq++;
+    const a = { s: net.seq, l: +game.lot.pid.slice(1), k: kind, m: amt };
+    if (kind === 'bid') { net.pending = a; beep(760); }
+    net.ch.presence({ a }).catch(() => toast('Could not reach the room'));
+    renderRoom();
+  }
 
   // ---------- squads ----------
   function squadOf(teamId) {
@@ -558,23 +884,7 @@
   });
 
   // ---------- results ----------
-  function teamScores() {
-    return DATA.teams.map(t => {
-      const s = game.teams[t.id];
-      const spent = s.startPurse - s.purse;
-      let score = 0;
-      s.bought.forEach(b => {
-        const p = byId[b.pid];
-        const value = Math.min(1.6, Math.max(0.5, E.fairValue(p) / b.price));
-        score += Math.max(0, p.rating - 42) * value;
-      });
-      const size = E.count(game, t.id);
-      if (size < 18) score -= 40;
-      const filled = s.bought.length / Math.max(1, t.slots);
-      score *= 0.7 + 0.3 * Math.min(1, filled);
-      return { id: t.id, spent, buys: s.bought.length, score, size, os: E.overseasCount(game, t.id), purse: s.purse };
-    }).sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i + 1, grade: ['A+', 'A', 'A', 'B+', 'B+', 'B', 'B', 'C+', 'C', 'D'][i] }));
-  }
+  function teamScores() { return G.gradeAll(game, E, DATA.teams); }
 
   function badgesFor(teamId) {
     const s = game.teams[teamId];
@@ -606,7 +916,8 @@
     const ranks = teamScores();
     const sold = Object.entries(game.results).filter(([, r]) => r.status === 'sold').map(([id, r]) => ({ p: byId[id], ...r })).sort((a, b) => b.price - a.price);
     const totalSpent = sold.reduce((a, b) => a + b.price, 0);
-    const me = game.humans[0];
+    const mine = myTeams();
+    const me = mine[0];
     const myRank = me && ranks.find(r => r.id === me);
     const done = game.phase === 'done';
     const topUnsold = DATA.players.filter(p => game.results[p.id]?.status === 'unsold').sort((a, b) => b.rating - a.rating).slice(0, 8);
@@ -621,12 +932,17 @@
       </div>
       <div class="res-grid">
         <div style="display:grid;gap:16px">
-          ${game.humans.map(h => myCard(h, ranks.find(r => r.id === h))).join('')}
+          ${mine.map(h => myCard(h, ranks.find(r => r.id === h))).join('')}
           <div class="card">
             <h3 class="h3">League table</h3>
-            <table class="rank-table"><thead><tr><th>#</th><th>Team</th><th>Buys</th><th>Spent</th><th>Left</th><th>Squad</th><th>Grade</th></tr></thead>
-            <tbody>${ranks.map(r => `<tr><td>${r.rank}</td><td><span class="row gap-s center">${swatch(r.id)}${game.humans.includes(r.id) ? '<b>You</b>' : ''}</span></td><td>${r.buys}</td><td>${fmt(r.spent)}</td><td>${fmt(r.purse)}</td><td>${r.size}</td><td><b>${r.grade}</b></td></tr>`).join('')}</tbody></table>
-            <p class="hint">Grades rank auction work only: the quality of each buy against what was paid, and slots filled.</p>
+            <div class="league">${ranks.map(r => `<div class="lg-row${mine.includes(r.id) ? ' me' : ''}">
+              <span class="lg-rank">${r.rank}</span>
+              <span class="lg-team">${swatch(r.id)}<span class="lg-who">${mine.includes(r.id) ? 'You' : netName(r.id) ? esc(netName(r.id)) : ''}</span></span>
+              <span class="lg-nums">${plural(r.buys, 'buy')} · ${fmt(r.spent)} spent · ${fmt(r.purse)} left · squad ${r.size}</span>
+              <span class="lg-grade">${r.grade}<small>${r.score}</small></span>
+              <span class="lg-why">${r.reasons.length ? esc(r.reasons[0].text) + ` <b>−${r.reasons[0].pts}</b>` : 'No deductions: a clean auction'}</span>
+            </div>`).join('')}</div>
+            <p class="hint">Every team starts at 100 and loses points for specific problems; the main one is shown. Good-value buys win a few points back.</p>
           </div>
         </div>
         <div style="display:grid;gap:16px">
@@ -655,17 +971,25 @@
     const s = game.teams[h];
     const badges = badgesFor(h);
     const buys = s.bought.slice().sort((a, b) => b.price - a.price);
+    const why = rank.reasons.length
+      ? rank.reasons.map(r => `<li><span>${esc(r.text)}</span><b>−${r.pts}</b></li>`).join('')
+      : '<li><span>No deductions. Nothing to fix.</span><b>0</b></li>';
     return `<div class="card my-card">
       <div class="row between" style="gap:16px">
-        <div><div class="h3">${game.humans.length > 1 ? esc(TEAM[h].name) : 'Your auction'}</div>
-          <div class="grade">${rank.grade}</div>
+        <div><div class="h3">${mine1(h)}</div>
+          <div class="grade">${rank.grade}<small>${rank.score}/100</small></div>
           <div class="hint" style="margin:6px 0 0">Ranked ${rank.rank} of 10 · ${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left</div></div>
         ${paddle(h)}
+      </div>
+      <div class="why">
+        <div class="why-head">${rank.score === 100 ? 'Full marks' : 'Why not full marks'}</div>
+        <ol class="why-list">${why}${rank.bonus ? `<li class="plus"><span>Good value: ${esc(rank.steal)}</span><b>+${rank.bonus}</b></li>` : ''}</ol>
       </div>
       <div class="badges">${badges.map(([b, d]) => `<div class="badge"><b>${esc(b)}</b>${esc(d)}</div>`).join('')}</div>
       <ol class="log">${buys.map(b => `<li><span class="name">${esc(byId[b.pid].name)}</span><span class="chip">${ROLE_ONE[byId[b.pid].role]}</span><span class="amt">${fmt(b.price)}</span></li>`).join('') || '<li class="empty-li">No buys yet.</li>'}</ol>
     </div>`;
   }
+  const mine1 = h => myTeams().length > 1 ? esc(TEAM[h].name) : 'Your auction';
 
   // ---------- share card ----------
   function drawCard(h, rank) {
@@ -692,7 +1016,7 @@
     x.fillStyle = '#f5f3ee'; x.fillText(t.name, 100, 230);
     x.fillStyle = '#f2c14e'; x.font = font(700, 240); x.fillText(rank.grade, 100, 480);
     x.fillStyle = '#f5f3ee'; x.font = font(600, 44);
-    x.fillText(`Ranked ${rank.rank} of 10`, 100, 545);
+    x.fillText(`${rank.score}/100 · ranked ${rank.rank} of 10`, 100, 545);
     x.fillStyle = 'rgba(245,243,238,.75)'; x.font = font(500, 34);
     x.fillText(`${plural(s.bought.length, 'buy')} · ${fmt(s.startPurse - s.purse)} spent · ${fmt(s.purse)} left`, 100, 598);
     x.strokeStyle = 'rgba(242,193,78,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(100, 650); x.lineTo(W - 100, 650); x.stroke();
@@ -706,8 +1030,8 @@
       y += 66;
     });
     x.textAlign = 'left';
-    const badges = badgesFor(h).slice(0, 3).map(b => b[0]).join(' · ');
-    x.fillStyle = '#f2c14e'; x.font = font(600, 36); x.fillText(badges, 100, H - 130);
+    const badges = rank.reasons[0] ? 'Lost points: ' + rank.reasons[0].text : 'Full marks: no deductions';
+    x.fillStyle = '#f2c14e'; x.font = font(600, 34); x.fillText(trim(x, badges, W - 200), 100, H - 130);
     x.fillStyle = 'rgba(245,243,238,.55)'; x.font = font(500, 26); x.fillText('Unofficial fan game. Not affiliated with the IPL or BCCI.', 100, H - 80);
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -721,7 +1045,15 @@
       try { await navigator.share({ files: [file], title: 'My IPL 2027 mock auction' }); } catch {}
     } else { download(file.name, blob); toast('Sharing is not supported here, so the image was downloaded'); }
   }
+  let dl = null;
+  try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { dl = d; }).catch(() => {}); } catch {}
   function download(name, blob) {
+    if (dl) {
+      dl.save({ filename: name, data: blob }).then(() => toast('Saved')).catch(e => {
+        if (e && e.code !== 'declined') toast('Could not save the file here');
+      });
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();

@@ -36,8 +36,8 @@
       const seed = opts.seed ?? Math.floor(Math.random() * 1e9);
       const rand = mulberry(seed);
       let queue = data.players.map(p => p.id);
-      if (opts.shuffle) {
-        // Shuffle players inside each set, keep the set order.
+      if (opts.shuffle !== false) {
+        // Shuffle players inside each set (as the real auction draws them), keep the set order.
         const groups = {};
         queue.forEach(id => (groups[byId[id].set] ||= []).push(id));
         queue = data.sets.flatMap(s => {
@@ -64,6 +64,7 @@
         v: 1,
         seed,
         humans: opts.humans || [],
+        proxyTeam: opts.proxyTeam || (opts.humans || [])[0] || null, // whose max bids the game places
         phase: 'live', // live | accelerated | done
         queue,
         idx: 0,
@@ -210,6 +211,7 @@
 
       // Proxy bids: humans with a max bid set on a starred player.
       const proxy = state.humans.filter(h => {
+        if (h !== (state.proxyTeam || state.humans[0])) return false;
         const max = state.starred[p.id];
         return max && max >= amt && h !== lot.leader && !lot.passed.includes(h) && canBid(state, h, amt);
       });
@@ -286,7 +288,8 @@
           if (ev.type === 'done') break;
           if (stop && stop(state)) return;
           // Humans sit out, except where they set a max bid for this player.
-          state.lot.passed = state.humans.filter(h => !state.starred[state.lot.pid]);
+          const pt = state.proxyTeam || state.humans[0];
+          state.lot.passed = state.humans.filter(h => h !== pt || !state.starred[state.lot.pid]);
         }
         step(state, rand, 'turn');
       }
@@ -294,7 +297,7 @@
 
     return {
       newGame, startLot, step, humanBid, humanPass, hammer, fastForward,
-      nextAmount, maxBid, count, overseasCount, roleCounts, eligible, activeHumans, fairValue,
+      nextAmount, maxBid, mulberry, count, overseasCount, roleCounts, eligible, activeHumans, fairValue,
       byId, constants: { SQUAD_MIN, SQUAD_MAX, OS_MAX, RESERVE_PER_SLOT, OS_SALARY_CAP },
     };
   }

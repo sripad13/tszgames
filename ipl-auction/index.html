@@ -43,10 +43,12 @@
 
       <div id="resumeBox"></div>
 
+      <div id="netBox" class="net-box"></div>
+
       <div class="row between center gap">
         <h2 class="h2">Choose your franchise</h2>
         <div class="row gap-s center">
-          <label class="switch"><input type="checkbox" id="multiToggle"> <span>Play with friends</span></label>
+          <label class="switch"><input type="checkbox" id="multiToggle"> <span>Same device (pass and play)</span></label>
           <select id="teamSort" aria-label="Sort teams">
             <option value="az">A to Z</option>
             <option value="purse">Biggest purse</option>
@@ -57,10 +59,6 @@
       <p class="hint" id="pickHint">Tap one team.</p>
       <div class="team-grid" id="teamGrid"></div>
 
-      <details class="options">
-        <summary>Game options</summary>
-        <label class="switch"><input type="checkbox" id="optShuffle"> <span>Shuffle players inside each set (the real auction draws them at random)</span></label>
-      </details>
 
       <div class="start-bar">
         <button class="btn primary lg" id="startBtn" disabled>Start auction</button>
@@ -71,7 +69,7 @@
         <ol class="steps">
           <li><b>Pick a team.</b> You start with its real remaining purse and retained players.</li>
           <li><b>Bid or pass.</b> Players come up set by set. Raise your paddle with the standard IPL increments, or pass and let the room fight it out. The raised paddle holds the highest bid; lowered paddles are out for this player. When the bidding stops you hear going once, going twice, then the hammer.</li>
-          <li><b>Review.</b> See every squad, your auction grade and badges, and download a share card.</li>
+          <li><b>Review.</b> See every squad, your auction grade with the reasons it lost points, your badges, and a share card.</li>
         </ol>
         <h3 class="h3">Rules</h3>
         <ul class="rules">
@@ -87,7 +85,9 @@
         <details class="faq"><summary>Where does the data come from?</summary><p>The BCCI auction register of 3 December 2026 (282 players, 39 sets) and the franchise retention lists of 17 November 2026.</p></details>
         <details class="faq"><summary>How do the computer teams decide?</summary><p>Each one values a player from his profile, what its squad still lacks, its purse and its open slots, with a little personality. They keep money back for the slots they still need.</p></details>
         <details class="faq"><summary>What is a max bid?</summary><p>Star a player on the Players page and set a max. When he comes up, the game bids for you up to that amount, even while you fast-forward.</p></details>
-        <details class="faq"><summary>Is my game saved?</summary><p>Yes, in this browser on this device, after every lot.</p></details>
+        <details class="faq"><summary>How do private rooms work?</summary><p>One person creates a room and shares its 5-letter code. Friends open this same page, enter the code and pick a franchise each (2 to 10 players). The host starts the auction; computer teams take any franchise nobody picked. Everyone must have the page open at the same time, and a team whose player leaves is handed to the computer.</p></details>
+        <details class="faq"><summary>How are grades worked out?</summary><p>Every team starts at 100 and loses points for specific problems: overpaying against a player's value, leaving money unspent, gaps by role, open slots left empty, or a big purse with no marquee signing. Good-value buys win a few points back. The results page lists each deduction.</p></details>
+        <details class="faq"><summary>Is my game saved?</summary><p>Solo and same-device games are saved in this browser after every lot. Private rooms live only while the host has the page open.</p></details>
       </section>
     </section>
 
@@ -99,7 +99,7 @@
       </div>
       <div id="roomLive" class="room">
         <div class="progress-line">
-          <span id="lotMeta"></span>
+          <span class="row between center gap-s"><span id="lotMeta"></span><span class="chip" id="roomTag" hidden></span></span>
           <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
         </div>
 
@@ -110,7 +110,6 @@
               <div class="pcard" id="pcard" aria-hidden="true"></div>
               <div class="scr-main">
                 <div class="lot-top">
-                  <span class="chip" id="lotSet"></span>
                   <button class="icon-btn star" id="starBtn" aria-pressed="false" title="Star (S)">☆</button>
                 </div>
                 <h2 class="lot-name" id="lotName"></h2>
@@ -171,6 +170,11 @@
       </div>
     </section>
 
+    <!-- PRIVATE ROOM LOBBY -->
+    <section data-view="lobby" hidden>
+      <div id="lobbyBody"></div>
+    </section>
+
     <!-- SQUADS -->
     <section data-view="squad" hidden>
       <div class="team-tabs" id="squadTabs" role="tablist"></div>
@@ -216,6 +220,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/grade.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

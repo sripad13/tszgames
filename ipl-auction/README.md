@@ -32,14 +32,15 @@ To host it, turn on **GitHub Pages** for this repo (Settings → Pages → Deplo
 
 - **Max-bid auto-bidding.** Star a player, set a max, and the game bids for you up to it, even while you fast-forward.
 - **Instant is turn-based.** Computer bids resolve instantly and the clock waits for your call, so you never miss a player on a phone.
-- **Play with friends.** Pick several teams and pass one device around; each team gets its own Bid / Pass buttons.
+- **Private rooms (2 to 10 players).** Create a room, share the 5-letter code, and friends join from their own devices and each pick a franchise. The host's page runs the auction; everyone else sends bids and passes. Uses the live `room` capability of the claude.ai-hosted version (on GitHub Pages it shows a note instead).
+- **Same device mode.** Pick several teams and pass one device around; each team gets its own Bid / Pass buttons.
 - **Max bid always visible** for every team, with the ₹30 L-per-slot reserve rule applied.
-- **Results page:** auction grades for all 10 teams, league table, top buys, best unsold players.
+- **Grades with reasons.** Every team starts at 100 and loses points for specific problems (overpaying against value, unspent purse, role gaps, empty slots, no marquee signing), so each grade says why it isn't full marks. League table, top buys and best unsold players too.
 - **Players browser:** search plus filters by role, origin, status and sort by price, base or rating.
 - **Export** the whole auction as CSV or JSON.
 - **Share card** as a PNG, with the native share sheet on mobile.
 - Keyboard shortcuts (`B` bid, `P` pass, `Space` pause, `1` `2` `3` speed, `S` star), optional sound, installable as an app (PWA), and the clock pauses when you leave the auction tab.
-- Optional shuffle within each set, like the real draw.
+- Players are drawn in random order within each set, like the real auction.
 
 ## Rules modelled
 
@@ -63,6 +64,7 @@ index.html          page and sections
 css/style.css       auction-hall styles (cinema screen, franchise desks, paddles)
 js/data.js          teams, retained squads, 282-player register
 js/engine.js        auction rules and computer bidders (no DOM)
+js/grade.js         grades and the reasons behind them (no DOM)
 js/app.js           UI, routing, saving, results, share card
 sw.js               offline cache
 ```
