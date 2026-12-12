@@ -13,20 +13,20 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Can you win the league with Chelsea?</title>
-<meta name="description" content="You are Xabi Alonso. Chelsea are 6th, 8 points behind Arsenal, with 24 games left. Pick the XI, formation and tactics for every real fixture and try to win the Premier League.">
+<meta name="description" content="You are Xabi Alonso. Chelsea are 7th, 8 points behind Arsenal, with 23 games left. Pick the XI, formation and tactics for every real fixture and try to win the Premier League.">
 <meta property="og:title" content="Can you win the league with Chelsea?">
-<meta property="og:description" content="You are Xabi Alonso. 6th. 8 points off the top. 24 games left. Can you win the title?">
+<meta property="og:description" content="You are Xabi Alonso. 7th. 8 points off the top. 23 games left. Can you win the title?">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xabi.thesportzine.com/play-xabi">
 <meta property="og:site_name" content="The Sportzine">
 <meta property="og:image" content="https://xabi.thesportzine.com/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Can you win the league with Chelsea? 6th, 8 points behind Arsenal, 24 games left. You are Xabi Alonso.">
+<meta property="og:image:alt" content="Can you win the league with Chelsea? 7th, 8 points behind Arsenal, 23 games left. You are Xabi Alonso.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@TheSportzine">
 <meta name="twitter:title" content="Can you win the league with Chelsea?">
-<meta name="twitter:description" content="You are Xabi Alonso. 6th, 8 points off the top, 24 games left. Pick the XI and chase the title.">
+<meta name="twitter:description" content="You are Xabi Alonso. 7th, 8 points off the top, 23 games left. Pick the XI and chase the title.">
 <meta name="twitter:image" content="https://xabi.thesportzine.com/og-image.jpg">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -90,7 +90,7 @@ header p{margin:4px 0 14px;color:var(--mute)}
 </div>
 <header class="hero"><div class="wrap">
 <h1>Can you win the league with Chelsea?</h1>
-<p class="intro">You are Xabi Alonso. It is December 2026. Chelsea beat Liverpool 3-0 and sit 6th on 22 points, 8 behind Arsenal, with 24 games left. Pick the XI, formation and tactics for every fixture left and try to win the Premier League. Be outside the top six after the trip to Villa in February and BlueCo will sack you.</p>
+<p class="intro">You are Xabi Alonso. It is December 2026. Chelsea beat Liverpool 3-0, then drew 3-3 at Manchester City, and sit 7th on 23 points, 8 behind Arsenal, with 23 games left. Pick the XI, formation and tactics for every fixture left and try to win the Premier League. Be outside the top six after the trip to Villa in February and BlueCo will sack you.</p>
 <div class="ad">
 <!-- TheSportzine New -->
 <ins class="adsbygoogle"
@@ -228,7 +228,7 @@ const SHORT={'João Pedro':'João Pedro','Pedro Neto':'Neto'};
 const short=n=>SHORT[n]||(p=>p.length>1?p.slice(1).join(' '):n)(n.split(' '));
 const OPP={'Arsenal':91.5,'Manchester City':90.5,'Liverpool':88.5,'Brighton':84.5,'Tottenham':83.5,'Newcastle':83.5,'Aston Villa':82.5,'Brentford':81.5,'Bournemouth':81.5,'Manchester United':80,'Leeds':79.5,'Everton':79.5,'Fulham':78.5,'Nottingham Forest':78.5,'Crystal Palace':77.5,'Hull City':76.5,'Sunderland':75.5,'Coventry City':75.5,'Ipswich Town':75.5};
 // table on 4 Dec 2026 (after gameweek 13): W,D,L,GD
-const TAB0={'Arsenal':[9,3,1,10],'Manchester City':[8,2,3,10],'Liverpool':[7,4,3,6],'Brighton':[7,2,4,16],'Bournemouth':[6,4,3,5],'Brentford':[5,6,2,13],'Leeds':[5,5,3,6],'Tottenham':[5,4,4,3],'Chelsea':[7,1,6,3],'Newcastle':[5,4,4,-1],'Hull City':[4,6,3,3],'Aston Villa':[4,6,3,-2],'Everton':[4,5,4,-3],'Coventry City':[5,0,8,-9],'Nottingham Forest':[3,4,6,-5],'Fulham':[2,6,5,-3],'Ipswich Town':[3,3,7,-9],'Sunderland':[2,3,8,-12],'Manchester United':[1,5,7,-14],'Crystal Palace':[2,1,10,-17]};
+const TAB0={'Arsenal':[9,4,1,10],'Manchester City':[8,4,3,10],'Liverpool':[7,5,3,6],'Brentford':[6,7,2,15],'Brighton':[7,3,4,16],'Leeds':[6,6,3,7],'Chelsea':[7,2,6,3],'Bournemouth':[6,4,4,3],'Newcastle':[6,4,5,1],'Hull City':[5,6,3,5],'Tottenham':[5,5,4,3],'Aston Villa':[4,7,3,-2],'Everton':[4,6,4,-3],'Coventry City':[5,0,9,-11],'Nottingham Forest':[3,5,6,-5],'Fulham':[2,7,6,-5],'Sunderland':[3,3,8,-11],'Ipswich Town':[3,3,9,-13],'Manchester United':[2,5,7,-12],'Crystal Palace':[2,2,10,-17]};
 const FIX=[['Sat 5 Dec','Liverpool',1],['Sat 12 Dec','Manchester City',0],['Sat 19 Dec','Aston Villa',1],['Sat 26 Dec','Coventry City',0],['Wed 30 Dec','Ipswich Town',0],['Sat 2 Jan','Newcastle',1],['Wed 6 Jan','Crystal Palace',0],['Sat 16 Jan','Sunderland',1],['Sat 23 Jan','Leeds',0],['Sat 30 Jan','Nottingham Forest',1],['Sat 6 Feb','Manchester United',0],['Wed 10 Feb','Newcastle',0],['Sat 20 Feb','Ipswich Town',1],['Sat 27 Feb','Aston Villa',0],['Wed 3 Mar','Coventry City',1],['Sat 13 Mar','Arsenal',1],['Sat 20 Mar','Hull City',0],['Sat 10 Apr','Fulham',1],['Sat 17 Apr','Brighton',0],['Sat 24 Apr','Manchester City',1],['Sat 1 May','Liverpool',0],['Sat 8 May','Tottenham',0],['Sat 15 May','Everton',1],['Sun 23 May','Bournemouth',0],['Sun 30 May','Brentford',1]];
 // BlueCo's deadline: top six after this many games (Aston Villa away, 27 Feb)
 const SACK_RD=14;
@@ -280,7 +280,7 @@ function muLoad(){let d=null;try{d=JSON.parse(localStorage.getItem('cfc-run')||'
 if(!d||!d.u)return false;
 if(!PROFILE||Date.now()-d.t>RUN_TTL){runExpire(d);return false}
 U=d.u;muDraw();return true}
-function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor(Math.random()*10),inj:0,g:0,app:0})),form:'4-2-3-1',ment:'bal',press:'mid',xi:[],rd:1,mo:48,bo:40,tab:JSON.parse(JSON.stringify(TAB0)),last:null,best:null,sent:false,rank:null,ev:shuffle(MU_EV),pend:null,over:null,view:'match',log:[]};U.pl.forEach(p=>{if(START_INJ[p.n]){p.inj=START_INJ[p.n];p.fit=85}});U.pl.forEach(p=>{p.roles=ROLES[p.n]||DEFROLE[p.pos]});muAuto();muDraw()}
+function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor(Math.random()*10),inj:0,g:0,app:0})),form:'4-2-3-1',ment:'bal',press:'mid',xi:[],rd:2,mo:48,bo:40,tab:JSON.parse(JSON.stringify(TAB0)),last:null,best:null,sent:false,rank:null,ev:shuffle(MU_EV),pend:null,over:null,view:'match',log:[]};U.pl.forEach(p=>{if(START_INJ[p.n]){p.inj=START_INJ[p.n];p.fit=85}});U.pl.forEach(p=>{p.roles=ROLES[p.n]||DEFROLE[p.pos]});muAuto();muDraw()}
 // out on 4 Dec 2026, in games
 // Anselmino is out until the end of February: 14 games, through the 27 Feb match
 const START_INJ={'Jorrel Hato':5,'Reece James':4,'Maxence Lacroix':3,'João Pedro':1,'Aarón Anselmino':14};
