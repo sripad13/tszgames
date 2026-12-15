@@ -89,8 +89,6 @@
 
   footer{padding:30px var(--pad) 48px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.7;display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
   footer a{color:#c9ccd4;text-decoration:underline;text-underline-offset:3px} footer a:hover{color:#fff}
-  #foot-links{display:flex;flex-direction:column;align-items:flex-start} #foot-links a{display:inline-flex;align-items:center;min-height:44px}
-  .logo-ft{height:26px;margin-bottom:10px}
 
   /* ---------- Desktop cards: same layout as mobile (poster left, title and play right) ---------- */
   .track{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;overflow:visible;padding:8px var(--pad) 16px}
@@ -172,11 +170,9 @@
 
 <footer>
   <div>
-    <img class="logo-ft" src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games">
     Sports fan games from <a href="https://thesportzine.com" rel="noopener">The Sportzine</a>.<br>
     Unofficial fan games, not affiliated with any club, league, team or governing body.
   </div>
-  <div id="foot-links"></div>
 </footer>
 
 <script>
@@ -240,7 +236,6 @@ function card(g){
 document.querySelectorAll('[data-row]').forEach(t=>{
   GAMES.filter(g=>g.row===t.dataset.row).forEach(g=>t.appendChild(card(g)));
 });
-document.getElementById('foot-links').innerHTML = GAMES.map(g=>`<a href="${g.url}">${g.name}</a>`).join('');
 
 /* ---------- Filter chips ---------- */
 document.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{
