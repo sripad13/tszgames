@@ -34,7 +34,7 @@
     if (libPromise) return libPromise;
     libPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'js/vendor/mqtt.min.js';
+      s.src = '/shared/vendor/mqtt.min.js';
       s.async = true;
       s.onload = () => (root.mqtt ? resolve(root.mqtt) : reject(new Error('mqtt library missing')));
       s.onerror = () => { libPromise = null; reject(new Error('could not load mqtt library')); };

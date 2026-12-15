@@ -77,6 +77,7 @@
   .card:hover .poster,.card:focus-visible .poster{border-radius:10px 10px 0 0}
   .card .poster img{width:100%;height:100%;object-fit:cover}
   .badge{position:absolute;top:10px;right:10px;background:var(--accent);color:#0a0b0f;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:4px;z-index:2}
+  .card .ctitle{display:none}
   .card .more{position:absolute;left:0;right:0;top:100%;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s;padding:0 14px;background:var(--bg2);border-radius:0 0 10px 10px;box-shadow:0 18px 30px rgba(0,0,0,.55)}
   .card:hover .more,.card:focus-visible .more{max-height:80px;padding:14px}
   .more .acts{display:flex}
@@ -101,10 +102,15 @@
     .chips{flex-wrap:wrap;gap:8px}
     .chip{padding:8px 14px;font-size:13px}
     .track{flex-direction:column;overflow:visible;padding:8px var(--pad) 16px;gap:18px}
-    .card{--w:100%;flex:none;width:100%}
+    .card{--w:100%;flex:none;width:100%;display:flex;align-items:center;gap:14px;padding:10px;border-radius:12px}
     .card:hover{transform:none;box-shadow:none}
-    .card .more{position:static;max-height:none;padding:10px 14px;box-shadow:none;border-radius:0 0 10px 10px}
-    .card .poster{border-radius:10px 10px 0 0}
+    .card .poster{flex:0 0 38vw;width:38vw;border-radius:8px}
+    .card .more{position:static;max-height:none;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
+    .card .ctitle{display:block;font-family:var(--display);font-size:21px;line-height:1.12;text-transform:uppercase;color:#fff}
+    .card .acts{flex:none;margin-left:auto}
+    .card .round{width:44px;height:44px}
+    .hero-copy{left:var(--pad);right:var(--pad);max-width:none}
+    .hero-copy .ctas{display:flex;justify-content:flex-end}
     .row{margin-bottom:32px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -121,7 +127,7 @@
 <body>
 
 <header id="hdr">
-  <a href="#top" aria-label="The Sportzine Games home"><img class="logo-img" src="logo.png" alt="The Sportzine Games"></a>
+  <a href="#top" aria-label="The Sportzine Games home"><img class="logo-img" src="/shared/logo.png" alt="The Sportzine Games"></a>
   <nav>
     <a href="#top" class="on">Home</a>
     <a href="#football">Football</a>
@@ -152,7 +158,7 @@
 
 <footer>
   <div>
-    <img class="logo-ft" src="logo.png" alt="The Sportzine Games">
+    <img class="logo-ft" src="/shared/logo.png" alt="The Sportzine Games">
     Sports fan games from <a href="https://thesportzine.com" rel="noopener">The Sportzine</a>.<br>
     Unofficial fan games, not affiliated with any club, league, team or governing body.
   </div>
@@ -163,19 +169,19 @@
 const GAMES = [
   {id:"mufc", url:"save-manchester-united/", sport:"football", row:"football",
    name:"Save United", title:"Can you save ManUtd from relegation?",
-   img:"mufc.png", c:"#e8000c", alt:"Save Manchester United", badge:"Relegation battle"},
+   img:"mufc.webp", c:"#e8000c", alt:"Save Manchester United", badge:"Relegation battle"},
   {id:"xabi", url:"pl-with-chelsea/", sport:"football", row:"football",
-   name:"Chelsea Title Race", title:"Can you win the league with Chelsea?",
-   img:"chelsea.png", c:"#0313b5", alt:"Win with Chelsea"},
+   name:"Chelsea Title Race", title:"Can you win the league title with Chelsea?",
+   img:"chelsea.webp", c:"#0313b5", alt:"Win with Chelsea"},
   {id:"arsenal", url:"ucl-win-arsenal/", sport:"football", row:"football",
-   name:"Road to Madrid", title:"Can you win UCL with Arsenal?",
-   img:"arsenal.png", c:"#d20909", alt:"Win with Arsenal", badge:"New"},
+   name:"Road to Madrid", title:"Can you win the UCL with Arsenal?",
+   img:"arsenal.webp", c:"#d20909", alt:"Win with Arsenal", badge:"New"},
   {id:"buildf1", url:"build-f1/", sport:"f1", row:"other",
-   name:"F1 Team Builder", title:"Build your F1 team",
-   img:"f1.png", c:"#111111", alt:"Build your F1 team"},
+   name:"F1 Team Builder", title:"Build Your Own F1 Team",
+   img:"f1.webp", c:"#111111", alt:"Build your F1 team"},
   {id:"ipl", url:"ipl-auction/", sport:"cricket", row:"other",
-   name:"IPL Mock Auction", title:"Bid like a franchise boss",
-   img:"ipl.png", c:"#0a14b0", alt:"IPL Auction", badge:"Play with friends"}
+   name:"IPL Mock Auction", title:"IPL Auction 2026 Mock Draft",
+   img:"ipl.webp", c:"#0a14b0", alt:"IPL Auction", badge:"Play with friends"}
 ];
 
 const icon = {
@@ -188,7 +194,7 @@ GAMES.forEach((g,i)=>{
   const s = document.createElement('div');
   s.className = 'slide' + (i===0?' on':'');
   s.style.setProperty('--c', g.c);
-  s.innerHTML = `<div class="art"><img src="images/${g.img}" alt="${g.alt}"></div>
+  s.innerHTML = `<div class="art"><img src="images/${g.img}" alt="${g.alt}" width="720" height="720"${i?' loading="lazy"':''}></div>
     <div class="hero-copy">
       <h1>${g.title}</h1>
       <div class="ctas"><a class="btn btn-play" href="${g.url}">${icon.play} Play now</a></div>
@@ -213,8 +219,8 @@ hero.addEventListener('mouseleave',restart);
 function card(g){
   const a = document.createElement('a');
   a.className='card'; a.href=g.url; a.dataset.sport=g.sport; a.setAttribute('aria-label', g.name);
-  a.innerHTML = `<div class="poster"><img src="images/${g.img}" alt="${g.alt}">${g.badge?`<span class="badge">${g.badge}</span>`:''}</div>
-    <div class="more"><div class="acts"><span class="round fill">${icon.play}</span></div></div>`;
+  a.innerHTML = `<div class="poster"><img src="images/${g.img}" alt="${g.alt}" width="720" height="720" loading="lazy">${g.badge?`<span class="badge">${g.badge}</span>`:''}</div>
+    <div class="more"><span class="ctitle">${g.title}</span><div class="acts"><span class="round fill">${icon.play}</span></div></div>`;
   return a;
 }
 document.querySelectorAll('[data-row]').forEach(t=>{
