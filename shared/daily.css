@@ -1,0 +1,25 @@
+/* Shared styles for the daily football games (Guess the Player, Starting XI, Four Clubs). */
+:root{--bg:#0a0b0f;--bg2:#12141b;--line:rgba(255,255,255,.12);--ink:#fff;--muted:#a9adba;--yellow:#eeee22;--red:#da291c;--green:#2e9e5b;--amber:#c99a1a;--grey:#3a3f4b;--display:"Anton","Impact","Arial Narrow",sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.top img{height:40px;width:auto}
+.top a.more{font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+main{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+h1{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:44px;line-height:1;margin:6px 0 8px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d0f15;color:var(--ink)}
+button.btn{font:inherit;font-weight:700;font-size:15px;padding:12px 18px;border-radius:10px;border:0;background:#fff;color:#0a0b0f;cursor:pointer;min-height:46px}
+button.btn:disabled{opacity:.4;cursor:default}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.msg{min-height:22px;margin:12px 0 0;color:var(--muted);font-size:15px}
+.msg.bad{color:#ff8a80}.msg.good{color:#9be7b4}
+.clue{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.clue:last-child{border-bottom:0}
+.clue b{color:var(--muted);font-weight:600}
+.hidden{color:#555a67}
+.foot{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.5}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.1)}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starting XI Wordle | The Sportzine Games</title>
+<meta name="description" content="A daily football Wordle. Name the player from a famous starting XI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="/shared/daily.css">
+<style>
+.grid{display:grid;gap:6px;margin:16px 0}
+.r{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.t{aspect-ratio:1;display:grid;place-items:center;font-family:var(--display);font-size:clamp(20px,6vw,34px);border-radius:6px;background:#1b1e27;border:1px solid var(--line)}
+.t.g{background:var(--green);border-color:var(--green)}
+.t.y{background:var(--amber);border-color:var(--amber)}
+.t.x{background:var(--grey);border-color:var(--grey)}
+.hint{color:var(--muted);font-size:15px;margin:0 0 6px}
+</style>
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-7S4YVGSWV6');</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="top">
+  <a href="https://games.thesportzine.com/?ref=tszgames"><img src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a>
+  <a class="more" href="https://games.thesportzine.com/?ref=tszgames">More Games</a>
+</header>
+<main>
+  <h1>Starting XI Wordle</h1>
+  <p class="sub">Name the player. Green is right spot, yellow is in the word, grey is not.</p>
+  <p class="hint" id="hint"></p>
+  <div class="grid" id="grid"></div>
+  <div class="row"><input id="guess" type="text" maxlength="12" placeholder="Type a surname" autocomplete="off" autocapitalize="characters"><button class="btn" id="go">Enter</button></div>
+  <p class="msg" id="msg"></p>
+  <p class="foot">Hint: the player's club and position. Fan game, not affiliated with any club or player.</p>
+</main>
+<script src="/shared/daily.js"></script>
+<script>
+const WORDS = [
+  {word:'ZIDANE', club:'Real Madrid', pos:'Midfielder'},
+  {word:'HENRY', club:'Arsenal', pos:'Forward'},
+  {word:'GERRARD', club:'Liverpool', pos:'Midfielder'},
+  {word:'BECKHAM', club:'Manchester United', pos:'Midfielder'},
+  {word:'CASILLAS', club:'Real Madrid', pos:'Goalkeeper'},
+  {word:'DROGBA', club:'Chelsea', pos:'Forward'},
+  {word:'BERGKAMP', club:'Arsenal', pos:'Forward'},
+  {word:'SALAH', club:'Liverpool', pos:'Forward'},
+  {word:'LAMPARD', club:'Chelsea', pos:'Midfielder'},
+  {word:'KANE', club:'Tottenham Hotspur', pos:'Forward'},
+  {word:'MESSI', club:'Barcelona', pos:'Forward'},
+  {word:'INIESTA', club:'Barcelona', pos:'Midfielder'},
+  {word:'BUFFON', club:'Juventus', pos:'Goalkeeper'},
+  {word:'XAVI', club:'Barcelona', pos:'Midfielder'}
+];
+const MAX = 6;
+const target = Daily.pickDaily(WORDS);
+const word = target.word;
+let saved = Daily.loadDone('starting-xi-wordle') || {rows:[], over:false, won:false};
+let state = saved;
+
+function score(guess) {
+  const res = Array(word.length).fill('x');
+  const left = {};
+  for (let i = 0; i < word.length; i++) {
+    if (guess[i] === word[i]) res[i] = 'g';
+    else left[word[i]] = (left[word[i]] || 0) + 1;
+  }
+  for (let i = 0; i < word.length; i++) {
+    if (res[i] === 'g') continue;
+    if (left[guess[i]] > 0) { res[i] = 'y'; left[guess[i]]--; }
+  }
+  return res;
+}
+
+function render() {
+  document.getElementById('hint').textContent = 'Club: ' + target.club + '  |  Position: ' + target.pos + '  |  ' + word.length + ' letters';
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  const rowsToShow = Math.max(MAX, state.rows.length);
+  for (let r = 0; r < MAX; r++) {
+    const row = document.createElement('div');
+    row.className = 'r';
+    row.style.setProperty('--n', word.length);
+    const data = state.rows[r];
+    for (let i = 0; i < word.length; i++) {
+      const cell = document.createElement('div');
+      cell.className = 't';
+      if (data) {
+        cell.textContent = data.g[i];
+        cell.classList.add(data.s[i]);
+      }
+      row.appendChild(cell);
+    }
+    grid.appendChild(row);
+  }
+  const input = document.getElementById('guess');
+  input.maxLength = word.length;
+  input.placeholder = 'Type a ' + word.length + '-letter surname';
+  input.disabled = state.over;
+  document.getElementById('go').disabled = state.over;
+  const msg = document.getElementById('msg');
+  if (state.over) {
+    msg.className = 'msg ' + (state.won ? 'good' : 'bad');
+    msg.textContent = state.won ? 'Got it in ' + state.rows.length + '. Back tomorrow.' : 'The answer was ' + word + '. Back tomorrow.';
+  }
+}
+
+function submit() {
+  if (state.over) return;
+  const input = document.getElementById('guess');
+  const g = input.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+  const msg = document.getElementById('msg');
+  if (g.length !== word.length) {
+    msg.className = 'msg bad';
+    msg.textContent = 'Use ' + word.length + ' letters.';
+    return;
+  }
+  state.rows.push({g: g.split(''), s: score(g)});
+  if (g === word) { state.won = true; state.over = true; }
+  else if (state.rows.length >= MAX) state.over = true;
+  else { msg.className = 'msg'; msg.textContent = ''; }
+  input.value = '';
+  Daily.saveDone('starting-xi-wordle', state);
+  render();
+}
+
+document.getElementById('go').onclick = submit;
+document.getElementById('guess').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+render();
+</script>
+</body>
+</html>

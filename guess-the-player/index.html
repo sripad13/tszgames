@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess the Player | The Sportzine Games</title>
+<meta name="description" content="A daily football guessing game. Reveal the clues, name the player.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="/shared/daily.css">
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-7S4YVGSWV6');</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="top">
+  <a href="https://games.thesportzine.com/?ref=tszgames"><img src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a>
+  <a class="more" href="https://games.thesportzine.com/?ref=tszgames">More Games</a>
+</header>
+<main>
+  <h1>Guess the Player</h1>
+  <p class="sub">One new player every day. Each wrong guess shows the next clue.</p>
+  <div class="card">
+    <div id="clues"></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <input id="guess" type="text" list="names" placeholder="Type a player name" autocomplete="off">
+    <datalist id="names"></datalist>
+    <button class="btn" id="go">Guess</button>
+  </div>
+  <p class="msg" id="msg"></p>
+  <div class="row" style="margin-top:10px"><span class="pill" id="left"></span></div>
+  <p class="foot">Clubs are listed in no particular order. Surnames are accepted. Fan game, not affiliated with any club or player.</p>
+</main>
+<script src="/shared/daily.js"></script>
+<script>
+const PLAYERS = [
+  {name:'Lionel Messi', nat:'Argentina', pos:'Forward', clubs:['Barcelona','Paris Saint-Germain','Inter Miami']},
+  {name:'Cristiano Ronaldo', nat:'Portugal', pos:'Forward', clubs:['Sporting CP','Manchester United','Real Madrid','Juventus','Al Nassr']},
+  {name:'Zinedine Zidane', nat:'France', pos:'Midfielder', clubs:['Cannes','Bordeaux','Juventus','Real Madrid']},
+  {name:'Iker Casillas', nat:'Spain', pos:'Goalkeeper', clubs:['Real Madrid','Porto']},
+  {name:'Xavi', nat:'Spain', pos:'Midfielder', clubs:['Barcelona','Al Sadd']},
+  {name:'Andres Iniesta', nat:'Spain', pos:'Midfielder', clubs:['Barcelona','Vissel Kobe']},
+  {name:'Thierry Henry', nat:'France', pos:'Forward', clubs:['Monaco','Juventus','Arsenal','Barcelona','New York Red Bulls']},
+  {name:'Dennis Bergkamp', nat:'Netherlands', pos:'Forward', clubs:['Ajax','Inter Milan','Arsenal']},
+  {name:'Frank Lampard', nat:'England', pos:'Midfielder', clubs:['West Ham United','Chelsea','Manchester City','New York City']},
+  {name:'Didier Drogba', nat:'Ivory Coast', pos:'Forward', clubs:['Marseille','Chelsea','Galatasaray']},
+  {name:'Kevin De Bruyne', nat:'Belgium', pos:'Midfielder', clubs:['Chelsea','Werder Bremen','Wolfsburg','Manchester City']},
+  {name:'Mohamed Salah', nat:'Egypt', pos:'Forward', clubs:['Basel','Chelsea','Fiorentina','Roma','Liverpool']},
+  {name:'Harry Kane', nat:'England', pos:'Forward', clubs:['Tottenham Hotspur','Bayern Munich']},
+  {name:'Robert Lewandowski', nat:'Poland', pos:'Forward', clubs:['Borussia Dortmund','Bayern Munich','Barcelona']},
+  {name:'Neymar', nat:'Brazil', pos:'Forward', clubs:['Santos','Barcelona','Paris Saint-Germain','Al Hilal']},
+  {name:'David Beckham', nat:'England', pos:'Midfielder', clubs:['Manchester United','Real Madrid','LA Galaxy','AC Milan','Paris Saint-Germain']},
+  {name:'Steven Gerrard', nat:'England', pos:'Midfielder', clubs:['Liverpool','LA Galaxy']},
+  {name:'Gareth Bale', nat:'Wales', pos:'Forward', clubs:['Southampton','Tottenham Hotspur','Real Madrid','LAFC']},
+  {name:'Karim Benzema', nat:'France', pos:'Forward', clubs:['Lyon','Real Madrid','Al Ittihad']},
+  {name:'Eden Hazard', nat:'Belgium', pos:'Forward', clubs:['Lille','Chelsea','Real Madrid']},
+  {name:'Mesut Ozil', nat:'Germany', pos:'Midfielder', clubs:['Schalke 04','Werder Bremen','Real Madrid','Arsenal','Fenerbahce']},
+  {name:'Samuel Eto\'o', nat:'Cameroon', pos:'Forward', clubs:['Barcelona','Inter Milan','Chelsea','Anzhi Makhachkala']},
+  {name:'Luis Suarez', nat:'Uruguay', pos:'Forward', clubs:['Liverpool','Barcelona','Atletico Madrid']},
+  {name:'Ronaldinho', nat:'Brazil', pos:'Midfielder', clubs:['Gremio','Paris Saint-Germain','Barcelona','AC Milan']},
+  {name:'Andriy Shevchenko', nat:'Ukraine', pos:'Forward', clubs:['Dynamo Kyiv','AC Milan','Chelsea']}
+];
+
+const target = Daily.pickDaily(PLAYERS);
+const saved = Daily.loadDone('guess-the-player') || {wrong:0, over:false, won:false, guesses:[]};
+const MAX = 6;
+const clueList = [
+  ['Nationality', target.nat],
+  ['Position', target.pos],
+  ...target.clubs.map((c, i) => ['Club ' + (i + 1), c])
+];
+let state = saved;
+
+function render() {
+  const shown = Math.min(state.wrong + 2, clueList.length);
+  const clues = clueList.map((c, i) =>
+    `<div class="clue"><b>${c[0]}</b><span>${i < shown || state.over ? c[1] : '<span class="hidden">hidden</span>'}</span></div>`
+  ).join('');
+  document.getElementById('clues').innerHTML = clues;
+  document.getElementById('left').textContent = state.over
+    ? (state.won ? 'Solved in ' + (state.wrong + 1) + ' guess' + (state.wrong ? 'es' : '') : 'Out of guesses')
+    : (MAX - state.wrong) + ' guesses left';
+  const done = state.over;
+  document.getElementById('guess').disabled = done;
+  document.getElementById('go').disabled = done;
+  if (done) {
+    const msg = document.getElementById('msg');
+    msg.className = 'msg ' + (state.won ? 'good' : 'bad');
+    msg.textContent = state.won ? 'Correct: ' + target.name + '. Back tomorrow for a new player.' : 'The player was ' + target.name + '. Back tomorrow for a new one.';
+  }
+}
+
+function guess() {
+  if (state.over) return;
+  const input = document.getElementById('guess');
+  const text = input.value.trim();
+  const msg = document.getElementById('msg');
+  if (!text) return;
+  if (Daily.matches(text, target.name)) {
+    state.won = true; state.over = true;
+    state.guesses.push(text);
+  } else {
+    state.wrong++;
+    state.guesses.push(text);
+    if (state.wrong >= MAX) state.over = true;
+    msg.className = 'msg bad';
+    msg.textContent = state.over ? '' : 'Not them. Here is the next clue.';
+  }
+  input.value = '';
+  Daily.saveDone('guess-the-player', state);
+  render();
+}
+
+document.getElementById('names').innerHTML = PLAYERS.map(p => `<option value="${p.name}">`).join('');
+document.getElementById('go').onclick = guess;
+document.getElementById('guess').addEventListener('keydown', e => { if (e.key === 'Enter') guess(); });
+render();
+</script>
+</body>
+</html>
