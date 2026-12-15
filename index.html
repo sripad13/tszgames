@@ -91,15 +91,16 @@
   footer a{color:#c9ccd4;text-decoration:underline;text-underline-offset:3px} footer a:hover{color:#fff}
 
   /* ---------- Desktop cards: same layout as mobile (poster left, title and play right) ---------- */
-  .track{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;overflow:visible;padding:8px var(--pad) 16px}
-  .card{--w:auto;flex:none;width:auto;display:flex;align-items:center;gap:18px;padding:12px;border-radius:12px;transform:none}
+  .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;overflow:visible;padding:8px var(--pad) 16px}
+  @media (max-width:1099px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .card{--w:auto;flex:none;width:auto;min-width:0;display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;transform:none}
   .card:hover,.card:focus-visible{transform:none;box-shadow:none;background:#1b1e26}
-  .card .poster{flex:0 0 150px;width:150px;border-radius:10px}
+  .card .poster{flex:0 0 124px;width:124px;border-radius:10px}
   .card:hover .poster,.card:focus-visible .poster{border-radius:10px}
   .card .more,.card:hover .more,.card:focus-visible .more{position:static;max-height:none;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
-  .card .ctitle{display:block;font-family:var(--display);font-size:24px;line-height:1.12;text-transform:uppercase;color:#fff}
+  .card .ctitle{display:block;font-family:var(--display);font-size:20px;line-height:1.12;text-transform:uppercase;color:#fff}
   .card .acts{flex:none;margin-left:auto}
-  .card .round{width:48px;height:48px}
+  .card .round{width:44px;height:44px}
 
   /* ---------- Mobile ---------- */
   @media (max-width:760px){
@@ -196,9 +197,9 @@ const GAMES = [
   {id:"starting-xi", url:"starting-xi-wordle/", sport:"football", row:"daily",
    name:"Starting XI Wordle", title:"Name the player in six tries",
    img:"starting-xi", c:"#e0a100", alt:"Starting XI Wordle", badge:"Daily"},
-  {id:"four-clubs", url:"four-clubs/", sport:"football", row:"daily",
-   name:"Four Clubs", title:"Sort sixteen clubs into four groups",
-   img:"four-clubs", c:"#7b2cbf", alt:"Four Clubs", badge:"Daily"},
+  {id:"find-connection", url:"find-the-connection/", sport:"football", row:"daily",
+   name:"Find the Connection", title:"Find four hidden links between players and clubs",
+   img:"find-connection", c:"#7b2cbf", alt:"Find the Connection", badge:"Daily"},
   {id:"buildf1", url:"build-f1/", sport:"f1", row:"other",
    name:"F1 Team Builder", title:"Build Your Own F1 Team",
    img:"f1", c:"#111111", alt:"Build your F1 team"},

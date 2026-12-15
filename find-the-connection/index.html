@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Four Clubs | The Sportzine Games</title>
-<meta name="description" content="A daily football grouping game. Find the four groups of four clubs.">
+<title>Find the Connection | The Sportzine Games</title>
+<meta name="description" content="A daily football puzzle. Sixteen players and clubs, four hidden connections.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="/shared/daily.css">
 <style>
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
-.tile{font:inherit;font-weight:700;font-size:14px;min-height:64px;padding:6px;border-radius:10px;border:1px solid var(--line);background:#1b1e27;color:var(--ink);cursor:pointer}
+.tile{font:inherit;font-weight:700;font-size:14px;line-height:1.2;min-height:70px;padding:6px;border-radius:10px;border:1px solid var(--line);background:#1b1e27;color:var(--ink);cursor:pointer}
 .tile.sel{background:#fff;color:#0a0b0f}
 .tile:disabled{cursor:default}
 .solved{display:grid;gap:8px;margin:0 0 10px}
@@ -33,8 +33,8 @@
   <a class="more" href="https://games.thesportzine.com/?ref=tszgames">More Games</a>
 </header>
 <main>
-  <h1>Four Clubs</h1>
-  <p class="sub">Sixteen clubs, four groups of four. Pick four that belong together and submit. You have four mistakes.</p>
+  <h1>Find the Connection</h1>
+  <p class="sub">Sixteen players and clubs. Four hidden connections. Pick four that share one, then submit. Four mistakes allowed.</p>
   <div id="solved" class="solved"></div>
   <div class="tiles" id="tiles"></div>
   <div class="row" style="justify-content:space-between">
@@ -45,32 +45,37 @@
     </div>
   </div>
   <p class="msg" id="msg"></p>
-  <p class="foot">Fan game, not affiliated with any club.</p>
+  <p class="foot">Fan game, not affiliated with any club or player.</p>
 </main>
 <script src="/shared/daily.js"></script>
 <script>
-// Each group: a label and four clubs. The puzzle is picked by day from PUZZLES.
+// Each puzzle has four connections. Items can be players or clubs, and some
+// players fit a second connection, so the solver has to find the one that works for all four.
 const PUZZLES = [
   [
-    {label:'Based in Madrid', items:['Real Madrid','Atletico Madrid','Rayo Vallecano','Getafe']},
-    {label:'Serie A clubs', items:['Juventus','Napoli','Roma','Lazio']},
-    {label:'Named "United"', items:['Manchester United','Newcastle United','Leeds United','West Ham United']},
-    {label:'Portuguese clubs', items:['Benfica','Porto','Sporting CP','Braga']}
+    {label:'Clubs based in Madrid', items:['Real Madrid','Atletico Madrid','Rayo Vallecano','Getafe']},
+    {label:'Ballon d\'Or winners who played for Real Madrid', items:['Zidane','Kaka','Benzema','Figo']},
+    {label:'Played for Juventus', items:['Pogba','Buffon','Pirlo','Dybala']},
+    {label:'Ballon d\'Or winners who played for Barcelona', items:['Messi','Ronaldinho','Rivaldo','Stoichkov']}
   ],
   [
-    {label:'Named "City"', items:['Manchester City','Leicester City','Hull City','Bristol City']},
-    {label:'Dutch clubs', items:['Ajax','PSV','Feyenoord','AZ']},
-    {label:'Bundesliga clubs', items:['Bayern Munich','Borussia Dortmund','Schalke 04','Bayer Leverkusen']},
+    {label:'Clubs with "City" in the name', items:['Manchester City','Leicester City','Hull City','Bristol City']},
+    {label:'Played for Manchester United and Real Madrid', items:['Beckham','Ronaldo','Van Nistelrooy','Di Maria']},
+    {label:'Played for Bayern Munich', items:['Kane','Lewandowski','Robben','Ribery']},
     {label:'Scottish clubs', items:['Celtic','Rangers','Hearts','Hibernian']}
   ]
 ];
-const groups = Daily.pickDaily(PUZZLES);
-const all = groups.flatMap((g, gi) => g.items.map(name => ({name, gi})));
-// Show the tiles in a fixed shuffle that changes each day.
-const order = all.map((x, i) => i).sort((a, b) => ((a * 7919 + Daily.dayNumber() * 31) % 97) - ((b * 7919 + Daily.dayNumber() * 31) % 97));
-const tiles = order.map(i => all[i]);
 
-const saved = Daily.loadDone('four-clubs') || {solved:[], mistakes:0, over:false, sel:[]};
+const groups = Daily.pickDaily(PUZZLES);
+const day = Daily.dayNumber();
+const all = groups.flatMap((g, gi) => g.items.map(name => ({name, gi})));
+// Deterministic daily shuffle so the board looks different each day.
+const tiles = all
+  .map((t, i) => ({t, k: (i * 7919 + day * 31) % 97}))
+  .sort((a, b) => a.k - b.k)
+  .map(x => x.t);
+
+const saved = Daily.loadDone('find-the-connection') || {solved:[], mistakes:0, over:false};
 let state = saved;
 let sel = [];
 
@@ -79,29 +84,26 @@ function render() {
   wrap.innerHTML = '';
   tiles.forEach((t, idx) => {
     const solvedAlready = state.solved.includes(t.gi);
+    if (solvedAlready) return;
     const b = document.createElement('button');
     b.className = 'tile' + (sel.includes(idx) ? ' sel' : '');
     b.textContent = t.name;
-    b.disabled = solvedAlready || state.over;
-    if (solvedAlready) b.style.display = 'none';
+    b.disabled = state.over;
     b.onclick = () => toggle(idx);
     wrap.appendChild(b);
   });
-  const sv = document.getElementById('solved');
-  sv.innerHTML = state.solved.map(gi => {
+  document.getElementById('solved').innerHTML = state.solved.map(gi => {
     const g = groups[gi];
     return `<div class="grp g${gi}">${g.label}<span>${g.items.join(', ')}</span></div>`;
   }).join('');
-  const lives = document.getElementById('lives');
-  lives.innerHTML = 'Mistakes ' + Array.from({length: 4}, (_, i) => `<span class="dot ${i < state.mistakes ? '' : 'off'}"></span>`).join('');
-  const done = state.over;
-  document.getElementById('submit').disabled = done || sel.length !== 4;
-  document.getElementById('clear').disabled = done || sel.length === 0;
+  document.getElementById('lives').innerHTML = 'Mistakes ' + Array.from({length: 4}, (_, i) => `<span class="dot ${i < state.mistakes ? '' : 'off'}"></span>`).join('');
+  document.getElementById('submit').disabled = state.over || sel.length !== 4;
+  document.getElementById('clear').disabled = state.over || sel.length === 0;
   const msg = document.getElementById('msg');
-  if (done) {
+  if (state.over) {
     const ok = state.solved.length === 4;
     msg.className = 'msg ' + (ok ? 'good' : 'bad');
-    msg.textContent = ok ? 'All four groups found. Back tomorrow.' : 'Out of mistakes. Back tomorrow for a new set.';
+    msg.textContent = ok ? 'All four connections found. Back tomorrow.' : 'Out of mistakes. Back tomorrow for a new puzzle.';
   }
 }
 
@@ -121,7 +123,7 @@ function submit() {
   if (gis.every(g => g === gis[0])) {
     state.solved.push(gis[0]);
     msg.className = 'msg good';
-    msg.textContent = 'Got it: ' + groups[gis[0]].label + '.';
+    msg.textContent = 'Connection found: ' + groups[gis[0]].label + '.';
     if (state.solved.length === 4) state.over = true;
   } else {
     state.mistakes++;
@@ -132,7 +134,7 @@ function submit() {
     if (state.mistakes >= 4) state.over = true;
   }
   sel = [];
-  Daily.saveDone('four-clubs', state);
+  Daily.saveDone('find-the-connection', state);
   render();
 }
 
