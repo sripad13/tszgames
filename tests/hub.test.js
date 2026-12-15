@@ -25,14 +25,17 @@ test('every game card links to a folder with an index page', () => {
   }
 });
 
-test('every game card image exists', () => {
+test('every game card image exists in both sizes', () => {
   for (const g of GAMES) {
-    assert.ok(fs.existsSync(path.join(ROOT, 'images', g.img)), `${g.id}: missing images/${g.img}`);
+    for (const size of [480, 960]) {
+      const f = `images/${g.img}-${size}.webp`;
+      assert.ok(fs.existsSync(path.join(ROOT, f)), `${g.id}: missing ${f}`);
+    }
   }
 });
 
 test('shared assets used by the pages exist', () => {
-  for (const f of ['shared/logo.png', 'shared/vendor/mqtt.min.js', 'shared/fonts/barlow-latin-400-normal.woff2']) {
+  for (const f of ['shared/logo.webp', 'shared/vendor/mqtt.min.js', 'shared/fonts/barlow-latin-400-normal.woff2']) {
     assert.ok(fs.existsSync(path.join(ROOT, f)), `missing ${f}`);
   }
 });
@@ -55,6 +58,6 @@ test('no page still points at a per-game font or logo copy', () => {
   for (const p of pages) {
     const html = read(p);
     assert.ok(!/\/(save-manchester-united|pl-with-chelsea|ucl-win-arsenal)\/fonts\//.test(html), `${p}: old font path`);
-    assert.ok(!/src="logo\.png"/.test(html), `${p}: old logo path`);
+    assert.ok(!/logo\.png/.test(html), `${p}: old logo path`);
   }
 });
