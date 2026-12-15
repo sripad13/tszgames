@@ -113,6 +113,19 @@ header p{margin:4px 0 14px;color:var(--mute)}
 .ev{background:var(--y);color:#1b1b1b;border-radius:12px;padding:16px;margin:12px 0}
 .ev button{border-color:#1b1b1b;color:#1b1b1b}
 .ev p{margin:6px 0 12px}
+.lv{background:#00000045;border-radius:14px;padding:14px;margin:10px 0}
+.lv-top{display:flex;justify-content:space-between;align-items:center}
+.lv-min{font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--y)}
+.lv-sc{font:800 clamp(28px,7vw,44px)/1.1 "Barlow Condensed",sans-serif;text-align:center;margin:10px 0}
+.lv-sc b{color:var(--y);padding:0 6px}
+.lv-bar{height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-bottom:10px}.lv-bar i{display:block;height:100%;background:var(--y);transition:width .09s linear}
+.lv-ev{list-style:none;padding:0;margin:0 0 12px;min-height:180px;font-size:15px}
+.lv-ev li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.lv-ev li span{color:var(--mute);min-width:32px;font-variant-numeric:tabular-nums}
+.lv-ev li.gu{color:var(--w);font-weight:700}.lv-ev li.go{color:var(--r);font-weight:700}
+.talk{display:grid;gap:8px}.talk button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;line-height:1.25}.talk button small{color:var(--mute);font-weight:400}
+.talk button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#1b1b1b}.talk button[aria-pressed=true] small{color:#1b1b1b}
+.psub{display:grid;grid-template-columns:1fr 1fr;gap:6px}.psub select{min-width:0;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#00000040;color:var(--ink);font:600 14px Barlow,sans-serif;padding:0 8px}
+.psub-note{font-size:14px;color:var(--mute);margin:8px 0}.mini{min-height:30px;padding:2px 10px;font-size:13px;margin-left:6px}
 .sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sign button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:10px 12px;line-height:1.2}.sign button small{font-size:13px;opacity:.8}.sign button[aria-pressed=true]{background:#1b1b1b;color:var(--y)}
 .log{max-height:180px;overflow:auto;font-size:14px;color:var(--mute);margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .res-card{animation:pop .4s}@keyframes pop{from{transform:scale(.8);opacity:0}}
@@ -285,22 +298,68 @@ function simOthers(opp){const left=23-U.rd;for(const t in U.tab){if(t==='Man Uni
 for(let k=0;k<n;k++){const r=(OPP[t]||78)-8,x=(r-74)/10,pw=Math.min(.75,Math.max(.12,.37+.17*x)),pd=.26,u=Math.random(),T=U.tab[t];
 if(u<pw){T[0]++;T[3]+=1+Math.floor(Math.random()*2)}else if(u<pw+pd)T[1]++;else{T[2]++;T[3]-=1+Math.floor(Math.random()*2)}}}}
 function scorer(){const c=[];FORM[U.form].forEach(([r],i)=>{const p=U.pl[U.xi[i]];if(p)for(let k=0;k<({GK:0,DF:1,MF:3,FW:6}[RG[r]]);k++)c.push(p)});return rnd(c)}
-function muPlay(){if(U.over||U.pend)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(U.rd===0&&!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
-const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],R=OPP[nm],[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press];
-const lu=1.2*Math.exp((att-R)/13)*(home?1.1:.88)*M[1]*P[1]/DIFF,lt=1.2*Math.exp((R-def)/13)*(home?.88:1.1)*M[2]*P[2]*DIFF;
-let a,b;const sx=l=>GC*Math.tanh(l/GC);do{a=poi(sx(lu));b=poi(sx(lt))}while(a+b>9);const r=a>b?'W':a===b?'D':'L';
-const goals=[];for(let k=0;k<a;k++){const s=scorer();s.g++;goals.push(short(s.n)+' '+(5+Math.floor(Math.random()*86))+"'")}
+/* ---------- LIVE MATCH: minute-by-minute ticker, half-time team talk, substitutions ---------- */
+const TALK={calm:['Stay calm','Keep it tight: fewer chances against you.',1,.88,1],fire:['Fire them up','Go for it: more chances at both ends.',1.14,1.05,2],jobs:['Playing for your jobs','All-out push. Big risk, and the players won’t love it.',1.24,1.14,-4]};
+const SUB_MAX=5;let LT=0;
+const sxL=l=>GC*Math.tanh(l/GC);
+function liveRates(){const L=U.live,[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press],t=L.talk&&L.min>=45?TALK[L.talk]:[0,0,1,1];
+const lu=1.2*Math.exp((att-L.R)/13)*(L.home?1.1:.88)*M[1]*P[1]/DIFF,lt=1.2*Math.exp((L.R-def)/13)*(L.home?.88:1.1)*M[2]*P[2]*DIFF;
+return[sxL(lu)*t[2]/90,sxL(lt)*t[3]/90]}
+function muPlay(){if(U.over||U.pend||U.live)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(U.rd===0&&!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
+const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],pl=U.plan;
+const plan=pl&&U.xi.includes(pl.off)&&!U.xi.includes(pl.on)&&U.pl[pl.on]&&!U.pl[pl.on].inj?pl:null;
+const st={};U.xi.forEach(id=>st[id]=0);
+U.live={nm,home,R:OPP[nm],min:0,a:0,b:0,goals:[],ev:[{m:0,x:'Kick off'}],xi0:U.xi.slice(),ment0:U.ment,st,en:{},subs:[],plan,ht:0,talk:null};
+U.plan=null;U.view='match';muDraw();lvFocus();liveRun()}
+function lvFocus(){const e=document.querySelector('#mu .lv');if(e){const r=e.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)e.scrollIntoView({behavior:'smooth',block:'start'})}}
+function benchFor(off,excl){const i=U.xi.indexOf(off),r=i>-1?FORM[U.form][i][0]:'CM';return U.pl.filter(p=>!p.inj&&!U.xi.includes(p.id)&&!(excl&&p.id in excl)).map(p=>[p,effR(p,r)-(posPen(p,r)>0?8+posPen(p,r):0)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
+function tiredest(){return U.xi.filter(id=>id!=null&&U.pl[id].pos!=='GK').sort((a,b)=>U.pl[a].fit-U.pl[b].fit)[0]}
+function liveSub(off,on,m){const L=U.live,i=U.xi.indexOf(off);if(i<0||U.xi.includes(on)||L.subs.length>=SUB_MAX)return false;
+U.xi[i]=on;L.en[off]=m;L.st[on]=m;if(L.plan&&(L.plan.off===off||L.plan.on===on)){L.plan=null;L.ev.unshift({m,x:'Planned 60\' sub cancelled'})}L.subs.push(short(U.pl[on].n)+' on for '+short(U.pl[off].n)+' '+m+"'");L.ev.unshift({m,x:'🔁 '+short(U.pl[on].n)+' on for '+short(U.pl[off].n)});return true}
+function liveMin(){const L=U.live;L.min++;const m=L.min;
+if(m===60&&L.plan){liveSub(L.plan.off,L.plan.on,60);L.plan=null}
+const[pu,pt]=liveRates(),opp=esc(L.nm);
+if(L.a+L.b<9){
+if(Math.random()<pu){const s=scorer();L.a++;L.goals.push([s.id,m]);L.ev.unshift({m,g:1,x:'⚽ GOAL! '+short(s.n)+' scores for United'})}
+else if(Math.random()<pu*2.2){L.ev.unshift({m,x:rnd(['Chance','Shot','Header'])+' for '+short(scorer().n)+'… '+rnd(['saved','wide','blocked','over the bar','off the post'])})}
+if(Math.random()<pt){L.b++;L.ev.unshift({m,g:-1,x:'⚽ '+opp+' score'})}
+else if(Math.random()<pt*2.2){L.ev.unshift({m,x:opp+' '+rnd(['chance','shot','header'])+'… '+rnd(['saved by '+short((U.pl[U.xi[FORM[U.form].findIndex(x=>x[0]==='GK')]]||{n:'the keeper'}).n),'wide','cleared off the line','over the bar'])})}}}
+function liveRun(){clearInterval(LT);LT=setInterval(()=>{const L=U.live;if(!L||L.ht)return clearInterval(LT);liveMin();
+if(L.min===45){clearInterval(LT);L.ht=1;L.ev.unshift({m:45,x:'Half-time'});muDraw();lvFocus();return}
+if(L.min>=90){clearInterval(LT);liveEnd();return}liveTick()},90)}
+function liveSkip(){const L=U.live;if(!L||L.ht)return;clearInterval(LT);const to=L.min<45?45:90;while(L.min<to)liveMin();
+if(to===45){L.ht=1;L.ev.unshift({m:45,x:'Half-time'});muDraw()}else liveEnd()}
+function liveScore(){const L=U.live;return L.home?`United <b>${L.a}–${L.b}</b> ${esc(L.nm)}`:`${esc(L.nm)} <b>${L.b}–${L.a}</b> United`}
+function liveTick(){const L=U.live,c=$('lvMin');if(!c)return;c.textContent=L.min+"'";$('lvSc').innerHTML=liveScore();$('lvBar').style.width=(L.min/90*100)+'%';$('lvEv').innerHTML=liveEvHtml()}
+function liveEvHtml(){return U.live.ev.slice(0,7).map(e=>`<li class="${e.g>0?'gu':e.g<0?'go':''}"><span>${e.m}'</span>${e.x}</li>`).join('')}
+function liveHtml(){const L=U.live,used=L.subs.length,selOff=L.selOff!=null&&U.xi.includes(L.selOff)?L.selOff:tiredest(),bench=benchFor(selOff,L.en);
+let h=`<div class="lv"><div class="lv-top"><span class="chip">${L.ht?'Half-time':'Live'}</span><span class="lv-min" id="lvMin">${L.min}'</span></div><div class="lv-sc" id="lvSc">${liveScore()}</div><div class="lv-bar"><i id="lvBar" style="width:${L.min/90*100}%"></i></div><ul class="lv-ev" id="lvEv" aria-live="polite">${liveEvHtml()}</ul>`;
+if(!L.ht)return h+`<button id="lvSkip" style="width:100%">${L.min<45?'Skip to half-time':'Skip to full time'}</button></div>`;
+h+=`<div class="ht"><h3 class="h3" style="font-size:22px">Team talk</h3><div class="talk">${Object.entries(TALK).map(([k,v])=>`<button data-tk="${k}" aria-pressed="${L.talk===k}"><b>${v[0]}</b><small>${v[1]}</small></button>`).join('')}</div>
+<div class="lbl" style="margin-top:12px">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div>
+<div class="lbl" style="margin-top:12px">Substitutions <small>(${used} of ${SUB_MAX} used)</small></div>
+${L.plan?`<p class="psub-note">Planned: ${esc(short(U.pl[L.plan.on].n))} on for ${esc(short(U.pl[L.plan.off].n))} at 60' <button id="pCancel" class="mini">Cancel</button></p>`:''}
+${used<SUB_MAX&&bench.length?`<div class="psub"><select id="sOff" aria-label="Player off">${U.xi.map(id=>`<option value="${id}" ${id===selOff?'selected':''}>${esc(short(U.pl[id].n))} (fit ${U.pl[id].fit})</option>`).join('')}</select><select id="sOn" aria-label="Player on">${bench.map(p=>`<option value="${p.id}">${esc(short(p.n))} · ${roleTxt(p)}</option>`).join('')}</select></div><button id="sDo" style="width:100%;margin-top:6px">Make sub now</button>`:''}
+${L.subs.length?`<p class="psub-note">${L.subs.map(esc).join('<br>')}</p>`:''}
+<button class="pri" id="h2go" style="width:100%;margin-top:12px" ${L.talk?'':'disabled'}>${L.talk?'Start second half':'Pick a team talk first'}</button></div></div>`;
+return h}
+function liveEnd(){const L=U.live;L.ev.unshift({m:90,x:'Full time'});
+for(const id in L.st)if(!(id in L.en))L.en[id]=90;
+U.xi=L.xi0;U.ment=L.ment0;U.live=null;muFinish(L)}
+function muFinish(L){const{nm,home,a,b}=L,P=PRESS[U.press],r=a>b?'W':a===b?'D':'L';
+const goals=L.goals.map(([id,m])=>{const s=U.pl[id];s.g++;return short(s.n)+' '+m+"'"});
 const T=U.tab['Man United'],O=U.tab[nm];T[3]+=a-b;O[3]+=b-a;if(r==='W'){T[0]++;O[2]++}else if(r==='D'){T[1]++;O[1]++}else{T[2]++;O[0]++}
 simOthers(nm);
-const inj=[];const starters=new Set(U.xi);
+const inj=[];
 for(const p of U.pl){if(p.inj){p.inj--;p.fit=Math.min(100,p.fit+10);continue}
-if(starters.has(p.id)){p.app++;if(p.pos!=='GK')p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*.525));if(Math.random()<(p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
+const mp=p.id in L.st?L.en[p.id]-L.st[p.id]:0;
+if(mp>0){p.app++;if(p.pos!=='GK')p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*.525*mp/90));if(Math.random()<(p.fit<60?.06:.025)*mp/90){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
 else p.fit=Math.min(100,p.fit+14)}
 U.mo=cl(U.mo+(r==='W'?9:r==='D'?2:-7));
 const pos=table().findIndex(x=>x.t==='Man United')+1;
 U.bo=cl(U.bo+(r==='W'?6:r==='D'?1:-3)-(pos>=18&&U.rd>=10?1:0));
 if(r==='W'&&(!U.best||a-b>U.best.a-U.best.b||(a-b===U.best.a-U.best.b&&a>U.best.a)))U.best={a,b,nm,home};
-U.rd++;U.last={nm,home,a,b,r,goals,inj,subs:[]};U.log.unshift(`${r} ${home?'United '+a+'–'+b+' '+nm:nm+' '+b+'–'+a+' United'}`);
+U.rd++;U.last={nm,home,a,b,r,goals,inj,subs:[],made:L.subs};U.log.unshift(`${r} ${home?'United '+a+'–'+b+' '+nm:nm+' '+b+'–'+a+' United'}`);
 if(U.rd===23)U.over=table().findIndex(x=>x.t==='Man United')<17?'safe':'down';else if(U.bo<=0)U.over='sacked';else if(U.rd===19&&table().find(x=>x.t==='Man United').pts<30)U.over='sackedGW';
 else if(U.rd===3&&!U.jan){U.jan=1;U.sel=[];U.pend={sign:1}}
 else if(U.rd%4===2&&U.ev.length)U.pend=U.ev.pop();
@@ -340,11 +399,12 @@ if(U.view==='squad'){h+=`<table class="sq"><tr><th>Player</th><th>Pos</th><th cl
 else if(U.view==='lb'){h+=lbHtml()}
 else if(U.view==='table'){h+=`<table class="sq tbl"><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${tb.map((x,i)=>`<tr class="${x.t==='Man United'?'me':''} ${i>=17?'rz':''}"><td class="n">${i+1}</td><td>${esc(x.t)}</td><td class="n">${x.p}</td><td class="n">${x.gd>0?'+':''}${x.gd}</td><td class="n">${x.pts}</td></tr>`).join('')}</table><p class="chip">Bottom three are relegated. Other results are simulated from each team's rating.</p>`}
 else{
-if(U.last){const L=U.last;h+=`<div class="res-card"><small class="chip">Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${L.home?'United '+L.a+'–'+L.b+' '+esc(L.nm):esc(L.nm)+' '+L.b+'–'+L.a+' United'}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
+if(U.last&&!U.live){const L=U.last;h+=`<div class="res-card"><small class="chip">Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${L.home?'United '+L.a+'–'+L.b+' '+esc(L.nm):esc(L.nm)+' '+L.b+'–'+L.a+' United'}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.made&&L.made.length?'<li>🔁 '+L.made.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
 if(U.over){const m={safe:['United are safe!',`You finished ${pos}th on ${me.pts} points. Old Trafford breathes again.`],down:['Relegated.',`United finished ${pos}th on ${me.pts} points: their first relegation since 1974.`],sacked:['You have been sacked.','The board lost patience before the end of the season.'],sackedGW:['You have been sacked.',`United had ${me.pts} points after gameweek 34. The board needed at least 30.`]}[U.over];
 const bw=bestWin();h+=`<div class="ev"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your score is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your score…</p>`):''}${resultShare()}${endCta()}<div class="endrow"><div class="bmc"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img class="bmc-img" src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee"></a></div><button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend&&U.pend.sign){const n=U.sel.length;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">January transfer window</h2><p>The board has sanctioned moves, but only four players are interested in joining. Sign one or two of them before the Brighton game.</p><div class="sign">${JAN.map(([nm,cl,,r,,role],i)=>`<button data-sg="${i}" aria-pressed="${U.sel.includes(i)}"><b>${esc(nm)}</b><small>${esc(role)} · ${esc(cl)} · ${r}</small></button>`).join('')}</div><button class="pri" id="sgOk" ${n?'':'disabled'} style="width:100%;margin-top:10px">${n===2?'Sign both':n?'Sign '+esc(short(JAN[U.sel[0]][0])):'Pick one or two'}</button></div>`}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
+else if(U.live){h+=liveHtml()}
 else{const[d,nm,home]=FIX[U.rd],[att,def]=muStrength();
 h+=`
 <p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
@@ -353,6 +413,7 @@ h+=`
 <div class="fx"><div><small class="chip">Game ${U.rd+1} of 23 · ${d} · ${home?'Old Trafford':'Away'}</small><h2 class="h3">${home?'United vs '+esc(nm):esc(nm)+' vs United'}</h2></div><small class="chip">Opponent ${Math.round(OPP[nm])} · your attack ${Math.round(att)} · defence ${Math.round(def)}</small></div>
 <div class="ctl"><div><div class="lbl">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
+<div><div class="lbl">Planned sub <small>(at 60', can change at half-time)</small></div><div class="psub"><select id="pOff" aria-label="Planned sub: player off"><option value="">No planned sub</option>${U.xi.filter(x=>x!=null).map(id=>`<option value="${id}" ${U.plan&&U.plan.off===id?'selected':''}>Off: ${esc(short(U.pl[id].n))}</option>`).join('')}</select><select id="pOn" aria-label="Planned sub: player on" ${U.plan?'':'disabled'}>${(U.plan?benchFor(U.plan.off):U.pl.filter(p=>!p.inj&&!U.xi.includes(p.id))).map(p=>`<option value="${p.id}" ${U.plan&&U.plan.on===p.id?'selected':''}>On: ${esc(short(p.n))} · ${roleTxt(p)}</option>`).join('')}</select></div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
 <div class="endrow"><div class="bmc"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img class="bmc-img" src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee"></a></div><a id="muMore" class="more-btn" href="https://games.thesportzine.com/" target="_blank" rel="noopener">Play More Games</a></div>
 ${muMsg?`<p class="mu-red" style="margin:0">${esc(muMsg)}</p>`:''}</div>`}
@@ -364,6 +425,13 @@ const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;m
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>muChoose(+b.dataset.c));
+{const po=$('pOff'),pn=$('pOn');const setPlan=()=>{U.plan=po.value!==''&&pn&&pn.value!==''?{off:+po.value,on:+pn.value}:null;muDraw()};if(po)po.onchange=()=>{if(po.value===''){U.plan=null;return muDraw()}const b=benchFor(+po.value);U.plan=b.length?{off:+po.value,on:(U.plan&&b.some(p=>p.id===U.plan.on)&&U.plan.off===+po.value)?U.plan.on:b[0].id}:null;muDraw()};if(pn)pn.onchange=setPlan}
+const LS=$('lvSkip');if(LS)LS.onclick=liveSkip;
+q('[data-tk]').forEach(b=>b.onclick=()=>{U.live.talk=b.dataset.tk;muDraw()});
+const PC=$('pCancel');if(PC)PC.onclick=()=>{U.live.plan=null;muDraw()};
+const SO=$('sOff');if(SO)SO.onchange=()=>{U.live.selOff=+SO.value;muDraw()};
+const SD=$('sDo');if(SD)SD.onclick=()=>{liveSub(+$('sOff').value,+$('sOn').value,45);U.live.selOff=null;muDraw()};
+const H2=$('h2go');if(H2)H2.onclick=()=>{const L=U.live;if(!L.talk)return;U.mo=cl(U.mo+TALK[L.talk][4]);L.ev.unshift({m:45,x:'Second half under way · '+TALK[L.talk][0]});L.ht=0;muDraw();liveRun()};
 q('[data-sg]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sg,k=U.sel.indexOf(i);if(k>-1)U.sel.splice(k,1);else if(U.sel.length<2)U.sel.push(i);else{U.sel.shift();U.sel.push(i)}muDraw()});
 const SG=$('sgOk');if(SG)SG.onclick=()=>{if(!U.sel.length||U.sel.length>2)return;const got=U.sel.map(i=>{const[n,c,pos,r,roles]=JAN[i];U.pl.push({id:U.pl.length,n,pos,roles,r,fit:92,inj:0,g:0,app:0});return short(n)});U.mo=cl(U.mo+4);U.log.unshift('Signed: '+got.join(' and '));U.pend=null;U.sel=[];muDraw()};
 const A=$('muAuto');if(A)A.onclick=()=>{muAuto();muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME=$('mgrEdit');if(ME)ME.onclick=()=>gateOpen();bindResultShare($('mu'))}
