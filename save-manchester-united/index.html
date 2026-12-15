@@ -469,7 +469,6 @@ const err=vulgar(name)||vulgar(x)||vulgar(email)?'Please remove offensive words 
 if(err){$('gErr').textContent=err;return}
 const isNew=!PROFILE;PROFILE={name,country,x,email,synced:false};profileSave();profileSync();
 if(typeof gtag==='function')gtag('event',isNew?'profile_created':'profile_updated',{has_email:!!email,has_x:!!x});
-if(isNew&&!/\/save-mufc\/?$/.test(location.pathname)){location.href='/save-manchester-united/save-mufc/';return}
 gateClose();muDraw();const t=gateThen;gateThen=null;if(t)t()};
 if(PROFILE)profileSync();
 muNew();
