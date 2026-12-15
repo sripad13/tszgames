@@ -1,6 +1,6 @@
 # Build Your F1 Team 2027
 
-A free browser game at **https://games.thesportzine.com/buildf1**. Spend a $225M budget on a power unit, chassis, aero package, pit crew and two real drivers, then race the 24-round 2027 season against the real grid.
+A free browser game at **https://games.thesportzine.com/build-f1**. Spend a $225M budget on a power unit, chassis, aero package, pit crew and two real drivers, then race the 24-round 2027 season against the real grid.
 
 ## Features
 

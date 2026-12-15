@@ -4,7 +4,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const money = m => '$' + (Math.round(m * 10) / 10) + 'M';
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const SITE_URL = 'https://games.thesportzine.com/buildf1/';
+  const SITE_URL = 'https://games.thesportzine.com/build-f1/';
   // Leaderboard web app URL from leaderboard/Code.gs (Deploy → Web app → URL ending in /exec). Empty = no sign-up form or leaderboard.
   const LB_URL = 'https://script.google.com/macros/s/AKfycbz6oVG0ziHHUBa_6aFnTdQN6lcYgWm27WRPJXfSA0OmWAaK5YJNZe5ZF0RG6LXZeKof/exec';
   const LIVERIES = ['#e10600', '#ff8000', '#ffd400', '#00d26a', '#00b8d9', '#2f6bff', '#8b5cf6', '#ff4fa3', '#f5f5f5', '#222831'];
