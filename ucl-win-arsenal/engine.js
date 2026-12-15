@@ -275,13 +275,16 @@ function lostShootout(U) {
   const score = sd ? [5, 6] : m === 1 ? [4, 5] : m === 2 ? [3, 4] : [2, 3];
   return [score[0], score[1], missIdx.map(i => short(tk[i].n))];
 }
-function play(U) {
+// live (optional): the 90 minutes played in the page's ticker {a, b, goals: [[playerId, minute]], st, en, subs}.
+// Without it the engine draws the score itself, as before.
+function play(U, live) {
   const g = nextGame(U); if (!g || U.pend) return null;
   if (U.xi.some(x => x == null)) return { error: 'Fill every position first.' };
   if (U.xi.some(id => !avail(U.pl[id], g.date))) return { error: 'An injured player is in your XI.' };
   const [lu, lt] = lambdas(U, g);
-  let a, b; do { a = poi(soft(lu)); b = poi(soft(lt)); } while (a + b > 7);
-  [a, b] = close(a, b);
+  let a, b;
+  if (live) { a = live.a; b = live.b; }
+  else { do { a = poi(soft(lu)); b = poi(soft(lt)); } while (a + b > 7); [a, b] = close(a, b); }
   let etA = null, etB = null;
   const L = { opp: g.opp, venue: g.venue, rd: g.rd, leg: g.leg, label: g.label, date: g.date, inj: [], subs: [], pl: [], note: '' };
   U.date = g.date;
@@ -294,7 +297,8 @@ function play(U) {
     if (decider) {
       settle(t, () => { etA = poi(soft(lu / 3)); etB = poi(soft(lt / 3)); [etA, etB] = close(etA, etB); return etStore(); },
         () => { const gk = U.pl[U.xi[FORM[U.form].findIndex(s => s[0] === 'GK')]]; const pw = Math.min(.75, Math.max(.3, .5 + U.pens * .07 + ((gk ? gk.r : 75) - 84) / 120)); const me = rnd() < pw; return meA ? me : !me; });
-      if (t.w !== ME) {
+      // a score seen live is never rewritten into a staged narrow exit
+      if (t.w !== ME && !live) {
         // Arsenal's goals and the opponent's in the first leg (none in a final)
         const p1 = t.neutral ? 0 : meA ? t.l1[0] : t.l1[1], o1 = t.neutral ? 0 : meA ? t.l1[1] : t.l1[0];
         let story = t.pen ? 'shootout' : null;
@@ -322,7 +326,8 @@ function play(U) {
   L.a = a; L.b = b;
   // the result counts extra time (a shootout stays a draw)
   const fa = a + (etA || 0), fb = b + (etB || 0); L.fa = fa; L.fb = fb; L.r = fa > fb ? 'W' : fa === fb ? 'D' : 'L';
-  L.goals = goalList(U, a, 2, 90);
+  L.goals = live ? live.goals.map(([id, m]) => { const s = U.pl[id]; s.g++; return short(s.n) + ' ' + m + "'"; }) : goalList(U, a, 2, 90);
+  if (live) L.made = live.subs;
   if (etA != null) { L.etA = etA; L.etB = etB; L.goals = L.goals.concat(goalList(U, etA, 91, 120)); }
   U.gp++; U.gd += a - b + (etA || 0) - (etB || 0); U.rec[L.r === 'W' ? 0 : L.r === 'D' ? 1 : 2]++;
   if (L.r === 'W' && (!U.best || fa - fb > U.best.a - U.best.b || (fa - fb === U.best.a - U.best.b && fa > U.best.a))) U.best = { a: fa, b: fb, nm: g.opp, v: g.venue };
@@ -330,10 +335,11 @@ function play(U) {
   const starters = new Set(U.xi), keepers = new Set(FORM[U.form].map(([r], i) => r === 'GK' ? U.xi[i] : null)), P = PRESS[U.press];
   for (const p of U.pl) {
     if (!avail(p, g.date)) continue;
-    if (starters.has(p.id)) {
-      p.app++; const keeper = keepers.has(p.id);
-      if (!keeper) p.fit = Math.max(30, p.fit - Math.round((P[3] + 4 - Math.floor(rnd() * 4)) * TUNE.FATIGUE));
-      if (rnd() < (keeper ? .004 : p.fit < 60 ? .06 : .025)) { p.back = addDays(g.date, 6 + Math.floor(rnd() * 35)); p.fit = Math.min(p.fit, 80); L.inj.push(short(p.n) + ' (back ' + shortDate(p.back) + ')'); }
+    const mp = live ? (p.id in live.st ? live.en[p.id] - live.st[p.id] : 0) : starters.has(p.id) ? 90 : 0;
+    if (mp > 0) {
+      p.app++; const keeper = keepers.has(p.id) || (live && p.pos === 'GK');
+      if (!keeper) p.fit = Math.max(30, p.fit - Math.round((P[3] + 4 - Math.floor(rnd() * 4)) * TUNE.FATIGUE * mp / 90));
+      if (rnd() < (keeper ? .004 : p.fit < 60 ? .06 : .025) * mp / 90) { p.back = addDays(g.date, 6 + Math.floor(rnd() * 35)); p.fit = Math.min(p.fit, 80); L.inj.push(short(p.n) + ' (back ' + shortDate(p.back) + ')'); }
     } else p.fit = Math.min(100, p.fit + 6);
   }
   U.mo = cl(U.mo + (L.r === 'W' ? 8 : L.r === 'D' ? 1 : -7) + (L.through ? 6 : 0));
@@ -402,7 +408,7 @@ function stageOf(U) {
 }
 
 return { TEAMS, TAB0, FIX, PLAYED, LEAGUE_DATES, KO_DATES, ROUNDS, RNAME, RNEXT, STAGE, SQUAD, ROLES, START, FORM, RG, MENT, PRESS, TUNE, EVENTS, JANUARY, ME,
-  newState, autoPick, strength, table, posOf, nextGame, play, choose, posPen, effR, avail, agg, myTie, stageOf, short, fmtDate, shortDate, addDays,
+  newState, autoPick, strength, lambdas, soft, MAXM, table, posOf, nextGame, play, choose, posPen, effR, avail, agg, myTie, stageOf, short, fmtDate, shortDate, addDays,
   setRandom: f => { rnd = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = ENG;

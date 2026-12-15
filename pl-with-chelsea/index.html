@@ -112,6 +112,19 @@ header p{margin:4px 0 14px;color:var(--mute)}
 .ev{background:var(--y);color:#1b1b1b;border-radius:12px;padding:16px;margin:12px 0}
 .ev button{border-color:#1b1b1b;color:#1b1b1b}
 .ev p{margin:6px 0 12px}
+.lv{background:#00000045;border-radius:14px;padding:14px;margin:10px 0}
+.lv-top{display:flex;justify-content:space-between;align-items:center}
+.lv-min{font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--y)}
+.lv-sc{font:800 clamp(28px,7vw,44px)/1.1 "Barlow Condensed",sans-serif;text-align:center;margin:10px 0}
+.lv-sc b{color:var(--y);padding:0 6px}
+.lv-bar{height:6px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-bottom:10px}.lv-bar i{display:block;height:100%;background:var(--y);transition:width .09s linear}
+.lv-ev{list-style:none;padding:0;margin:0 0 12px;min-height:180px;font-size:15px}
+.lv-ev li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.lv-ev li span{color:var(--mute);min-width:32px;font-variant-numeric:tabular-nums}
+.lv-ev li.gu{color:var(--w);font-weight:700}.lv-ev li.go{color:var(--r);font-weight:700}
+.talk{display:grid;gap:8px}.talk button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;line-height:1.25}.talk button small{color:var(--mute);font-weight:400}
+.talk button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#1b1b1b}.talk button[aria-pressed=true] small{color:#1b1b1b}
+.psub{display:grid;grid-template-columns:1fr 1fr;gap:6px}.psub3{grid-template-columns:1.3fr .6fr 1.3fr}.psub select{min-width:0;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#00000040;color:var(--ink);font:600 14px Barlow,sans-serif;padding:0 8px}
+.psub-note{font-size:14px;color:var(--mute);margin:8px 0}.mini{min-height:30px;padding:2px 10px;font-size:13px;margin-left:6px}
 .log{max-height:180px;overflow:auto;font-size:14px;color:var(--mute);margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .res-card{animation:pop .4s}@keyframes pop{from{transform:scale(.8);opacity:0}}
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
@@ -275,7 +288,7 @@ fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
 function muLoad(){let d=null;try{d=JSON.parse(localStorage.getItem('cfc-run')||'null')}catch(e){}
 if(!d||!d.u)return false;
 if(!PROFILE||Date.now()-d.t>RUN_TTL){runExpire(d);return false}
-U=d.u;muDraw();return true}
+U=d.u;muDraw();if(U.live&&!U.live.ht&&!U.live.pause)liveRun();return true}
 function muNew(){U={pl:SQUAD.map(([n,pos,r],i)=>({id:i,n,pos,r,fit:88+Math.floor(Math.random()*10),inj:0,g:0,app:0})),form:'4-2-3-1',ment:'bal',press:'mid',xi:[],rd:2,mo:48,bo:40,tab:JSON.parse(JSON.stringify(TAB0)),last:null,best:null,sent:false,rank:null,ev:shuffle(MU_EV),pend:null,over:null,view:'match',log:[]};U.pl.forEach(p=>{if(START_INJ[p.n]){p.inj=START_INJ[p.n];p.fit=85}});U.pl.forEach(p=>{p.roles=ROLES[p.n]||DEFROLE[p.pos]});muAuto();muDraw()}
 // out on 4 Dec 2026, in games
 // Anselmino is out until the end of February: 14 games, through the 27 Feb match
@@ -306,22 +319,79 @@ function simOthers(opp){const left=25-U.rd;for(const t in U.tab){if(t==='Chelsea
 for(let k=0;k<n;k++){const r=(OPP[t]||78)-10,x=(r-74)/10,pw0=Math.min(.75,Math.max(.12,.37+.17*x)),pw=pw0*(t==='Arsenal'?.75:1),pd=.26+pw0-pw,u=Math.random(),T=U.tab[t];
 if(u<pw){T[0]++;T[3]+=1+Math.floor(Math.random()*2)}else if(u<pw+pd)T[1]++;else{T[2]++;T[3]-=1+Math.floor(Math.random()*2)}}}}
 function scorer(){const c=[];FORM[U.form].forEach(([r],i)=>{const p=U.pl[U.xi[i]];if(p)for(let k=0;k<({GK:0,DF:1,MF:3,FW:6}[RG[r]]);k++)c.push(p)});return rnd(c)}
-function muPlay(){if(U.over||U.pend)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
-const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],R=OPP[nm]-EASE,[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press];
-const lu=1.2*Math.exp((att-R)/13)*(home?1.1:.88)*M[1]*P[1],lt=1.2*Math.exp((R-def)/13)*(home?.88:1.1)*M[2]*P[2]*(nm==='Arsenal'?.75:1);
-let a,b;const sx=l=>GC*Math.tanh(l/GC);do{a=poi(sx(lu));b=poi(sx(lt))}while(a+b>9);const r=a>b?'W':a===b?'D':'L';
-const goals=[];for(let k=0;k<a;k++){const s=scorer();s.g++;goals.push(short(s.n)+' '+(5+Math.floor(Math.random()*86))+"'")}
+/* ---------- LIVE MATCH: minute-by-minute ticker, half-time team talk, substitutions ---------- */
+const TALK={calm:['Stay calm','Keep it tight: fewer chances against you.',1,.88,1],fire:['Fire them up','Go for it: more chances at both ends.',1.14,1.05,2],jobs:['Playing for your jobs','All-out push. Big risk, and the players won’t love it.',1.24,1.14,-4]};
+const SUB_MAX=5,WIN_MAX=3;let LT=0;
+const sxL=l=>GC*Math.tanh(l/GC);
+function liveRates(){const L=U.live,[att,def]=muStrength(),M=MENT[U.ment],P=PRESS[U.press],t=L.talk&&L.min>=45?TALK[L.talk]:[0,0,1,1];
+const lu=1.2*Math.exp((att-L.R)/13)*(L.home?1.1:.88)*M[1]*P[1],lt=1.2*Math.exp((L.R-def)/13)*(L.home?.88:1.1)*M[2]*P[2]*(L.nm==='Arsenal'?.75:1);
+return[sxL(lu)*t[2]/90,sxL(lt)*t[3]/90]}
+function muPlay(){if(U.over||U.pend||U.live)return;if(U.xi.some(x=>x==null))return muToast('Fill every position first.');if(!U.started){if(!PROFILE)return gateOpen(muPlay);if(attLeft()<=0)return limitOpen();attUse();U.started=true}
+const[nm,home]=[FIX[U.rd][1],FIX[U.rd][2]],pl=U.plan;
+const plan=pl&&U.xi.includes(pl.off)&&!U.xi.includes(pl.on)&&U.pl[pl.on]&&!U.pl[pl.on].inj?Object.assign({m:60},pl):null;
+const st={};U.xi.forEach(id=>st[id]=0);
+U.live={nm,home,R:OPP[nm]-EASE,min:0,a:0,b:0,goals:[],ev:[{m:0,x:'Kick off'}],xi0:U.xi.slice(),ment0:U.ment,st,en:{},subs:[],win:0,plan,ht:0,pause:0,winOpen:0,talk:null};
+U.plan=null;U.view='match';muDraw();lvFocus();liveRun()}
+function lvFocus(){const e=document.querySelector('#mu .lv');if(e){const r=e.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)e.scrollIntoView({behavior:'smooth',block:'start'})}}
+function benchFor(off,excl){const i=U.xi.indexOf(off),r=i>-1?FORM[U.form][i][0]:'CM';return U.pl.filter(p=>!p.inj&&!U.xi.includes(p.id)&&!(excl&&p.id in excl)).map(p=>[p,effR(p,r)-(posPen(p,r)>0?8+posPen(p,r):0)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
+function tiredest(){const L=U.live,out=U.xi.filter(id=>id!=null&&U.pl[id].pos!=='GK'),by=a=>a.sort((x,y)=>U.pl[x].fit-U.pl[y].fit)[0],fresh=out.filter(id=>!(L&&L.st[id]>0));return by(fresh.length?fresh:out)}
+/* Premier League rule: up to 5 subs, made in at most 3 stoppages during play; half-time changes don't use a window */
+const subsLeft=()=>SUB_MAX-U.live.subs.length,winsLeft=()=>WIN_MAX-U.live.win;
+function liveSub(off,on,m){const L=U.live,i=U.xi.indexOf(off);if(i<0||U.xi.includes(on)||on in L.en||!subsLeft())return false;
+if(!L.ht&&!L.winOpen){if(!winsLeft())return false;L.win++;L.winOpen=1}
+U.xi[i]=on;L.en[off]=m;L.st[on]=m;if(L.plan&&(L.plan.off===off||L.plan.on===on)){L.ev.unshift({m,x:`Planned ${L.plan.m}' sub cancelled`});L.plan=null}
+L.subs.push(short(U.pl[on].n)+' on for '+short(U.pl[off].n)+' '+m+"'");L.ev.unshift({m,x:'🔁 '+short(U.pl[on].n)+' on for '+short(U.pl[off].n)});return true}
+function liveMin(){const L=U.live;L.min++;const m=L.min;
+if(L.plan&&m===L.plan.m){const pl=L.plan;L.plan=null;L.winOpen=0;if(!liveSub(pl.off,pl.on,m))L.ev.unshift({m,x:`Planned ${m}' sub not possible`});L.winOpen=0}
+const[pu,pt]=liveRates(),opp=esc(L.nm);
+if(L.a+L.b<9){
+if(Math.random()<pu){const s=scorer();L.a++;L.goals.push([s.id,m]);L.ev.unshift({m,g:1,x:'⚽ GOAL! '+short(s.n)+' scores for Chelsea'})}
+else if(Math.random()<pu*2.2){L.ev.unshift({m,x:rnd(['Chance','Shot','Header'])+' for '+short(scorer().n)+'… '+rnd(['saved','wide','blocked','over the bar','off the post'])})}
+if(Math.random()<pt){L.b++;L.ev.unshift({m,g:-1,x:'⚽ '+opp+' score'})}
+else if(Math.random()<pt*2.2){L.ev.unshift({m,x:opp+' '+rnd(['chance','shot','header'])+'… '+rnd(['saved by '+short((U.pl[U.xi[FORM[U.form].findIndex(x=>x[0]==='GK')]]||{n:'the keeper'}).n),'wide','cleared off the line','over the bar'])})}}}
+function liveRun(){clearInterval(LT);LT=setInterval(()=>{const L=U.live;if(!L||L.ht||L.pause)return clearInterval(LT);liveMin();
+if(L.min===45){clearInterval(LT);L.ht=1;L.ev.unshift({m:45,x:'Half-time'});muDraw();lvFocus();return}
+if(L.min>=90){clearInterval(LT);liveEnd();return}liveTick()},90)}
+function liveSkip(){const L=U.live;if(!L||L.ht||L.pause)return;clearInterval(LT);const to=L.min<45?45:90;while(L.min<to)liveMin();
+if(to===45){L.ht=1;L.ev.unshift({m:45,x:'Half-time'});muDraw()}else liveEnd()}
+function livePause(){const L=U.live;if(!L||L.ht||L.pause||L.min>=89||!subsLeft()||!winsLeft())return;clearInterval(LT);L.pause=1;L.winOpen=0;L.selOff=null;muDraw();lvFocus()}
+function liveResume(){const L=U.live;L.pause=0;L.winOpen=0;L.selOff=null;muDraw();liveRun()}
+function liveScore(){const L=U.live;return L.home?`Chelsea <b>${L.a}–${L.b}</b> ${esc(L.nm)}`:`${esc(L.nm)} <b>${L.b}–${L.a}</b> Chelsea`}
+function subCount(){const L=U.live;return`Subs ${L.subs.length}/${SUB_MAX} · Windows ${L.win}/${WIN_MAX}`}
+function liveTick(){const L=U.live;muSave();const c=$('lvMin');if(!c)return;c.textContent=L.min+"'";$('lvSc').innerHTML=liveScore();$('lvBar').style.width=(L.min/90*100)+'%';$('lvEv').innerHTML=liveEvHtml();const sc=$('lvSubC');if(sc)sc.textContent=subCount();const pb=$('lvSubs');if(pb)pb.disabled=!(subsLeft()&&winsLeft()&&L.min<89)}
+function liveEvHtml(){return U.live.ev.slice(0,7).map(e=>`<li class="${e.g>0?'gu':e.g<0?'go':''}"><span>${e.m}'</span>${e.x}</li>`).join('')}
+function subPanel(){const L=U.live,selOff=L.selOff!=null&&U.xi.includes(L.selOff)?L.selOff:tiredest(),bench=benchFor(selOff,L.en),
+can=subsLeft()&&(L.ht||L.winOpen||winsLeft())&&bench.length,made=L.subs.filter(x=>x.endsWith(' '+L.min+"'"));
+return`<div class="lbl" style="margin-top:12px">Substitutions <small id="lvSubC2">(${subCount()}${L.ht?' · half-time is free':L.winOpen?' · this stoppage counts as one window':''})</small></div>
+${L.plan?`<p class="psub-note">Planned: ${esc(short(U.pl[L.plan.on].n))} on for ${esc(short(U.pl[L.plan.off].n))} at ${L.plan.m}' <button id="pCancel" class="mini">Cancel</button></p>`:''}
+${can?`<div class="psub"><select id="sOff" aria-label="Player off">${U.xi.map(id=>`<option value="${id}" ${id===selOff?'selected':''}>Off: ${esc(short(U.pl[id].n))} (fit ${U.pl[id].fit})</option>`).join('')}</select><select id="sOn" aria-label="Player on">${bench.map(p=>`<option value="${p.id}">On: ${esc(short(p.n))} · ${roleTxt(p)}</option>`).join('')}</select></div><button id="sDo" style="width:100%;margin-top:6px">${made.length?'Make another change':'Make this change'}</button>`:`<p class="psub-note">${!subsLeft()?'All 5 subs used.':'No substitution windows left.'}</p>`}
+${made.length?`<p class="psub-note">This stoppage: ${made.map(esc).join(', ')}</p>`:''}`}
+function liveHtml(){const L=U.live;
+let h=`<div class="lv"><div class="lv-top"><span class="chip">${L.ht?'Half-time':L.pause?'Stoppage · '+L.min+"'":'Live'}</span><span class="lv-min" id="lvMin">${L.min}'</span></div><div class="lv-sc" id="lvSc">${liveScore()}</div><div class="lv-bar"><i id="lvBar" style="width:${L.min/90*100}%"></i></div><ul class="lv-ev" id="lvEv" aria-live="polite">${liveEvHtml()}</ul>`;
+if(L.pause)return h+`<div class="ht">${subPanel()}<button class="pri" id="lvRes" style="width:100%;margin-top:12px">Back to the match</button></div></div>`;
+if(!L.ht){const ok=subsLeft()&&winsLeft()&&L.min<89;return h+`<p class="psub-note" id="lvSubC" style="text-align:center">${subCount()}</p><div class="row"><button id="lvSubs" ${ok?'':'disabled'} style="flex:1">Make subs</button><button id="lvSkip" style="flex:1">${L.min<45?'Skip to half-time':'Skip to full time'}</button></div></div>`}
+h+=`<div class="ht"><h3 class="h3" style="font-size:22px">Team talk</h3><div class="talk">${Object.entries(TALK).map(([k,v])=>`<button data-tk="${k}" aria-pressed="${L.talk===k}"><b>${v[0]}</b><small>${v[1]}</small></button>`).join('')}</div>
+<div class="lbl" style="margin-top:12px">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div>
+${subPanel()}
+<button class="pri" id="h2go" style="width:100%;margin-top:12px" ${L.talk?'':'disabled'}>${L.talk?'Start second half':'Pick a team talk first'}</button></div></div>`;
+return h}
+function liveEnd(){const L=U.live;L.ev.unshift({m:90,x:'Full time'});
+for(const id in L.st)if(!(id in L.en))L.en[id]=90;
+U.xi=L.xi0;U.ment=L.ment0;U.live=null;muFinish(L)}
+function muFinish(L){const{nm,home,a,b}=L,P=PRESS[U.press],r=a>b?'W':a===b?'D':'L';
+const goals=L.goals.map(([id,m])=>{const s=U.pl[id];s.g++;return short(s.n)+' '+m+"'"});
 const T=U.tab['Chelsea'],O=U.tab[nm];T[3]+=a-b;O[3]+=b-a;if(r==='W'){T[0]++;O[2]++}else if(r==='D'){T[1]++;O[1]++}else{T[2]++;O[0]++}
 simOthers(nm);keepBottom();
-const inj=[];const starters=new Set(U.xi),keepers=new Set(FORM[U.form].map(([r],i)=>r==='GK'?U.xi[i]:null));
+const inj=[],keepers=new Set(FORM[U.form].map(([r],i)=>r==='GK'?U.xi[i]:null));
 for(const p of U.pl){if(p.inj){p.inj--;p.fit=Math.min(100,p.fit+10);continue}
-if(starters.has(p.id)){p.app++;const keeper=keepers.has(p.id);if(!keeper)p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE));if(Math.random()<(keeper?.004:p.fit<60?.06:.025)){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
+const mp=p.id in L.st?L.en[p.id]-L.st[p.id]:0;
+if(mp>0){p.app++;const keeper=keepers.has(p.id)||p.pos==='GK';if(!keeper)p.fit=Math.max(30,p.fit-Math.round((P[3]+4-Math.floor(Math.random()*4))*FATIGUE*mp/90));if(Math.random()<(keeper?.004:p.fit<60?.06:.025)*mp/90){p.inj=1+Math.floor(Math.random()*4);inj.push(short(p.n)+' ('+p.inj+(p.inj>1?' games':' game')+')')}}
 else p.fit=Math.min(100,p.fit+14)}
 U.mo=cl(U.mo+(r==='W'?9:r==='D'?2:-7));
 const pos=table().findIndex(x=>x.t==='Chelsea')+1;
 U.bo=cl(U.bo+(r==='W'?5:r==='D'?0:-5)-(pos>6&&U.rd>=5?1:0)+(pos===1?2:0));
 if(r==='W'&&(!U.best||a-b>U.best.a-U.best.b||(a-b===U.best.a-U.best.b&&a>U.best.a)))U.best={a,b,nm,home};
-U.rd++;U.last={nm,home,a,b,r,goals,inj,subs:[]};U.log.unshift(`${r} ${home?'Chelsea '+a+'–'+b+' '+nm:nm+' '+b+'–'+a+' Chelsea'}`);
+U.rd++;U.last={nm,home,a,b,r,goals,inj,subs:[],made:L.subs};U.log.unshift(`${r} ${home?'Chelsea '+a+'–'+b+' '+nm:nm+' '+b+'–'+a+' Chelsea'}`);
 const ps=table().findIndex(x=>x.t==='Chelsea')+1;
 if(U.rd===25)U.over=ps===1?'champions':ps<=4?'top4':'missed';else if(U.bo<=0)U.over='sacked';else if(U.rd===SACK_RD&&ps>6)U.over='sackedGW';
 else if(U.rd%4===2&&U.ev.length)U.pend=U.ev.pop();
@@ -360,10 +430,11 @@ if(U.view==='squad'){h+=`<table class="sq"><tr><th>Player</th><th>Pos</th><th cl
 else if(U.view==='lb'){h+=lbHtml()}
 else if(U.view==='table'){h+=`<table class="sq tbl"><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr>${tb.map((x,i)=>`<tr class="${x.t==='Chelsea'?'me':''} ${i<4?'cl':''} ${i===0?'top':''}"><td class="n">${i+1}</td><td>${esc(x.t)}</td><td class="n">${x.p}</td><td class="n">${x.gd>0?'+':''}${x.gd}</td><td class="n">${x.pts}</td></tr>`).join('')}</table><p class="chip">Top four reach the Champions League. Other results are simulated from each team's rating.</p>`}
 else{
-if(U.last){const L=U.last;h+=`<div class="res-card"><small class="chip">Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${L.home?'Chelsea '+L.a+'–'+L.b+' '+esc(L.nm):esc(L.nm)+' '+L.b+'–'+L.a+' Chelsea'}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
+if(U.last&&!U.live){const L=U.last;h+=`<div class="res-card"><small class="chip">Full time</small><div class="sc" style="color:${L.r==='W'?'var(--w)':L.r==='L'?'#ff8a8a':'#fff'}">${L.home?'Chelsea '+L.a+'–'+L.b+' '+esc(L.nm):esc(L.nm)+' '+L.b+'–'+L.a+' Chelsea'}</div><ul>${L.goals.length?'<li>⚽ '+L.goals.map(esc).join(', ')+'</li>':''}${L.inj.length?'<li>Injured: '+L.inj.map(esc).join(', ')+'</li>':''}${L.made&&L.made.length?'<li>🔁 '+L.made.map(esc).join(', ')+'</li>':''}${L.subs.length?'<li>Replaced in your XI: '+L.subs.map(esc).join(', ')+'</li>':''}</ul></div>`}
 if(U.over){const m={champions:['Chelsea are champions!',`You finished top on ${me.pts} points, ${me.pts-tb[1].pts} clear of ${esc(tb[1].t)}. The Bridge has its first title since 2017.`],top4:['Champions League secured.',`You finished ${ord(pos)} on ${me.pts} points, ${tb[0].pts-me.pts} behind champions ${esc(tb[0].t)}. Not the title, but BlueCo will take it.`],missed:['No title. No Champions League.',`Chelsea finished ${ord(pos)} on ${me.pts} points, ${tb[0].pts-me.pts} behind champions ${esc(tb[0].t)}.`],sacked:['You have been sacked.','BlueCo lost patience before the end of the season.'],sackedGW:['You have been sacked.',`Chelsea were ${ord(pos)} after the trip to Villa in February. BlueCo needed the top six.`]}[U.over];
 const bw=bestWin();h+=`<div class="ev"><h2 class="h3" style="font-size:30px">${m[0]}</h2><p>${m[1]}${bw?' Best win: '+esc(bw)+'.':''}</p>${LB_URL?(U.sent?`<p class="lb-ok">Your score is on the leaderboard${U.rank?`: you're <b>#${U.rank}</b>`:''}.</p>`:LB.err?`<p class="lb-err">${esc(LB.err)}</p><button id="lbRetry">Retry saving</button> `:`<p class="lb-ok">Saving your score…</p>`):''}${resultShare()}<a class="xbtn arsenal-cta" href="https://arsenal.thesportzine.com" target="_blank" rel="noopener">Can you win the Champions League with Arsenal? →</a><a class="xbtn mufc-cta" href="https://mufc.thesportzine.com" target="_blank" rel="noopener">Can you save Manchester United from relegation? →</a><div class="ev-row">${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}<button id="muR">${attLeft()>0?`Play again (${attLeft()} left today)`:'Play again'}</button></div></div>`;if(LB_URL)h+=lbHtml()}
 else if(U.pend){const e=U.pend;h+=`<div class="ev"><h2 class="h3" style="font-size:24px">${esc(e[0])}</h2><p>${esc(e[1])}</p><div class="row"><button data-c="0">${esc(e[2][0])}</button><button data-c="1">${esc(e[3][0])}</button></div></div>`}
+else if(U.live){h+=liveHtml()}
 else{const[d,nm,home]=FIX[U.rd],[att,def]=muStrength();
 h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to swap them. Numbers include fitness and morale.</p>
 <div class="pitch"><i class="cc"></i>${FORM[U.form].map(([s,x,y],i)=>{const p=U.pl[U.xi[i]];return`<button class="tok ${s==='GK'?'gk':''} ${p?'':'empty'} ${p&&posPen(p,s)>=5?'bad':''}" style="left:${x}%;top:${y}%" data-s="${i}" aria-label="${RN[s]}"><span class="s">${p?Math.round(effR(p,s)):'+'}</span><em>${p?esc(short(p.n)):s}</em></button>`}).join('')}<select class="fsel" aria-label="Formation">${Object.keys(FORM).map(f=>`<option ${U.form===f?'selected':''}>${f}</option>`).join('')}</select></div>
@@ -372,6 +443,7 @@ h+=`<p class="chip" style="justify-content:center;width:100%">Tap a player to sw
 <div class="ctl">
 <div><div class="lbl">Mentality</div><div class="seg">${Object.entries(MENT).map(([k,v])=>`<button data-m="${k}" aria-pressed="${U.ment===k}">${v[0]}</button>`).join('')}</div></div>
 <div><div class="lbl">Pressing <small>(higher press tires players more)</small></div><div class="seg">${Object.entries(PRESS).map(([k,v])=>`<button data-pr="${k}" aria-pressed="${U.press===k}">${v[0]}</button>`).join('')}</div></div>
+<div><div class="lbl">Planned sub <small>(uses one of your 3 windows; change it at half-time)</small></div><div class="psub psub3"><select id="pOff" aria-label="Planned sub: player off"><option value="">No planned sub</option>${U.xi.filter(x=>x!=null).map(id=>`<option value="${id}" ${U.plan&&U.plan.off===id?'selected':''}>Off: ${esc(short(U.pl[id].n))}</option>`).join('')}</select><select id="pMin" aria-label="Planned sub minute" ${U.plan?'':'disabled'}>${[60,70,80].map(m=>`<option value="${m}" ${(U.plan&&U.plan.m||60)===m?'selected':''}>${m}'</option>`).join('')}</select><select id="pOn" aria-label="Planned sub: player on" ${U.plan?'':'disabled'}>${(U.plan?benchFor(U.plan.off):U.pl.filter(p=>!p.inj&&!U.xi.includes(p.id))).map(p=>`<option value="${p.id}" ${U.plan&&U.plan.on===p.id?'selected':''}>On: ${esc(short(p.n))} · ${roleTxt(p)}</option>`).join('')}</select></div></div>
 <div class="row"><button id="muAuto">Auto-pick best XI</button><button class="pri" id="muKO" style="flex:1">Kick off</button></div>
 <div class="ev-row">${`<div class="bmc-wrap"><a href="https://www.buymeacoffee.com/falsewinger" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/arial-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a></div>`}<button id="pmg">Play More Games</button></div>
 ${muMsg?`<p class="mu-red" style="margin:0">${esc(muMsg)}</p>`:''}</div>`}
@@ -383,6 +455,14 @@ const FS=$('mu').querySelector('.fsel');if(FS)FS.onchange=()=>{U.form=FS.value;m
 q('[data-m]').forEach(b=>b.onclick=()=>{U.ment=b.dataset.m;muDraw()});
 q('[data-pr]').forEach(b=>b.onclick=()=>{U.press=b.dataset.pr;muDraw()});
 q('[data-c]').forEach(b=>b.onclick=()=>muChoose(+b.dataset.c));
+{const po=$('pOff'),pn=$('pOn');const pm=$('pMin');const setPlan=()=>{U.plan=po.value!==''&&pn&&pn.value!==''?{off:+po.value,on:+pn.value,m:pm?+pm.value:60}:null;muDraw()};if(pm)pm.onchange=setPlan;if(po)po.onchange=()=>{if(po.value===''){U.plan=null;return muDraw()}const b=benchFor(+po.value);U.plan=b.length?{off:+po.value,on:(U.plan&&b.some(p=>p.id===U.plan.on)&&U.plan.off===+po.value)?U.plan.on:b[0].id,m:U.plan&&U.plan.m||60}:null;muDraw()};if(pn)pn.onchange=setPlan}
+const LS=$('lvSkip');if(LS)LS.onclick=liveSkip;
+q('[data-tk]').forEach(b=>b.onclick=()=>{U.live.talk=b.dataset.tk;muDraw()});
+const PC=$('pCancel');if(PC)PC.onclick=()=>{U.live.plan=null;muDraw()};
+const SO=$('sOff');if(SO)SO.onchange=()=>{U.live.selOff=+SO.value;muDraw()};
+const SD=$('sDo');if(SD)SD.onclick=()=>{liveSub(+$('sOff').value,+$('sOn').value,U.live.min);U.live.selOff=null;muDraw()};
+const LP=$('lvSubs');if(LP)LP.onclick=livePause;const LR=$('lvRes');if(LR)LR.onclick=liveResume;
+const H2=$('h2go');if(H2)H2.onclick=()=>{const L=U.live;if(!L.talk)return;U.mo=cl(U.mo+TALK[L.talk][4]);L.ev.unshift({m:45,x:'Second half under way · '+TALK[L.talk][0]});L.ht=0;muDraw();liveRun()};
 const A=$('muAuto');if(A)A.onclick=()=>{muAuto();muDraw()};const K=$('muKO');if(K)K.onclick=muPlay;const PM=$('pmg');if(PM)PM.onclick=moreOpen;const R=$('muR');if(R)R.onclick=()=>{muNew();if(attLeft()<=0)limitOpen()};q('[data-v=lb]').forEach(b=>b.addEventListener('click',lbLoad));const G=$('lbRetry');if(G)G.onclick=()=>{LB.err=null;lbSubmit()};const ME=$('mgrEdit');if(ME)ME.onclick=()=>gateOpen();bindResultShare($('mu'))}
 /* ---------- LEADERBOARD ---------- */
 // Deploy leaderboard/Code.gs as a web app and paste its /exec URL here. Empty hides the leaderboard.
