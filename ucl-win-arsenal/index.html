@@ -543,7 +543,7 @@ const name=$('gN').value.replace(/[<>"'`]/g,'').replace(/\s+/g,' ').trim().slice
 const err=!name?'Please enter your name.':!country?'Please choose your country.':(x&&!/^[A-Za-z0-9_]{1,15}$/.test(x))?'X usernames use only letters, numbers and _ (up to 15).':(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))?'That email address doesn’t look right.':'';
 if(err){$('gErr').textContent=err;return}
 const isNew=!PROFILE;PROFILE={name,country,x,email,synced:false};profileSave();profileSync();
-if(location.pathname==='/ucl-win-arsenal/')history.replaceState(null,'','/ucl-win-arsenal/afc-ucl');
+
 if(typeof gtag==='function')gtag('event',isNew?'profile_created':'profile_updated',{has_email:!!email,has_x:!!x});
 gateClose();muDraw();const t=gateThen;gateThen=null;if(t)t()};
 if(PROFILE)profileSync();
