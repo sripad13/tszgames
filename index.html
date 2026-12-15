@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sportzine Games · Sports fan games</title>
+<meta name="description" content="Sports fan games from The Sportzine. Save Manchester United, win the league with Chelsea, chase Europe with Arsenal, build an F1 team and run an IPL auction.">
+<meta name="theme-color" content="#0a0b0f">
+<meta property="og:title" content="The Sportzine Games · Sports fan games">
+<meta property="og:description" content="Pick a game. Make the calls. Football, F1 and cricket fan games,.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b0f; --bg2:#12141b; --line:rgba(255,255,255,.08);
+    --text:#f4f5f7; --muted:#9aa0ad; --accent:#ffcc00;
+    --display:"Anton", "Impact", "Arial Narrow", sans-serif;
+    --body:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --pad:clamp(16px, 4vw, 56px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* ---------- Header ---------- */
+  header{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;gap:32px;
+    padding:18px var(--pad);transition:background .3s;
+    background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+  header.solid{background:rgba(10,11,15,.96);box-shadow:0 1px 0 var(--line)}
+  .logo{font-family:var(--display);font-size:28px;letter-spacing:.02em;line-height:1;display:flex;align-items:baseline;gap:6px}
+  .logo b{color:var(--accent);font-weight:400}
+  .logo small{font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  nav{display:flex;gap:22px;font-size:14px;font-weight:500;color:#d6d8de}
+  nav a:hover,nav a.on{color:#fff}
+  nav a.on{font-weight:700}
+  .logo-img{height:30px;width:auto;display:block}
+  .logo-ft{height:26px;margin-bottom:10px}
+  .logo-img{}
+  .hdr-right{margin-left:auto;font-size:13px;color:var(--muted)}
+  .hdr-right a{color:#fff;font-weight:600;border:1px solid rgba(255,255,255,.25);padding:8px 14px;border-radius:6px}
+  .hdr-right a:hover{background:rgba(255,255,255,.08)}
+
+  /* ---------- Hero billboard ---------- */
+  .hero{position:relative;height:min(88vh,780px);min-height:540px;overflow:hidden}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;pointer-events:none}
+  .slide.on{opacity:1;pointer-events:auto}
+  .slide .art{position:absolute;inset:0}
+  .slide .art svg{position:absolute;right:-4%;top:50%;transform:translateY(-50%);height:120%;opacity:.55}
+  .slide::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,rgba(10,11,15,.96) 0%,rgba(10,11,15,.7) 38%,rgba(10,11,15,0) 70%),
+               linear-gradient(0deg,var(--bg) 0%,rgba(10,11,15,0) 28%)}
+  .hero-copy{position:absolute;z-index:2;left:var(--pad);bottom:clamp(110px,18vh,170px);max-width:620px}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#e9eaee;margin-bottom:16px}
+  .kicker .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .hero h1{font-family:var(--display);font-weight:400;font-size:clamp(48px,7.4vw,104px);line-height:.92;letter-spacing:.005em;text-transform:uppercase;margin-bottom:18px}
+  .hero h1 em{font-style:normal;color:var(--c)}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-size:14px;color:#cfd2d9;margin-bottom:16px}
+  .tag{border:1px solid rgba(255,255,255,.35);padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600}
+  .hero p{font-size:clamp(15px,1.4vw,18px);line-height:1.5;color:#e2e4e9;max-width:540px;margin-bottom:26px}
+  .ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:13px 26px;border-radius:8px;transition:transform .15s, background .15s}
+  .btn:active{transform:scale(.97)}
+  .btn-play{background:#fff;color:#0a0b0f}
+  .btn-play:hover{background:#e6e6e6}
+  .btn-info{background:rgba(120,125,140,.42);color:#fff;backdrop-filter:blur(6px)}
+  .btn-info:hover{background:rgba(120,125,140,.6)}
+  .btn svg{width:20px;height:20px}
+  .dots{position:absolute;z-index:3;right:var(--pad);bottom:clamp(120px,19vh,180px);display:flex;gap:8px}
+  .dots button{width:26px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);transition:background .3s,width .3s}
+  .dots button.on{background:#fff;width:40px}
+
+  /* ---------- Rows ---------- */
+  main{position:relative;z-index:5;margin-top:-90px;padding-bottom:40px}
+  .chips{display:flex;gap:10px;padding:0 var(--pad);margin-bottom:28px;flex-wrap:wrap}
+  .chip{padding:9px 18px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line);transition:background .2s}
+  .chip:hover{background:rgba(255,255,255,.14)}
+  .chip.on{background:#fff;color:#0a0b0f}
+  .row{margin-bottom:44px}
+  .row h2{font-size:clamp(18px,1.6vw,22px);font-weight:700;padding:0 var(--pad);margin-bottom:14px;display:flex;align-items:baseline;gap:12px}
+  .row h2 span{font-size:13px;font-weight:500;color:var(--muted)}
+  .track{display:flex;gap:14px;overflow-x:auto;overflow-y:visible;padding:18px var(--pad) 30px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .track::-webkit-scrollbar{display:none}
+
+  /* Landscape card (Hotstar / Netflix style) */
+  .card{--w:clamp(250px,24vw,340px);flex:0 0 var(--w);scroll-snap-align:start;position:relative;border-radius:10px;
+    background:var(--bg2);transition:transform .28s cubic-bezier(.2,.7,.3,1), box-shadow .28s;transform-origin:center left;outline:none}
+  .card:hover,.card:focus-visible{transform:scale(1.07);z-index:10;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .card .poster{aspect-ratio:16/9;border-radius:10px;overflow:hidden;position:relative}
+  .card:hover .poster,.card:focus-visible .poster{border-radius:10px 10px 0 0}
+  .poster svg.bg{position:absolute;inset:0;width:100%;height:100%}
+  .poster .ttl{position:absolute;left:16px;bottom:14px;right:16px;font-family:var(--display);font-size:clamp(26px,2.4vw,34px);line-height:.95;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+  .poster .ttl small{display:block;font-family:var(--body);font-size:10px;font-weight:800;letter-spacing:.18em;opacity:.85;margin-bottom:6px}
+  .badge{position:absolute;top:10px;left:10px;background:var(--accent);color:#0a0b0f;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:4px}
+  .card .more{position:absolute;left:0;right:0;top:100%;max-height:0;overflow:hidden;transition:max-height .3s ease, padding .3s;padding:0 14px;background:var(--bg2);border-radius:0 0 10px 10px;box-shadow:0 18px 30px rgba(0,0,0,.55)}
+  .card:hover .more,.card:focus-visible .more{max-height:80px;padding:14px}
+  .more .acts{display:flex;gap:8px;margin-bottom:10px}
+  .round{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.5)}
+  .round.fill{background:#fff;border-color:#fff;color:#0a0b0f}
+  .round svg{width:16px;height:16px}
+  .more .m{font-size:12px;color:#c8cbd3;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .more .m b{color:#46d369}
+  .more .d{font-size:13px;line-height:1.45;color:#e4e6eb}
+
+  /* Numbered "start here" row */
+  .rank{flex:0 0 auto;display:flex;align-items:flex-end;scroll-snap-align:start;transition:transform .25s}
+  .rank:hover{transform:translateY(-6px)}
+  .rank .n{font-family:var(--display);font-size:clamp(120px,13vw,190px);line-height:.78;color:var(--bg);
+    -webkit-text-stroke:3px #5b606c;margin-right:-22px;position:relative;z-index:0}
+  .rank .p{position:relative;z-index:1;width:clamp(130px,12vw,170px);aspect-ratio:2/3;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .rank .p svg{position:absolute;inset:0;width:100%;height:100%}
+  .rank .p svg text{display:none}
+  .rank .p .ttl{position:absolute;left:10px;right:10px;bottom:12px;font-family:var(--display);font-size:24px;line-height:.95;text-transform:uppercase}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(0,0,0,.72);padding:20px;overflow:auto}
+  .modal.open{display:grid}
+  .sheet{width:min(820px,100%);background:#16181f;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+  .sheet .top{position:relative;aspect-ratio:16/7}
+  .sheet .top svg{position:absolute;inset:0;width:100%;height:100%}
+  .sheet .top::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#16181f 0%,rgba(22,24,31,0) 60%)}
+  .sheet .top h3{position:absolute;z-index:2;left:32px;bottom:18px;right:32px;font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,58px);line-height:.95;text-transform:uppercase}
+  .x{position:absolute;z-index:3;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#16181f;display:grid;place-items:center;font-size:20px}
+  .sheet .body{padding:8px 32px 32px;display:grid;grid-template-columns:1.6fr 1fr;gap:28px}
+  .sheet .body p{font-size:15px;line-height:1.6;color:#dfe1e6;margin:14px 0 20px}
+  .sheet ul{list-style:none;font-size:14px;line-height:1.5;color:#c9ccd4}
+  .sheet ul li{padding:8px 0;border-top:1px solid var(--line)}
+  .sheet ul li b{color:#fff;display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+  .sheet .note{font-size:12px;color:var(--muted);margin-top:16px}
+
+  footer{padding:30px var(--pad) 48px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.7;display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+  footer .logo{font-size:22px;color:#fff;margin-bottom:6px}
+  footer a{color:#c9ccd4} footer a:hover{color:#fff}
+
+  @media (min-width:761px){
+    .track[data-row]{padding-bottom:120px;margin-bottom:-100px;pointer-events:none;position:relative}
+    .track[data-row] .card{pointer-events:auto}
+    .row:has(.card:hover){position:relative;z-index:20}
+  }
+  @media (max-width:760px){
+    nav{display:none}
+    .logo small{display:none}
+    .dots{display:none!important}
+    .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .chip{flex:0 0 auto}
+    .hero{height:78vh;min-height:520px}
+    .slide .art svg{right:-40%;opacity:.35}
+    .slide::after{background:linear-gradient(0deg,var(--bg) 8%,rgba(10,11,15,.55) 55%,rgba(10,11,15,.2) 100%)}
+    .dots{left:var(--pad);right:auto;bottom:80px}
+    .hero-copy{bottom:110px}
+    .sheet .body{grid-template-columns:1fr;gap:0;padding:4px 20px 24px}
+    .sheet .top h3{left:20px}
+    .card:hover{transform:none}
+    .card .more{position:static;max-height:none;padding:12px 14px;box-shadow:none}
+    .card .poster{border-radius:10px 10px 0 0}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <a class="logo" href="#top" aria-label="The Sportzine Games home"><img src="logo.png" alt="The Sportzine Games" class="logo-img"></a>
+  <nav>
+    <a href="#top" class="on">Home</a>
+    <a href="#football">Football</a>
+    <a href="#more-sports">F1</a>
+    <a href="#more-sports">Cricket</a>
+  </nav>
+  <div class="hdr-right"><a href="https://thesportzine.com" rel="noopener">thesportzine.com</a></div>
+</header>
+
+<section class="hero" id="top" aria-label="Featured games"></section>
+
+<main>
+  <div class="chips" role="tablist" aria-label="Filter by sport">
+    <button class="chip on" data-f="all">All games</button>
+    <button class="chip" data-f="football">Football</button>
+    <button class="chip" data-f="f1">Formula 1</button>
+    <button class="chip" data-f="cricket">Cricket</button>
+  </div>
+
+  <section class="row">
+    <h2>Pick your game</h2>
+    <div class="track" id="rank-row"></div>
+  </section>
+
+  <section class="row" id="football">
+    <h2>Manage a club</h2>
+    <div class="track" data-row="football"></div>
+  </section>
+
+  <section class="row" id="more-sports">
+    <h2>Race, bid and build</h2>
+    <div class="track" data-row="other"></div>
+  </section>
+</main>
+
+<footer>
+  <div>
+    <img src="logo.png" alt="The Sportzine Games" class="logo-img logo-ft">
+    Sports fan games from <a href="https://thesportzine.com" rel="noopener">The Sportzine</a>.<br>
+    Unofficial fan games, not affiliated with any club, league, team or governing body.
+  </div>
+  <div id="foot-links"></div>
+</footer>
+
+<script>
+const GAMES = [
+  {id:"mufc", url:"https://mufc.thesportzine.com", sport:"football", row:"football",
+   short:"Save United", hero:["Save", "<em>Manchester United</em>"],
+   c:"#e0301e", c2:"#5a0b07", art:"pitch", badge:"Relegation battle"},
+  {id:"xabi", url:"https://xabi.thesportzine.com", sport:"football", row:"football",
+   short:"Chelsea Title Chase", hero:["Win it all with", "<em>Chelsea</em>"],
+   c:"#2f7bff", c2:"#021f45", art:"pitch2"},
+  {id:"arsenal", url:"https://arsenal.thesportzine.com", sport:"football", row:"football",
+   short:"Road to Madrid", hero:["Conquer Europe with", "<em>Arsenal</em>"],
+   c:"#ff2a33", c2:"#3d0003", art:"cup", badge:"New"},
+  {id:"buildf1", url:"https://buildf1.thesportzine.com", sport:"f1", row:"other",
+   short:"F1 Team Builder", hero:["Build the car.", "<em>Win the 2027 title</em>"],
+   c:"#00d2be", c2:"#04201d", art:"track"},
+  {id:"ipl", url:"https://iplauction.thesportzine.com", sport:"cricket", row:"other",
+   short:"IPL Mock Auction", hero:["Bid like a", "<em>franchise boss</em>"],
+   c:"#ff9a1f", c2:"#0b1638", art:"ball", badge:"Play with friends"}
+];
+
+/* ---------- Original SVG artwork per game (no logos or crests) ---------- */
+function art(g, mode){
+  const id = g.id + mode;
+  const grad = `<defs>
+    <linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g.c}"/><stop offset="1" stop-color="${g.c2}"/></linearGradient>
+    <radialGradient id="r${id}" cx=".75" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  const L = 'fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3"';
+  const shapes = {
+    pitch:`<rect x="40" y="40" width="720" height="370" rx="4" ${L}/><line x1="400" y1="40" x2="400" y2="410" ${L}/><circle cx="400" cy="225" r="70" ${L}/><rect x="40" y="135" width="110" height="180" ${L}/><rect x="650" y="135" width="110" height="180" ${L}/><path d="M620 0 L800 0 L800 450 L520 450Z" fill="#000" fill-opacity=".18"/><text x="560" y="300" font-family="Anton,Impact" font-size="260" fill="#fff" fill-opacity=".09">19</text>`,
+    pitch2:`<g transform="rotate(-12 400 225)"><rect x="60" y="20" width="680" height="410" rx="4" ${L}/><line x1="60" y1="225" x2="740" y2="225" ${L}/><circle cx="400" cy="225" r="80" ${L}/></g><circle cx="640" cy="120" r="140" fill="#fff" fill-opacity=".06"/><text x="470" y="330" font-family="Anton,Impact" font-size="240" fill="#fff" fill-opacity=".09">-8</text>`,
+    cup:`<path d="M520 90 h180 v40 c0 70 -40 120 -90 130 v60 h50 v30 h-140 v-30 h50 v-60 c-50 -10 -90 -60 -90 -130Z" fill="#fff" fill-opacity=".1"/><path d="M520 120 c-50 0 -60 70 -10 90 M700 120 c50 0 60 70 10 90" ${L}/><path d="M0 380 Q400 300 800 380" ${L}/><text x="60" y="140" font-family="Anton,Impact" font-size="120" fill="#fff" fill-opacity=".08">5 JUNE</text>`,
+    track:`<path d="M90 330 C 90 140, 260 90, 360 160 S 520 330, 640 250 S 760 90, 680 70 L 520 60" ${L} stroke-width="16" stroke-linecap="round" stroke-opacity=".25"/><path d="M90 330 C 90 140, 260 90, 360 160 S 520 330, 640 250 S 760 90, 680 70 L 520 60" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="10 12"/>${[0,1,2,3,4,5].map(i=>`<line x1="${420+i*40}" y1="${360+i*6}" x2="${800}" y2="${360+i*6}" stroke="#fff" stroke-opacity="${.05+i*.03}" stroke-width="3"/>`).join('')}<text x="440" y="420" font-family="Anton,Impact" font-size="150" fill="#fff" fill-opacity=".08">$225M</text>`,
+    ball:`<circle cx="600" cy="210" r="150" fill="#fff" fill-opacity=".08"/><path d="M510 90 Q600 210 510 330 M690 90 Q600 210 690 330" ${L}/><path d="M525 120 l12 -6 M535 150 l12 -4 M540 180 l13 -2 M540 240 l13 2 M535 270 l12 4 M525 300 l12 6 M675 120 l-12 -6 M665 150 l-12 -4 M660 180 l-13 -2 M660 240 l-13 2 M665 270 l-12 4 M675 300 l-12 6" stroke="#fff" stroke-opacity=".35" stroke-width="3"/><text x="40" y="420" font-family="Anton,Impact" font-size="150" fill="#fff" fill-opacity=".08">282</text>`
+  };
+  return `<svg class="bg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${grad}
+    <rect width="800" height="450" fill="url(#g${id})"/>${shapes[g.art]}<rect width="800" height="450" fill="url(#r${id})"/></svg>`;
+}
+function heroArt(g){
+  return `<svg viewBox="0 0 800 450" aria-hidden="true">${art(g,'h').replace(/<svg[^>]*>|<\/svg>/g,'')}</svg>`;
+}
+
+const icon = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+/* ---------- Hero ---------- */
+const hero = document.querySelector('.hero');
+GAMES.forEach((g,i)=>{
+  const s = document.createElement('div');
+  s.className = 'slide' + (i===0?' on':'');
+  s.style.setProperty('--c', g.c);
+  s.innerHTML = `<div class="art" style="background:linear-gradient(120deg,${g.c2},#0a0b0f 75%)">${heroArt(g)}</div>
+    <div class="hero-copy">
+      <h1>${g.hero[0]} ${g.hero[1]}</h1>
+      <div class="ctas"><a class="btn btn-play" href="${g.url}">${icon.play} Play now</a></div>
+    </div>`;
+  hero.appendChild(s);
+});
+const dots = document.createElement('div'); dots.className='dots';
+GAMES.forEach((g,i)=>{ const b=document.createElement('button'); b.setAttribute('aria-label','Show '+g.short); if(!i)b.className='on'; b.onclick=()=>{go(i);restart()}; dots.appendChild(b); });
+hero.appendChild(dots);
+let cur=0, timer;
+function go(i){
+  hero.querySelectorAll('.slide')[cur].classList.remove('on'); dots.children[cur].classList.remove('on');
+  cur=i; hero.querySelectorAll('.slide')[cur].classList.add('on'); dots.children[cur].classList.add('on');
+}
+function restart(){ clearInterval(timer); timer=setInterval(()=>go((cur+1)%GAMES.length), 7000); }
+restart();
+hero.addEventListener('mouseenter',()=>clearInterval(timer));
+hero.addEventListener('mouseleave',restart);
+
+/* ---------- Cards ---------- */
+function card(g){
+  const a = document.createElement('a');
+  a.className='card'; a.href=g.url; a.dataset.sport=g.sport;
+  a.innerHTML = `<div class="poster">${art(g,'c')}${g.badge?`<span class="badge">${g.badge}</span>`:''}
+      <div class="ttl">${g.short}</div></div>
+    <div class="more"><div class="acts"><span class="round fill">${icon.play}</span></div></div>`;
+  return a;
+}
+document.querySelectorAll('[data-row]').forEach(t=>{
+  GAMES.filter(g=>g.row===t.dataset.row).forEach(g=>t.appendChild(card(g)));
+});
+const rankRow = document.getElementById('rank-row');
+GAMES.forEach(g=>{
+  const a=document.createElement('a'); a.className='rank'; a.href=g.url; a.dataset.sport=g.sport;
+  a.innerHTML=`<div class="p">${art(g,'p')}<div class="ttl">${g.short}</div></div>`;
+  rankRow.appendChild(a);
+});
+document.getElementById('foot-links').innerHTML = GAMES.map(g=>`<a href="${g.url}">${g.short}</a>`).join('<br>');
+
+/* ---------- Filter chips ---------- */
+document.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===ch));
+  const f=ch.dataset.f;
+  document.querySelectorAll('.card,.rank').forEach(el=>el.style.display=(f==='all'||el.dataset.sport===f)?'':'none');
+  document.querySelectorAll('.row').forEach(r=>{
+    const vis=[...r.querySelectorAll('.card,.rank')].some(el=>el.style.display!=='none');
+    r.style.display=vis?'':'none';
+  });
+});
+
+/* ---------- Header on scroll ---------- */
+const hdr=document.getElementById('hdr');
+addEventListener('scroll',()=>hdr.classList.toggle('solid', scrollY>40), {passive:true});
+</script>
+</body>
+</html>
