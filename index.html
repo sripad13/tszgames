@@ -30,7 +30,7 @@
   header{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;gap:32px;
     padding:16px var(--pad);transition:background .3s;background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
   header.solid{background:rgba(10,11,15,.96);box-shadow:0 1px 0 var(--line)}
-  .logo-img{height:32px;width:auto}
+  .logo-img{height:48px;width:auto}
   nav{display:flex;gap:22px;font-size:14px;font-weight:500;color:#d6d8de}
   nav a:hover,nav a.on{color:#fff}
   nav a.on{font-weight:700}
@@ -43,7 +43,7 @@
   .slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;pointer-events:none}
   .slide.on{opacity:1;pointer-events:auto}
   .slide .art{position:absolute;inset:0;background:radial-gradient(55% 75% at 72% 50%,var(--c) 0%,#0a0b0f 80%)}
-  .slide .art img{position:absolute;top:50%;right:clamp(24px,8vw,140px);transform:translateY(-50%);height:min(74vh,620px);width:auto;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .slide .art img{position:absolute;top:50%;right:clamp(24px,8vw,140px);transform:translateY(-50%);height:min(74vh,620px);width:auto;-webkit-mask-image:radial-gradient(closest-side,#000 64%,transparent 100%);mask-image:radial-gradient(closest-side,#000 64%,transparent 100%)}
   .slide::after{content:"";position:absolute;inset:0;
     background:linear-gradient(90deg,rgba(10,11,15,.96) 0%,rgba(10,11,15,.55) 38%,rgba(10,11,15,0) 62%),
                linear-gradient(0deg,var(--bg) 0%,rgba(10,11,15,0) 30%)}
@@ -92,16 +92,16 @@
   @media (max-width:760px){
     nav,.hdr-right{display:none}
     header{padding:14px var(--pad)}
-    .logo-img{height:26px}
+    .logo-img{height:40px}
     .hero{height:78vh;min-height:520px}
-    .slide .art img{top:8%;transform:translateX(-50%);left:50%;right:auto;height:auto;width:min(58vw,300px)}
+    .slide .art img{top:8%;transform:translateX(-50%);left:50%;right:auto;height:auto;width:min(72vw,340px);-webkit-mask-image:radial-gradient(closest-side,#000 66%,transparent 100%);mask-image:radial-gradient(closest-side,#000 66%,transparent 100%)}
     .slide::after{background:linear-gradient(0deg,var(--bg) 8%,rgba(10,11,15,.6) 50%,rgba(10,11,15,.15) 100%)}
     .dots{display:none}
     .hero-copy{bottom:130px;right:var(--pad)}
-    .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
-    .chips::-webkit-scrollbar{display:none}
-    .chip{flex:0 0 auto}
-    .card{--w:62vw}
+    .chips{flex-wrap:wrap;gap:8px}
+    .chip{padding:8px 14px;font-size:13px}
+    .track{flex-direction:column;overflow:visible;padding:8px var(--pad) 16px;gap:18px}
+    .card{--w:100%;flex:none;width:100%}
     .card:hover{transform:none;box-shadow:none}
     .card .more{position:static;max-height:none;padding:10px 14px;box-shadow:none;border-radius:0 0 10px 10px}
     .card .poster{border-radius:10px 10px 0 0}
@@ -134,12 +134,10 @@
   </div>
 
   <section class="row" id="football">
-    <h2>Manage a club</h2>
     <div class="track" data-row="football"></div>
   </section>
 
   <section class="row" id="more-sports">
-    <h2>Race, bid and build</h2>
     <div class="track" data-row="other"></div>
   </section>
 </main>
