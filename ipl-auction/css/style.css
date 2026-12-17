@@ -3,7 +3,7 @@
  IDEA    a cinema screen plays each player's reveal; ten franchise desks raise paddles below it
  PICTURE a wide glowing screen with the player and bid, a projector beam, a row of desks with paddles
  COLOUR  deep auction navy, royal blue screen glow, saffron and gold for bids and the hammer
- TYPE    Nitwik for numbers and titles, Nitwik for text
+ TYPE    Newzine for numbers and titles, Newzine for text
 */
 :root {
   --room: #070f24;
@@ -23,8 +23,8 @@
   --bad: #ff7262;
   --warn: #f0b44c;
   --radius: 16px;
-  --display: "Nitwik", "Arial Narrow", ui-sans-serif, sans-serif;
-  --font: "Nitwik", ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --display: "Newzine", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font: "Newzine", ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   color-scheme: dark;
 }
 

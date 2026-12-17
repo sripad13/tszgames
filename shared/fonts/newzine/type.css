@@ -1,0 +1,4 @@
+/* Site type scale: article/card titles in SemiBold, H1-H3 in Medium, body text in Regular. Loaded after each page's own CSS. */
+body{font-weight:400}
+h1,h2,h3{font-weight:500 !important}
+.ctitle{font-weight:600 !important}

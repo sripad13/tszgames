@@ -99,7 +99,7 @@
         <path d="M300 104 L330 98 L330 116 L300 120 Z" fill="#0d0e11"/>
         <path d="M340 128 L520 134" stroke="${ink}" stroke-width="3" opacity=".55"/>
       </g>
-      <text x="430" y="126" font-size="26" font-weight="900" font-style="italic" fill="${ink}" font-family="Nitwik, sans-serif" text-anchor="middle">${esc(num)}</text>
+      <text x="430" y="126" font-size="26" font-weight="900" font-style="italic" fill="${ink}" font-family="Newzine, sans-serif" text-anchor="middle">${esc(num)}</text>
       <g class="p-chassis">
         <path d="M74 130 Q130 112 220 104 L300 96 L320 100 L330 150 L110 152 Z" fill="url(#body)"/>
         <path d="M74 130 Q130 120 230 114 L300 112 L300 120 L110 140 Z" fill="${dark}" opacity=".6"/>
@@ -971,7 +971,7 @@
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, col); g.addColorStop(0.55, '#0b0c10');
     x.globalAlpha = 0.5; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
     for (let i = 0; i < W / 40; i++) { x.fillStyle = i % 2 ? '#fff' : '#e10600'; x.fillRect(i * 40, 0, 40, 16); }
-    const font = (w, s) => `${w} ${s}px "Nitwik", "Segoe UI", system-ui, sans-serif`;
+    const font = (w, s) => `${w} ${s}px "Newzine", "Segoe UI", system-ui, sans-serif`;
     x.fillStyle = '#fff'; x.font = font(700, 32); x.fillText(`BUILD YOUR F1 TEAM · ${D.season} SEASON`, 70, 90);
     let size = 92; x.font = font(900, size);
     const name = (build.name || 'My team').toUpperCase();

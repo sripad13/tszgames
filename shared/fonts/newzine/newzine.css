@@ -1,0 +1,4 @@
+/* Newzine, the site's only display and body face. Regular, Medium and SemiBold. */
+@font-face{font-family:"Newzine";src:url(/shared/fonts/newzine/Newzine-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Newzine";src:url(/shared/fonts/newzine/Newzine-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Newzine";src:url(/shared/fonts/newzine/Newzine-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}

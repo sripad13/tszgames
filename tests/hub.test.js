@@ -35,7 +35,7 @@ test('every game card image exists in both sizes', () => {
 });
 
 test('shared assets used by the pages exist', () => {
-  for (const f of ['shared/logo.webp', 'shared/vendor/mqtt.min.js', 'shared/fonts/nitwik/nitwik.css', 'shared/fonts/nitwik/Nitwik-Regular.woff2']) {
+  for (const f of ['shared/logo.webp', 'shared/vendor/mqtt.min.js', 'shared/fonts/newzine/newzine.css', 'shared/fonts/newzine/Newzine-Regular.woff2']) {
     assert.ok(fs.existsSync(path.join(ROOT, f)), `missing ${f}`);
   }
 });

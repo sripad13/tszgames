@@ -1648,7 +1648,7 @@
   // Indian or overseas, drawn in the icon circle.
   function drawOrigin(x, cx, cy, overseas, accent) {
     if (overseas) {
-      x.fillStyle = accent; x.font = '600 46px "Nitwik", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillStyle = accent; x.font = '600 46px "Newzine", Arial, sans-serif'; x.textAlign = 'center';
       x.fillText('✈', cx + 2, cy + 16); x.textAlign = 'left';
       return;
     }
@@ -1671,7 +1671,7 @@
     // Long team names go on two lines rather than shrinking; everything below moves down.
     const NAME_MAX = W => W - 400;
     const probe = document.createElement('canvas').getContext('2d');
-    probe.font = '700 88px "Nitwik", "Arial Narrow", Arial, sans-serif';
+    probe.font = '700 88px "Newzine", "Arial Narrow", Arial, sans-serif';
     const twoLines = probe.measureText(t.name.toUpperCase()).width > NAME_MAX(1080) * 1.12;
     const dy = twoLines ? 74 : 0;
     const TOP = 410 + dy;
@@ -1683,8 +1683,8 @@
     const accent = lum(tc) < 0.35 ? brighten(tc) : tc;
     const accentInk = lum(accent) > 0.45 ? '#141005' : '#ffffff';
     const x = c.getContext('2d');
-    const cond = (w, px) => `${w} ${px}px "Nitwik", "Arial Narrow", Arial, sans-serif`;
-    const sans = (w, px) => `${w} ${px}px "Nitwik", ui-sans-serif, Arial, sans-serif`;
+    const cond = (w, px) => `${w} ${px}px "Newzine", "Arial Narrow", Arial, sans-serif`;
+    const sans = (w, px) => `${w} ${px}px "Newzine", ui-sans-serif, Arial, sans-serif`;
 
     // Background
     const bg = x.createLinearGradient(0, 0, 0, H);
