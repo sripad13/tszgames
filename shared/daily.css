@@ -1,5 +1,5 @@
 /* Shared styles for the daily football games (Guess the Player, Starting XI, Four Clubs). */
-:root{--bg:#0a0b0f;--bg2:#12141b;--line:rgba(255,255,255,.12);--ink:#fff;--muted:#a9adba;--yellow:#eeee22;--red:#da291c;--green:#2e9e5b;--amber:#c99a1a;--grey:#3a3f4b;--display:"Anton","Impact","Arial Narrow",sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--bg:#0a0b0f;--bg2:#12141b;--line:rgba(255,255,255,.12);--ink:#fff;--muted:#a9adba;--yellow:#eeee22;--red:#da291c;--green:#2e9e5b;--amber:#c99a1a;--grey:#3a3f4b;--display:"Nitwik","Impact","Arial Narrow",sans-serif;--body:"Nitwik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
 a{color:inherit}
