@@ -92,14 +92,14 @@
   /* ---------- Desktop cards: same layout as mobile (poster left, title and play right) ---------- */
   .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;overflow:visible;padding:8px var(--pad) 16px}
   @media (max-width:1099px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .card{--w:auto;flex:none;width:auto;min-width:0;display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;transform:none}
+  .card{--w:auto;flex:none;width:auto;min-width:0;display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;transform:none}
   .card:hover,.card:focus-visible{transform:none;box-shadow:none;background:#1b1e26}
-  .card .poster{flex:0 0 124px;width:124px;border-radius:10px}
+  .card .poster{flex:0 0 96px;width:96px;border-radius:10px}
   .card:hover .poster,.card:focus-visible .poster{border-radius:10px}
-  .card .more,.card:hover .more,.card:focus-visible .more{position:static;max-height:none;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
-  .card .ctitle{display:block;font-family:var(--display);font-size:20px;line-height:1.12;text-transform:uppercase;color:#fff}
+  .card .more,.card:hover .more,.card:focus-visible .more{position:static;max-height:none;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;background:none;box-shadow:none;border-radius:0}
+  .card .ctitle{display:block;font-family:var(--display);font-size:17px;line-height:1.15;text-transform:uppercase;color:#fff}
   .card .acts{flex:none;margin-left:auto}
-  .card .round{width:44px;height:44px}
+  .card .round{width:36px;height:36px;flex:none}
 
   /* ---------- Mobile ---------- */
   @media (max-width:760px){
