@@ -1,0 +1,3 @@
+/* Site type scale: titles in Nitwik Bold, body text in Nitwik Light. Loaded after each page's own CSS. */
+body{font-weight:300}
+h1,h2,h3,.ctitle{font-weight:700 !important}
