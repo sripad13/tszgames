@@ -1,0 +1,17 @@
+<body style="margin:0;background:#667"><canvas id=c width=1024 height=576></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {loadPlayers,makeFigure,shirtTexture,POSES,setPose} from '/tszgames/penalty-shootout/js/stage.js';
+const lib=await loadPlayers(),R=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.setSize(1024,576,false);
+const S=new T.Scene();S.add(new T.HemisphereLight('#cde','#354',1));const l=new T.DirectionalLight('#fff',2.6);l.position.set(-3,5,5);S.add(l);const r=new T.DirectionalLight('#fff',1.6);r.position.set(4,4,-5);S.add(r);
+const cam=new T.PerspectiveCamera(30,1,.1,50);
+const mk=(alt,x,ry,pose,o,skin,hair,beard,gk)=>{const f=makeFigure(lib,S,alt);f.root.position.set(x,.92,0);f.root.rotation.y=ry;setPose(f,pose);f.drive(1);f.M.shirt.map=shirtTexture(lib.cloth,o);f.M.shorts.color.set(o.shorts);f.M.socks.color.set(o.shirt);f.M.sleeves.color.set(o.shirt);f.M.skin.color.set(skin).multiplyScalar(1.12);f.M.hair.color.set(hair);f.tint.hair.value.set(hair);f.tint.beard.value=beard;f.mesh.gloves.visible=f.mesh.sleeves.visible=gk;return f};
+
+const people=[['#d9a27e','#2a1a12',.5,0],['#8d5a3c','#0e0a09',.3,1],['#e6b696','#7a5230',0,0],['#6b422c','#0b0808',.7,1],['#c98d62','#15100d',.8,0],['#edc4a6','#3a2417',.2,0],['#a87048','#0d0a09',.5,1],['#dcae8e','#9a9a9a',.4,0]];
+const O=new T.OrthographicCamera(-.46,.46,.69,-.69,.1,20);O.position.set(0,1.63,8);O.lookAt(0,1.49,0);
+R.setScissorTest(true);R.setClearColor(0,0);
+const {JOY,CLAP,STAND}=POSES,rows=[STAND,{...JOY,sR:[-.25,0,2.75],sL:[-.25,0,-2.75],head:[-.15,0,0]},CLAP];
+window.shot=(mask)=>{S.children.filter(o=>o.isGroup).forEach(o=>S.remove(o));people.forEach((q,i)=>{const long=i%3!==0,f=makeFigure(lib,S,!!q[3]);f.M.shirt.map=lib.plain??=null;f.mesh.sleeves.visible=long;f.mesh.gloves.visible=false;f.M.shorts.color.set('#1b2130');f.M.socks.color.set('#1b2130');f.M.skin.color.set(q[0]).multiplyScalar(1.12);f.M.hair.color.set(q[1]);f.tint.hair.value.set(q[1]);f.tint.beard.value=q[2];
+ if(mask){const w=new T.MeshBasicMaterial({color:'#fff',side:2}),k=new T.MeshBasicMaterial({color:'#000',side:2});for(const[n,m]of Object.entries(f.mesh))m.material=(n==='shirt'||n==='sleeves')?w:k;f.holder.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.material=k})}
+ rows.forEach((p,r)=>{f.root.position.set(0,.92,0);f.root.rotation.y=((i*37)%7-3)*.12*(r?1:1.6);const pp={...p};if(r===0){pp.eR=[-(i%4)*.35,0,0];pp.eL=[-(i%3)*.4,0,0];pp.torso=[.05,0,(i%3-1)*.05]}setPose(f,pp);f.drive(1);S.children.forEach(o=>{if(o.isGroup)o.visible=o===f.holder});R.setViewport(i*128,(2-r)*192,128,192);R.setScissor(i*128,(2-r)*192,128,192);R.render(S,O)})});return c.toDataURL('image/png')};
+R.toneMapping=T.NoToneMapping;window.ok=1;</script>

@@ -1,6 +1,14 @@
 # Spot Kick (penalty shootout)
 
-A free browser game at **https://games.thesportzine.com/penalty-shootout/**. The striker and the goalkeeper each pick one of six parts of the goal within seven seconds. The same part is a save, anything else is a goal. Five kicks each, then sudden death.
+A free browser game at **https://games.thesportzine.com/penalty-shootout/**. The striker and the goalkeeper each pick one of six parts of the goal within seven seconds. The same part is a save, anything else is a goal. Five kicks each, then sudden death. Players choose a left or right foot.
+
+## Shot power
+
+On against Legend, in both two-player modes and on “Full power” challenge days. Hold a spot to load the shot, let go to shoot. Soft shots can be reached by a keeper who dives to the same side. Hot shots can beat a keeper who guessed right, but can fly off target, most of all in the top corners. The odds are in `resolve()` in `index.html`.
+
+## Daily challenge
+
+Five shots and five dives, the same for everyone, new at midnight UTC and worked out from the date, so there is nothing to update. Five themes take turns. The clues are always true facts about that day's picks. Progress, score and streak are stored on the device. Shared links look like `#daily-12-900` and show the score to beat on the same day.
 
 ## Modes
 
@@ -10,7 +18,10 @@ A free browser game at **https://games.thesportzine.com/penalty-shootout/**. The
 
 ## Files
 
-- `index.html`: the page, the 3D stadium (three.js r186 from jsDelivr) and the match logic. Google Analytics and AdSense are in the `SITE TAGS` block.
+- `index.html`: the page and the match logic.
+- `js/stage.js`: the 3D stadium, players, cameras and replays (three.js r186 from jsDelivr). Drops picture quality by itself on slow devices; force it with `?quality=0`, `1` or `2`.
+- `assets/`: player model, skin, cloth and crowd pictures. The body, skeleton and weights come from the MakeHuman base mesh (MPFB2 assets, CC0); the kit, hair, textures and crowd were made from it with the scripts in `tools/`.
+- Site tags: Google Analytics and AdSense are in the `SITE TAGS` block.
 - `js/mqtt-room.js`: private rooms, uses `/shared/vendor/mqtt.min.js`. Test with your own broker: `?broker=ws://127.0.0.1:9200`.
 - `og-image.jpg`, `favicon.svg`
 
