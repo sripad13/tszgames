@@ -1,0 +1,43 @@
+# Updates the "Latest news" box in the United, Chelsea and Arsenal games.
+# Runs every three hours, and by hand from https://games.thesportzine.com/refresh/
+name: Refresh latest news
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/refresh-news.yml', 'tools/fetch-news.mjs']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: refresh-news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the three newest posts
+        run: node tools/fetch-news.mjs
+      - name: Commit if the news changed
+        id: commit
+        run: |
+          if [ -z "$(git status --porcelain -- '*/news.json')" ]; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*/news.json'
+          git commit -m "Refresh latest news"
+          git pull --rebase origin main
+          git push
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      # Commits made by a workflow don't rebuild GitHub Pages by themselves, so ask for it.
+      - name: Rebuild the site
+        if: steps.commit.outputs.changed == 'yes' || github.event_name != 'schedule'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

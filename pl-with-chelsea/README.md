@@ -8,7 +8,7 @@ Single static page (`index.html`), no build step. The deploy workflow copies it 
 
 1. **Domain.** `CNAME` is set to `xabi.thesportzine.com`. Add a DNS CNAME record for `xabi` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions).
 2. **Leaderboard.** `LB_URL` in `index.html` points to the deployed Apps Script web app for `leaderboard/Code.gs`. After editing that script, redeploy as a new version of the same deployment so the URL stays the same.
-3. **News.** `.github/workflows/refresh-news.yml` refreshes `news.json` from the Sportzine feed every six hours.
+3. **News.** `.github/workflows/refresh-news.yml` at the top of this repo runs `tools/fetch-news.mjs` every three hours and updates `news.json` in all three football manager games. Run it by hand from https://games.thesportzine.com/refresh/.
 
 ## Data
 
