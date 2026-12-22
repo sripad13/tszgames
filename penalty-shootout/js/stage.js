@@ -6,6 +6,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
+import { loadMotion, makeKeeper, mirror, blend } from './motion.js';
+
 const asset = f => new URL('../assets/' + f, import.meta.url).href;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -87,9 +89,15 @@ export function makeFigure(lib, scene, alt) {
     const pel = bones[0].position.copy(root.position); pel.y *= bind.pelvis.y / .92; pel.add(shift); holder.updateMatrixWorld(true);
     if (ground) { let low = 9; for (const s of 'lr') { low = Math.min(low, byName['foot_' + s].getWorldPosition(v1).y - bind['foot_' + s].y, byName['toe_' + s].getWorldPosition(v1).y - bind['toe_' + s].y); } pel.y -= low * ground; holder.updateMatrixWorld(true); }
   }
+  // copy a solved or captured pose on to the skeleton
+  // joints can only turn as fast as real ones: dt is time since the last pose, 0 starts afresh
+  let before = null;
+  function apply(pose, dt = 0) {
+    if (dt > 0 && before) for (const k in pose.q) { const a = before[k], w = a.angleTo(pose.q[k]), most = (k === 'head' || k === 'neck' ? 9 : /hand|toe/.test(k) ? 34 : 24) * dt; if (w > most) pose.q[k] = a.clone().slerp(pose.q[k], most / w); } before = pose.q;
+    bones[0].position.copy(pose.p); for (const [name, parent] of head.bones) setW(name, parent >= 0 ? head.bones[parent][0] : null, pose.q[name]); holder.updateMatrixWorld(true); }
   const hands = () => byName.hand_l.getWorldPosition(V()).add(byName.hand_r.getWorldPosition(V())).multiplyScalar(.5).add(V(0, 0, 0));
   const palms = () => { const o = V(); for (const s of 'lr') o.add(V(...bind['hand_' + s].toArray()).sub(bind['fore_' + s]).normalize().multiplyScalar(.09).applyQuaternion(wq['hand_' + s]).add(byName['hand_' + s].getWorldPosition(V()))); return o.multiplyScalar(.5); };
-  return { root, j, drive, holder, mesh, M, tint, shift, bones: byName, hands, palms, bind };
+  return { root, j, drive, apply, holder, mesh, M, tint, shift, bones: byName, hands, palms, bind };
 }
 
 // shirt art: front on the left half, back on the right (0.84 m across each half)
@@ -120,12 +128,10 @@ export function shirtTexture(cloth, { shirt, trim, ink, style, name, num }) {
 }
 
 /* ───────── Poses (Euler per joint) ───────── */
+// Simple joint poses, used for the crowd pictures (tools/crowd.html).
 const JN = ['torso', 'head', 'sR', 'eR', 'sL', 'eL', 'hR', 'kR', 'hL', 'kL', 'fR', 'fL'];
 const P = o => { const r = {}; for (const k of JN) r[k] = o[k] || [0, 0, 0]; return r; };
-const flip = p => { const r = {}; for (const k of JN) { const o = k.length === 2 ? k[0] + (k[1] === 'R' ? 'L' : 'R') : k, [x, y, z] = p[o]; r[k] = [x, -y, -z]; } return r; };
 export const setPose = (f, a, b = a, t = 0) => { for (const k of JN) { const x = a[k], y = b[k]; f.j[k].rotation.set(mix(x[0], y[0], t), mix(x[1], y[1], t), mix(x[2], y[2], t)); } };
-// keys: [[time, pose], ...]
-const track = (f, keys, t) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const [t0, a] = keys[i], [t1, b] = keys[i + 1]; setPose(f, a, b, ease((t - t0) / (t1 - t0))); };
 export const POSES = {
   STAND: P({ torso: [.03, 0, 0], sR: [.04, 0, .16], sL: [.04, 0, -.16], eR: [-.28, 0, 0], eL: [-.28, 0, 0], hR: [-.02, 0, .07], hL: [-.02, 0, -.07], kR: [.05, 0, 0], kL: [.05, 0, 0] }),
   JOY: P({ head: [-.4, 0, 0], torso: [-.16, 0, 0], sR: [-.2, 0, 2.45], eR: [-.35, 0, 0], sL: [-.2, 0, -2.45], eL: [-.35, 0, 0], hR: [-.1, 0, .16], hL: [-.1, 0, -.16], kR: [.25, 0, 0], kL: [.25, 0, 0] }),
@@ -133,23 +139,11 @@ export const POSES = {
   WOE: P({ head: [.42, 0, 0], torso: [.24, 0, 0], sR: [-.95, 0, 1.75], eR: [-2.25, 0, 0], sL: [-.95, 0, -1.75], eL: [-2.25, 0, 0], hR: [-.12, 0, .08], kR: [.25, 0, 0], hL: [-.12, 0, -.08], kL: [.25, 0, 0] }),
   CLAP: P({ torso: [.05, 0, 0], sR: [-.85, 0, .12], eR: [-1.35, 0, -.3], sL: [-.85, 0, -.12], eL: [-1.35, 0, .3], hR: [0, 0, .06], hL: [0, 0, -.06] }),
 };
-const READY = P({ torso: [.42, 0, 0], head: [-.36, 0, 0], sR: [-.5, 0, .62], eR: [-.75, 0, .1], sL: [-.5, 0, -.62], eL: [-.75, 0, -.1], hR: [-.72, 0, .3], kR: [.98, 0, 0], hL: [-.72, 0, -.3], kL: [.98, 0, 0], fR: [-.28, 0, -.2], fL: [-.28, 0, .2] });
-const LOAD = P({ torso: [.5, .15, -.25], head: [-.4, .1, 0], sR: [-.2, 0, .9], eR: [-.6, 0, 0], sL: [.3, 0, -.9], eL: [-.9, 0, 0], hR: [-1.0, 0, .5], kR: [1.45, 0, 0], hL: [-.6, 0, -.55], kL: [.8, 0, 0], fR: [-.4, 0, -.2], fL: [-.1, 0, .3] });
-const DIVE = P({ torso: [.02, .25, -.16], head: [-.22, .1, -.22], sR: [-.2, 0, 3.12], eR: [-.1, 0, 0], sL: [-.35, 0, -3.14], eL: [-.12, 0, 0], hR: [-.05, 0, .06], kR: [.3, 0, 0], hL: [-.95, 0, -.12], kL: [1.45, 0, 0], fR: [.7, 0, 0], fL: [.7, 0, 0] });
-const JUMP = P({ head: [-.42, 0, 0], torso: [-.08, 0, 0], sR: [-.35, 0, 2.85], sL: [-.35, 0, -2.85], eR: [-.15, 0, 0], eL: [-.15, 0, 0], hR: [.15, 0, .4], kR: [.6, 0, 0], hL: [-.35, 0, -.4], kL: [.9, 0, 0], fR: [.7, 0, 0], fL: [.7, 0, 0] });
-const BLOCK = P({ torso: [.72, 0, 0], head: [-.5, 0, 0], sR: [-1.15, 0, .02], eR: [-.25, 0, -.34], sL: [-1.15, 0, -.02], eL: [-.25, 0, .34], hR: [-1.2, 0, .24], kR: [1.75, 0, 0], hL: [-1.2, 0, -.24], kL: [1.75, 0, 0], fR: [-.55, 0, 0], fL: [-.55, 0, 0] });
-// right-footed strike: the kicking leg is "L" (world right when facing the goal)
-const BACK = P({ torso: [.02, -.35, .06], head: [.25, .25, 0], sR: [-.7, 0, 1.15], eR: [-.45, 0, 0], sL: [.75, 0, -.75], eL: [-.7, 0, 0], hR: [-.42, 0, 0], kR: [.42, 0, 0], hL: [.95, 0, -.18], kL: [1.7, 0, 0], fL: [.55, 0, 0] });
-const STRIKE = P({ torso: [.32, .12, .1], head: [.2, -.05, 0], sR: [.25, 0, 1.0], eR: [-.4, 0, 0], sL: [-.35, 0, -.8], eL: [-.5, 0, 0], hR: [.1, 0, 0], kR: [.28, 0, 0], hL: [-.55, 0, -.1], kL: [.22, 0, 0], fL: [.75, 0, 0] });
-const FOLLOW = P({ torso: [.22, .4, .04], head: [-.1, -.3, 0], sR: [.7, 0, .85], eR: [-.4, 0, 0], sL: [-1.15, 0, -.45], eL: [-.4, 0, 0], hR: [.3, 0, 0], kR: [.12, 0, 0], hL: [-1.4, 0, .12], kL: [.18, 0, 0], fR: [.35, 0, 0], fL: [.6, 0, 0] });
-const LANDED = P({ torso: [.14, .15, 0], sR: [.1, 0, .45], eR: [-.7, 0, 0], sL: [-.3, 0, -.4], eL: [-.7, 0, 0], hR: [.2, 0, 0], kR: [.45, 0, 0], hL: [-.5, 0, 0], kL: [.5, 0, 0], fL: [0, 0, 0] });
-const DOWNED = P({ torso: [.1, .2, -.05], head: [-.1, 0, -.1], sR: [-.3, 0, 2.6], eR: [-.4, 0, 0], sL: [-.9, 0, -2.2], eL: [-.7, 0, 0], hR: [-.2, 0, .05], kR: [.6, 0, 0], hL: [-.8, 0, -.05], kL: [1.2, 0, 0], fR: [.6, 0, 0], fL: [.6, 0, 0] });
-
 const LOOKS = [{ skin: '#d9a27e', hair: '#2a1a12', beard: .55 }, { skin: '#8d5a3c', hair: '#0e0a09', beard: .35 }, { skin: '#e6b696', hair: '#5a3820', beard: .1 }, { skin: '#6b422c', hair: '#0b0808', beard: .8 }];
 const TARGET = [[-2.92, 2.02], [0, 2.18], [2.92, 2.02], [-2.92, .36], [0, .42], [2.92, .36]];
 
 export async function build({ canvas, zones, snd, calm, kits, keepers }) {
-  const lib = await loadPlayers();
+  const [lib, clips] = await Promise.all([loadPlayers(), loadMotion(asset('motion.bin'))]);
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
   const S = new T.Scene(); S.background = new T.Color('#04070d'); S.fog = new T.Fog('#0d1a2b', 40, 135);
@@ -263,32 +257,19 @@ export async function build({ canvas, zones, snd, calm, kits, keepers }) {
   function party(a, b) { if (calm) return; const c = new T.Color(); cp.forEach((q, i) => { const s = i % 2 ? 1 : -1; q.p.set(s * (4.4 + Math.random()), .4, -.5 + Math.random()); q.v.set(-s * (1 + Math.random() * 4), 6 + Math.random() * 5, Math.random() * 4); conf.setColorAt(i, c.set([a, b, '#ffd52e', '#fff'][i % 4])); }); conf.instanceColor.needsUpdate = true; conf.visible = true; confT = 5; }
 
   /* action */
-  const KICK = 1.25; let dry = false, shot = null, mood = 'menu', foot = 1, footX = 1, bv = V(), held = false, camP = V(-9, 9, 24), camL = V(0, 3, -8), shake = 0, cut = false;
+  const RUN = 1.1, KICK = clips.kick.at / RUN, gk = makeKeeper(keeper.bind); 
+  const kickPose = (t, f) => { const c = clips.kick.sample(t < KICK ? t * RUN : clips.kick.at + t - KICK); return f > 0 ? c : mirror(c); };
+  let dry = false, shot = null, mood = 'menu', foot = 1, footX = 1, bv = V(), held = false, camP = V(-9, 9, 24), camL = V(0, 3, -8), shake = 0, cut = false;
   const flight = p => mix(.82, .44, clamp(p, 0, 1));
-  const act = (s, t) => { if (s.replay) return KICK - .32 + t * .4; const a = s.hitAt - .3; return t < a ? t : t < a + .3 / .42 ? a + (t - a) * .42 : s.hitAt + (t - a - .3 / .42); };
-  function rest() { shot = null; held = false; ball.position.set(0, .115, 11); ball.rotation.set(.4, .3, 0); bv.set(0, 0, 0); trail.forEach(m => { m.visible = false; m.userData.p = null; }); keeper.shift.set(0, 0, 0); }
-  function keeperPose(z, a, now) {
-    const r = keeper.root, w = calm ? 0 : now / 1000;
-    if (z == null || a <= 0) { const b = Math.sin(w * 5.2), s = Math.sin(w * 1.7); setPose(keeper, READY); keeper.j.sR.rotation.z += b * .06; keeper.j.sL.rotation.z -= b * .06; keeper.j.torso.rotation.z = s * .05; r.position.set(s * .16, .8, .3); r.rotation.set(0, 0, 0); keeper.drive(1); keeper.bones.pelvis.position.y += Math.max(0, b) * .035; return; }
-    const s = z % 3 - 1, top = z < 3, fall = clamp((a - 1) / .5, 0, 1), go = ease((a - .1) / .9), M = p => s < 0 ? flip(p) : p;
-    if (s) { const th = top ? .98 : 1.4, land = ease(fall);
-      track(keeper, [[0, READY], [.24, M(LOAD)], [.8, M(DIVE)], [1.2, M(DIVE)], [1.7, M(DOWNED)]], a);
-      const px = s * (top ? 1.75 : 1.72), py = top ? 1.32 : .5; r.position.set(mix(0, px, go) + s * .4 * land, mix(mix(.76, py, Math.sin(go * Math.PI / 2)), .17, fall * fall), .3 + .14 * go); r.rotation.set(0, s * .3 * go * (1 - land), -s * mix(0, mix(th, 1.5, land), go));
-      keeper.drive(a < .22 ? 1 : 0); }
-    else if (top) { track(keeper, [[0, READY], [.25, BLOCK], [.85, JUMP], [1.15, JUMP], [1.6, READY]], a); r.position.set(0, mix(mix(.76, 1.16, Math.sin(go * Math.PI / 2)), .8, fall * fall), .3); r.rotation.set(0, 0, 0); keeper.drive(a < .25 ? 1 : fall >= 1 ? 1 : 0); }
-    else { track(keeper, [[0, READY], [.7, BLOCK], [1, BLOCK]], a); r.position.set(0, .6, .3); r.rotation.set(0, 0, 0); keeper.drive(1); }
-  }
-  function strikerPose(a, now, res) {
-    const f = footX, L = f > 0, M = p => L ? p : flip(p), A0 = V(-1.12 * f, 0, 13.75), A1 = V(-.27 * f, 0, 11.3), face = Math.atan2(A1.x - A0.x, A1.z - A0.z), r = striker.root; r.rotation.set(0, face, 0);
-    if (a == null) { const b = calm ? 0 : Math.sin(now / 800); setPose(striker, POSES.STAND); striker.j.torso.rotation.x += b * .018; striker.j.sR.rotation.z += b * .02; striker.j.sL.rotation.z -= b * .02; r.position.set(A0.x, .92, A0.z); striker.drive(1); return; }
-    const t = a - KICK;
-    if (t < -.2) { const q = clamp(a / (KICK - .2), 0, 1), ph = q * Math.PI * 4 + (L ? 0 : Math.PI), w = Math.sin(ph), c = Math.cos(ph), amp = Math.min(1, q * 4) * (.75 + .35 * q); const leg = (s, d) => [[(-.72 * s - .18) * amp, 0, 0], [(Math.max(0, d) * 1.35 + .22) * amp, 0, 0]], [hR, kR] = leg(w, c), [hL, kL] = leg(-w, -c);
-      const u = P({ torso: [.2 * amp, w * .22 * amp, 0], head: [.08, -w * .2 * amp, 0], sR: [.8 * w * amp, 0, .2], eR: [-.4 - .8 * amp, 0, 0], sL: [-.8 * w * amp, 0, -.2], eL: [-.4 - .8 * amp, 0, 0], hR, kR, hL, kL, fR: [w * .35, 0, 0], fL: [-w * .35, 0, 0] });
-      if (q > .86) setPose(striker, u, M(BACK), ease((q - .86) / .14)); else setPose(striker, u); r.position.lerpVectors(A0, A1, mix(q * q, q, .45)); r.position.y = .92; r.rotation.y = face; striker.drive(1); striker.bones.pelvis.position.y += Math.abs(c) * .035 * amp; return; }
-    r.position.set(A1.x, .92, mix(A1.z, A1.z - .3, ease(t / .5))); r.rotation.z = -.16 * f * (1 - ease((t - .1) / .4));
-    const end = shot.hitAt - KICK + .12, fin = res ? (shot.seed > .5 ? POSES.JOY : POSES.FIST) : POSES.WOE;
-    if (t < end) track(striker, [[-.2, M(BACK)], [0, M(STRIKE)], [.15, M(FOLLOW)], [.48, M(LANDED)], [.9, POSES.STAND]], t); else setPose(striker, t < .9 ? M(LANDED) : POSES.STAND, fin, ease((t - end) / .3));
-    striker.drive(1); if (res && t > end && !calm) striker.bones.pelvis.position.y += Math.abs(Math.sin((t - end) * 6.5)) * .3 * ease((t - end) / .25);
+  const act = (s, t) => { if (s.replay) return KICK - .34 + t * .42; const a = s.hitAt - .3; return t < a ? t : t < a + .3 / .42 ? a + (t - a) * .42 : s.hitAt + (t - a - .3 / .42); };
+  function rest() { shot = null; held = false; ball.position.set(0, .115, 11); ball.rotation.set(.4, .3, 0); bv.set(0, 0, 0); trail.forEach(m => { m.visible = false; m.userData.p = null; }); }
+  function keeperPose(t, now, dt) { // t = seconds since the keeper's first move, null while waiting
+    const look = ball.position.clone(), w = calm ? 0 : now / 1000; look.z = Math.max(look.z, 1.3); if (t == null || t < 0) { const set = t == null ? 0 : ease((t + .5) / .45); keeper.apply(gk.idle(w, set, look), dt); } else keeper.apply(shot.plan.pose(t, look), dt); }
+  function strikerPose(a, now, res, dt) {
+    if (a == null) { const m = (1 - footX) / 2, base = kickPose(0, 1), p = m <= .001 ? base : m >= .999 ? mirror(base) : blend(base, mirror(base), ease(m)); if (!calm) { const b = Math.sin(now / 900), q = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), b * .012); for (const k of ['spine2', 'spine3', 'neck', 'head']) p.q[k].premultiply(q); p.p.x += Math.sin(now / 1500) * .006; } striker.apply(p, dt); return; }
+    let p = kickPose(a, footX); const from = shot.hitAt + (res ? .16 : .3);
+    if (a > from) { const c = res ? clips.joy : clips.woe; shot.spot ??= kickPose(from + .12, footX).p.clone(); const e = c.sample(Math.min(a - from, c.length)); e.p.x += shot.spot.x; e.p.z += shot.spot.z; p = blend(p, e, ease((a - from) / .4)); }
+    striker.apply(p, dt);
   }
   const aim = () => { const [x, y] = TARGET[shot.z]; if (shot.miss === 'bar') return [x * .93, 2.5]; if (shot.miss === 'post') return [Math.sign(x) * 3.72, y * .8]; if (shot.miss === 'over') return [x * .95, 3.05 + shot.seed * .5]; if (shot.miss === 'wide') return [Math.sign(x) * (4.15 + shot.seed * .4), y]; return [x, y]; };
   function moveBall(a, dt) {
@@ -329,10 +310,10 @@ export async function build({ canvas, zones, snd, calm, kits, keepers }) {
     if (shot) {
       a = act(shot, (now - shot.t) / 1000); if (!shot.started) { shot.started = 1; prevA = Math.min(a, KICK); } const da = clamp(a - prevA, 0, .06); prevA = a;
       if (a >= KICK && !shot.kicked) { shot.kicked = 1; shot.replay || snd.kick(shot.p); }
-      const ka = (a - KICK - .04) / (shot.hitAt - KICK - .04); keeperPose(shot.k, ka, now); if (shot.fix) { keeper.bones.pelvis.position.addScaledVector(shot.fix, ease((ka - .15) / .85) * (1 - ease((ka - 1.05) / .4))); keeper.holder.updateMatrixWorld(true); }
-      strikerPose(Math.min(a, 99), now, shot.goal); moveBall(a, da);
+      keeperPose(a - shot.hitAt + shot.plan.T, now, shot.posed ? da : 0);
+      strikerPose(Math.min(a, 99), now, shot.goal, shot.posed ? da : 0); shot.posed = 1; moveBall(a, da);
       const fly = a > KICK && a < shot.hitAt + .05 && !calm && !shot.replay; if (fly) { for (let i = 9; i > 0; i--) trail[i].userData.p = (trail[i - 1].userData.p || ball.position).clone(); trail[0].userData.p = ball.position.clone(); trail.forEach(m => { m.visible = true; m.position.copy(m.userData.p); }); } else trail.forEach(m => { m.visible = false; m.userData.p = null; });
-    } else { keeperPose(null, 0, now); strikerPose(null, now); }
+    } else { keeperPose(null, now, dt); strikerPose(null, now, false, 0); }
     netStep(dt * (shot?.replay ? .4 : 1));
     if (confT > 0) { confT -= dt; const o = new T.Object3D(); cp.forEach((q, i) => { q.v.y -= 5.5 * dt; q.v.multiplyScalar(1 - 1.1 * dt); q.p.addScaledVector(q.v, dt); if (q.p.y < .02) { q.p.y = .02; q.v.set(0, 0, 0); } else q.r += dt * 7; o.position.copy(q.p); o.rotation.set(q.r, q.r * .7, i); o.updateMatrix(); conf.setMatrixAt(i, o.matrix); }); conf.instanceMatrix.needsUpdate = true; if (confT <= 0) conf.visible = false; }
     { const p = flash.geometry.attributes.position, c = flash.geometry.attributes.color; for (let i = 0; i < FL; i++) { fl[i] = Math.max(0, fl[i] - dt * 9); if (!calm && fl[i] === 0 && Math.random() < dt * (shot ? .9 : .16) && seats.length) { const s = seats[rnd(seats.length)][0]; p.setXYZ(i, s.x, s.y + 1, s.z + .3); fl[i] = 1; p.needsUpdate = true; } c.setXYZ(i, fl[i] * 2, fl[i] * 2.1, fl[i] * 2.4); } c.needsUpdate = true; }
@@ -351,8 +332,8 @@ export async function build({ canvas, zones, snd, calm, kits, keepers }) {
   function begin(o, replay) {
     held = false; bv.set(0, 0, 0); ball.position.set(0, .115, 11); netHit = null; for (let i = 0; i < bp.count; i++) bp.setZ(i, base[i][2]); bp.needsUpdate = true;
     shot = { p: .6, seed: .3, ...o, t: performance.now(), replay }; shot.goal = !!o.goal; shot.hitAt = KICK + flight(shot.p); shot.aim = aim(); foot = o.foot === 'L' ? -1 : 1; footX = foot;
-    // bring the gloves exactly to the ball when the keeper has guessed right
-    if (shot.k === shot.z && !shot.miss) { keeperPose(shot.k, 1, performance.now()); const c = keeper.palms(); shot.fix = V(shot.aim[0], shot.aim[1], .5).sub(c); if (shot.fix.length() > .9) shot.fix.setLength(.9); }
+    // the keeper heads for the ball when he has guessed right, otherwise for the middle of his spot
+    const right = shot.k === shot.z && !shot.miss, g = right ? shot.aim : TARGET[shot.k]; shot.plan = gk.plan(shot.k, V(g[0], g[1], .5));
     if (replay) { shot.cam = Math.abs(shot.z % 3 - 1) && shot.seed > .5 ? 1 : 0; cut = true; fov(); }
     nets.forEach(m => m.opacity = replay && shot.cam === 0 ? .38 : .8);
   }

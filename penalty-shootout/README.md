@@ -20,9 +20,12 @@ Five shots and five dives, the same for everyone, new at midnight UTC and worked
 
 - `index.html`: the page and the match logic.
 - `js/stage.js`: the 3D stadium, players, cameras and replays (three.js r186 from jsDelivr). Drops picture quality by itself on slow devices; force it with `?quality=0`, `1` or `2`.
+- `js/motion.js`: body movement. The run-up, kick and reactions are motion capture (`assets/motion.bin`, baked by `tools/motion.py`). The keeper is solved every frame from planted feet, a ballistic flight and hands that go to the ball.
 - `assets/`: player model, skin, cloth and crowd pictures. The body, skeleton and weights come from the MakeHuman base mesh (MPFB2 assets, CC0); the kit, hair, textures and crowd were made from it with the scripts in `tools/`.
 - Site tags: Google Analytics and AdSense are in the `SITE TAGS` block.
 - `js/mqtt-room.js`: private rooms, uses `/shared/vendor/mqtt.min.js`. Test with your own broker: `?broker=ws://127.0.0.1:9200`.
 - `og-image.jpg`, `favicon.svg`
 
 Kicks per side and the pick time are `REGULAR` and `SECONDS` at the top of the script.
+
+Motion capture: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
