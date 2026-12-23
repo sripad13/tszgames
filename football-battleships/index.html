@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Football Battleships: Find All Eleven Players | The Sportzine Games</title>
+<meta name="description" content="Free football battleships game. Hide your line-up, then pass the ball round to find theirs. Play the AI, a friend online with a code, or the new daily search.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<link rel="canonical" href="https://games.thesportzine.com/football-battleships/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TheSportzine">
+<meta property="og:title" content="Football Battleships">
+<meta property="og:description" content="Hide your line-up. Find theirs. Can you beat all four lines first?">
+<meta property="og:url" content="https://games.thesportzine.com/football-battleships/">
+<meta property="og:image" content="https://games.thesportzine.com/football-battleships/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Football Battleships">
+<meta name="twitter:description" content="Hide your line-up. Find theirs. Can you beat all four lines first?">
+<meta name="twitter:image" content="https://games.thesportzine.com/football-battleships/og-image.jpg">
+<!-- SITE TAGS: Google Analytics and AdSense, as on the other games -->
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S4YVGSWV6');
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+<!-- /SITE TAGS -->
+<link rel="stylesheet" href="/shared/fonts/newzine/newzine.css">
+<link rel="stylesheet" href="/shared/match.css">
+<style>:root{--brand:#14bcd4;--h1:12.4vw;--h1w:6.8vw}</style>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game">
+  <header id="bar">
+    <button class="ico" id="quit" aria-label="Back to the menu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="score"><span class="side you">You</span><b id="s0">0</b><span id="clock">0'</span><b id="s1">0</b><span class="side them" id="them">Pro</span></div>
+    <button class="ico" id="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4z"/><path class="on" d="M16.500 9a4.500 4.500 0 0 1 0 6"/><path class="off" d="M16.500 9.500l5 5m0-5l-5 5"/></svg></button>
+    <button class="ico" id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400"/><path d="M12 17.500v.1"/></svg></button>
+  </header>
+
+  <main id="pitch">
+    <div id="big" class="grid"></div><div id="small"><div id="mini" class="grid"></div><div id="notes"></div></div>
+    <div id="shout" aria-hidden="true"></div>
+  </main>
+
+  <section id="panel" aria-label="Your move">
+    <div id="info"><p id="msg" aria-live="polite"></p><p id="have"></p></div>
+    <div id="acts"></div>
+  </section>
+</div>
+
+<div id="menu">
+  <div class="site"><a href="https://games.thesportzine.com/?ref=footballbattleships"><img src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a><a class="more" href="https://games.thesportzine.com/?ref=footballbattleships">More Games</a></div>
+  <div class="poster">
+    <div id="art" aria-hidden="true"></div>
+    <h1><span>Football</span><span>Battleships</span></h1>
+    <p>Hide your eleven, then find theirs. Beat a whole line and you score.</p>
+  </div>
+  <div class="start">
+    <button class="btn go" id="resume" hidden></button>
+    <button class="btn go" id="daily"></button>
+    <div class="levels" role="radiogroup" aria-label="AI level">
+      <button role="radio" data-l="rookie">Rookie</button><button role="radio" data-l="pro">Pro</button><button role="radio" data-l="legend">Legend</button>
+    </div>
+    <button class="btn" id="play">Play the AI</button>
+    <button class="btn dark" id="friend">Play a friend with a code</button>
+    <button class="btn thin" id="how">How to play</button>
+    <p class="fine" id="record"></p>
+  </div>
+</div>
+
+<dialog id="rules" aria-labelledby="rt">
+  <h2 id="rt">How to play</h2>
+  <p>Both sides hide eleven players in four lines: keeper, defence, midfield and attack.</p>
+  <ol>
+    <li><b>Pick a formation</b> and place your lines across or down the pitch.</li>
+    <li><b>Pass into a square</b> to look for a rival. Find one and you keep the ball. Miss and it's their turn.</li>
+    <li><b>Beat a whole line and you score.</b> First to four goals wins.</li>
+    <li><b>Two through balls a match.</b> One runs up three squares and stops at the first player it finds.</li>
+    <li><b>One reshape a match.</b> Move a line they haven't touched, then take your turn. They're told you moved, but not where.</li>
+  </ol>
+  <p>In the daily search there's no opponent. Find all eleven in as few passes as you can.</p>
+  <button class="btn go" id="rulesOk">Got it</button>
+</dialog>
+
+<dialog id="online" aria-labelledby="ot">
+  <h2 id="ot">Play a friend</h2>
+  <p id="omsg">One of you makes a code. The other types it in.</p>
+  <div id="code" hidden></div>
+  <button class="btn go" id="host">Make a code</button>
+  <button class="btn go" id="invite" hidden>Send the invite</button>
+  <form id="join"><input id="jcode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's code" aria-label="Friend's code"><button class="btn">Join</button></form>
+  <button class="btn thin" id="oquit">Cancel</button>
+</dialog>
+
+<dialog id="full" aria-labelledby="ft">
+  <h2 id="ft"></h2>
+  <p class="big" id="fs"></p>
+  <p id="fmsg"></p>
+  <div id="trail"></div>
+  <button class="btn go" id="share">Share result</button>
+  <button class="btn" id="again">Play again</button>
+  <button class="btn thin" id="toMenu">Menu</button>
+</dialog>
+
+<script src="/shared/match.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/mqtt-room.js"></script>
+<script src="js/game.js"></script>
+</body></html>

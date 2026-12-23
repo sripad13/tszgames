@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Football Blackjack: Draw to 21 and Shoot | The Sportzine Games</title>
+<meta name="description" content="Free football blackjack game. Draw cards to build an attack, shoot before you go over 21 and get caught offside. New daily match, three AI levels, no money or chips.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<link rel="canonical" href="https://games.thesportzine.com/football-blackjack/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TheSportzine">
+<meta property="og:title" content="Football Blackjack">
+<meta property="og:description" content="Draw one more, or shoot now? Go over 21 and you're offside.">
+<meta property="og:url" content="https://games.thesportzine.com/football-blackjack/">
+<meta property="og:image" content="https://games.thesportzine.com/football-blackjack/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Football Blackjack">
+<meta name="twitter:description" content="Draw one more, or shoot now? Go over 21 and you're offside.">
+<meta name="twitter:image" content="https://games.thesportzine.com/football-blackjack/og-image.jpg">
+<!-- SITE TAGS: Google Analytics and AdSense, as on the other games -->
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S4YVGSWV6');
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+<!-- /SITE TAGS -->
+<link rel="stylesheet" href="/shared/fonts/newzine/newzine.css">
+<link rel="stylesheet" href="/shared/match.css">
+<style>:root{--brand:#e0246e;--h1:14vw;--h1w:7.4vw}</style>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game">
+  <header id="bar">
+    <button class="ico" id="quit" aria-label="Back to the menu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="score"><span class="side you">You</span><b id="s0">0</b><span id="clock">0'</span><b id="s1">0</b><span class="side them" id="them">Pro</span></div>
+    <button class="ico" id="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4z"/><path class="on" d="M16.500 9a4.500 4.500 0 0 1 0 6"/><path class="off" d="M16.500 9.500l5 5m0-5l-5 5"/></svg></button>
+    <button class="ico" id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400"/><path d="M12 17.500v.1"/></svg></button>
+  </header>
+
+  <main id="pitch">
+    <div id="turf"></div><div class="goal" id="goal"></div><div class="flag" id="flag"><span>21 offside</span></div>
+    <div id="lane"></div><div id="ball"></div>
+    <div class="spot" id="opp"><div class="hand"></div><p class="tot"></p></div>
+    <p id="role"></p>
+    <div class="spot" id="mine"><p class="tot"></p><div class="hand"></div></div>
+    <div id="shout" aria-hidden="true"></div>
+  </main>
+
+  <section id="panel" aria-label="Your move">
+    <div id="info"><p id="msg" aria-live="polite"></p><p id="have"></p></div>
+    <div id="acts"></div>
+  </section>
+</div>
+
+<div id="menu">
+  <div class="site"><a href="https://games.thesportzine.com/?ref=footballblackjack"><img src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a><a class="more" href="https://games.thesportzine.com/?ref=footballblackjack">More Games</a></div>
+  <div class="poster">
+    <div id="art" aria-hidden="true"></div>
+    <h1><span>Football</span><span>Blackjack</span></h1>
+    <p>Build the attack, card by card. Go over 21 and you're offside.</p>
+  </div>
+  <div class="start">
+    <button class="btn go" id="resume" hidden></button>
+    <button class="btn go" id="daily"></button>
+    <div class="levels" role="radiogroup" aria-label="AI level">
+      <button role="radio" data-l="rookie">Rookie</button><button role="radio" data-l="pro">Pro</button><button role="radio" data-l="legend">Legend</button>
+    </div>
+    <button class="btn" id="play">Play the AI</button>
+    <button class="btn thin" id="how">How to play</button>
+    <p class="fine" id="record"></p>
+    <p class="fine">Free fan game. No money, no chips, nothing to win but the match.</p>
+  </div>
+</div>
+
+<dialog id="rules" aria-labelledby="rt">
+  <h2 id="rt">How to play</h2>
+  <p>Five attacks each. The better hand wins each one.</p>
+  <ol>
+    <li><b>Attacking:</b> draw cards to get near 21, then shoot. Go over 21 and you're offside.</li>
+    <li><b>In goal:</b> you draw second. Match or beat their total to save it. Go over 21 and you're beaten.</li>
+    <li><b>One card each stays face down</b> until the end, so nobody knows the other's total for sure.</li>
+    <li><b>21 with your first two cards</b> is a top-corner finish. It can't be saved.</li>
+    <li><b>Five cards without going over</b> is a team goal. That can't be saved either.</li>
+    <li><b>One VAR check a match:</b> take back the card that put you over 21.</li>
+  </ol>
+  <p>Jacks, queens and kings count 10. An ace is 1 or 11, whichever helps. If it's level after ten attacks, you go again in pairs until someone leads.</p>
+  <button class="btn go" id="rulesOk">Got it</button>
+</dialog>
+
+<dialog id="full" aria-labelledby="ft">
+  <h2 id="ft"></h2>
+  <p class="big" id="fs"></p>
+  <p id="fmsg"></p>
+  <div id="trail"></div>
+  <button class="btn go" id="share">Share result</button>
+  <button class="btn" id="again">Play again</button>
+  <button class="btn thin" id="toMenu">Menu</button>
+</dialog>
+
+<script src="/shared/match.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+</body></html>
