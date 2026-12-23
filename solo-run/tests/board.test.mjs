@@ -1,0 +1,8 @@
+// The creator board backend, run against a pretend Google Sheet.
+import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs'; import vm from 'node:vm';
+const rows = [], sh = { appendRow: r => rows.push(r.map(v => typeof v === 'string' ? v.replace(/^'/, '') : v)), setFrozenRows() {}, getLastRow: () => rows.length, getRange: (r, c, n) => ({ getValues: () => rows.slice(r - 1, r - 1 + n) }) }; let made = false;
+const box = { SpreadsheetApp: { getActive: () => ({ getSheetByName: () => made ? sh : null, insertSheet: () => (made = true, sh) }) }, LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) } };
+vm.createContext(box); vm.runInContext(fs.readFileSync(new URL('../leaderboard/Code.gs', import.meta.url), 'utf8'), box);
+const day = Math.floor(Date.now() / 864e5), post = o => box.doPost({ postData: { contents: JSON.stringify({ day, board: 'Zed', name: 'Asha', score: 315, metres: 196, goals: 1, ...o }) } }), get = board => box.doGet({ parameter: { board } });
+test('keeps the best score per name, per board', () => { assert.ok(post({}).ok); assert.ok(post({ score: 300 }).ok); assert.ok(post({ name: 'Ravi', score: 400 }).ok); assert.ok(post({ board: 'other', name: 'Kim' }).ok); assert.deepEqual([...get('zed').top].map(t => t.name + t.score), ['Ravi400', 'Asha315']); });
+test('refuses impossible scores, bad names and old days', () => { for (const o of [{ score: 99999 }, { goals: 9 }, { score: 'x' }, { name: '=1+1<>' , score: -1 }, { name: 'shithead' }, { day: day - 9 }]) assert.equal(post(o).ok, false, JSON.stringify(o)); });
