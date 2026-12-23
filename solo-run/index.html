@@ -21,7 +21,7 @@
   gtag('config', 'G-7S4YVGSWV6');
   addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)});
 </script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" data-overlays="bottom" crossorigin="anonymous"></script>
 <!-- /SITE TAGS -->
 <link rel="stylesheet" href="../shared/fonts/newzine/newzine.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
@@ -39,6 +39,7 @@ button:active,.btn:active{transform:scale(.98)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--deep);padding:6px 12px;user-select:text;-webkit-user-select:text}
 label{display:block;font-size:16px;color:var(--soft)}
+select{font:600 18px/1.2 "Newzine","Arial Narrow",sans-serif;color:#fff;width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--deep);padding:6px 12px}
 [hidden]{display:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -46,14 +47,14 @@ label{display:block;font-size:16px;color:var(--soft)}
 <canvas id="cv" aria-label="Solo Run pitch. Drag or use the left and right arrow keys to steer. Tap or press Space to hop a slide tackle."></canvas>
 
 <style>
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + var(--ad,0px) + env(safe-area-inset-bottom))}
 #menu>*{pointer-events:auto}.site{display:flex;justify-content:space-between;align-items:center}.site img{height:32px;width:auto;display:block}.site a{display:flex;align-items:center;min-height:44px;color:#fff;text-shadow:0 1px 8px #26202099}
 h1{font-size:clamp(60px,min(21vw,17vh),150px);line-height:.8;letter-spacing:-.02em;margin-top:8px;text-shadow:0 3px 26px #7a2b1a99;pointer-events:none}
 .panel{background:var(--plum);border-radius:18px;padding:14px;width:100%;max-width:430px;display:grid;gap:10px;box-shadow:0 14px 40px #26102066;max-height:78vh;overflow:auto}
 .panel h2{font-size:30px;line-height:1.05}.panel p{color:var(--soft)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three>*{padding-inline:4px;font-size:16px}
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:end}.score{grid-template-columns:auto minmax(0,1fr)}
-@media(min-width:900px){#menu{padding:28px 48px}}
+@media(min-width:900px){#menu{padding:28px 48px calc(28px + var(--ad,0px))}}
 @media(max-height:560px) and (min-width:640px){#menu{flex-direction:row;gap:20px;align-items:flex-end}h1{font-size:64px}.site{position:fixed;inset:12px 16px auto}.panel{max-height:90vh}}
 </style>
 <main id="menu"><div><div class="site"><a href="https://games.thesportzine.com/?ref=solorun"><img src="../shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a><a href="https://games.thesportzine.com/?ref=solorun">More games</a></div><h1 id="ttl">Solo<br>Run</h1></div>
@@ -68,21 +69,34 @@ h1{font-size:clamp(60px,min(21vw,17vh),150px);line-height:.8;letter-spacing:-.02
 #call.pop{animation:pop .3s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(1.5);opacity:0}}
 #hint{position:fixed;left:16px;right:16px;bottom:calc(9vh + env(safe-area-inset-bottom));text-align:center;font-size:22px;font-weight:600;text-shadow:0 1px 10px #1d3a10;pointer-events:none}
 #tag{position:fixed;left:0;top:0;pointer-events:none;background:#c9f4ff;color:#0d3440;font-weight:600;font-size:15px;line-height:1.2;padding:2px 8px;border-radius:8px;white-space:nowrap}
-#res{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#res{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--ad,0px) + env(safe-area-inset-bottom))}
 #res .big{font-size:76px;line-height:.85;font-weight:600;color:var(--sun)}
 .bar{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:4px 10px;align-items:center;font-weight:600}.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar i{display:block;height:26px;border-radius:7px;background:#c9f4ff;color:#0d3440;font-style:normal;padding:0 8px;line-height:26px;min-width:3.4em;width:var(--w)}.bar i.me{background:var(--sun);color:#2a0d22}
 #kits{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}#kits button{flex:0 0 94px;scroll-snap-align:start;flex-direction:column;gap:4px;background:var(--deep);border:2px solid transparent;font-size:15px;padding:6px 4px}#kits button[aria-pressed=true]{border-color:var(--sun)}#kits svg{width:50px;height:46px}
 table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-size:15px;color:var(--soft);font-weight:500}th:first-child,td:first-child{text-align:left}
-@media(min-width:900px){#res{align-items:center;justify-content:flex-end;padding:48px}#pts{font-size:84px}}
+@media(min-width:900px){#res{align-items:center;justify-content:flex-end;padding:48px 48px calc(48px + var(--ad,0px))}#pts{font-size:84px}}
 </style>
 <div id="play" hidden><div id="hud"><div><div id="pts">0</div><div id="sub"></div></div><div id="rv" hidden></div></div><div id="call" role="status"></div><div id="hint"></div><div id="tag" hidden></div></div>
+<style>
+/* Anchor ad. It leaves the screen during a run, because the whole pitch is a control and Google wants ads well away from game controls. */
+#ad{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#190615;text-align:center;padding:2px 0 calc(4px + env(safe-area-inset-bottom));height:calc(76px + env(safe-area-inset-bottom))}#ad small{display:block;font-size:13px;line-height:20px;color:var(--soft)}#ad ins{display:inline-block;width:320px;height:50px}
+body.ads{--ad:92px}body.playing #ad{visibility:hidden;pointer-events:none}
+@media(min-width:760px) and (min-height:600px){#ad{height:calc(116px + env(safe-area-inset-bottom))}#ad ins{width:728px;height:90px}body.ads{--ad:132px}}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--deep);border-radius:12px;padding:4px}.tabs button{background:none;min-height:44px;font-size:17px}.tabs [aria-pressed=true]{background:var(--sun);color:#2a0d22}
+#lb{list-style:none;margin:0;padding:0}#lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:6px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);font-weight:600}#lb li.me{background:#ffd23f26;border-radius:8px}#lb li:nth-child(10):not(:last-child){border-bottom:3px solid var(--sun)}#lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lb small{display:block;font-weight:500;font-size:15px;color:var(--soft)}#lb a{color:inherit}
+.at{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;font-weight:600}.check{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;color:#fff}.check input{width:24px;min-height:24px;height:24px;margin:0;accent-color:var(--sun)}.panel a:not(.btn){color:var(--sun)}.err{color:var(--sun)!important;font-weight:600}
+</style>
 <div id="res" hidden><section class="panel" id="card"></section></div>
+
+<aside id="ad" aria-label="Advertisement" hidden><small>Advertisement</small></aside>
 
 <script type="module">
 import { createRun, encode, decode, clean, today, dailySeed, STEP, LAP } from './js/game.js';
 /* ───────── Settings ───────── */
 const SITE_URL='https://games.thesportzine.com/solo-run/', CLAUDE_URL='https://claude.ai/artifact/EJDEf78WSb8SxSin5nMDjK';   // CLAUDE_URL is used only when the page runs inside Claude
-const LB_URL='';            // the Apps Script address from leaderboard/Code.gs; creator boards stay hidden while this is empty
+const LB_URL='';            // the Apps Script address from leaderboard/Code.gs; leaderboards and the lucky draw stay hidden while this is empty
+const AD={client:'ca-pub-5258499980991150',slot:'1466607799'};   // bottom anchor, the unit the other games use. Empty slot = no ad
+const TRIES=3, X_URL='https://x.com/TheSportzine', IG_URL='https://www.instagram.com/TheSportzine';
 const EARN={minute:5,dayMinutes:45,share:20,dayShares:5,reply:60,win:20};
 const KITS=[   // c coins, or m minutes played, or s challenges shared: any one opens it
  {n:'Coral',shirt:'#e4472b',trim:'#ffd23f',ink:'#ffffff',shorts:'#3a1230',socks:'#e4472b',style:'chevron',boots:'#ffd23f',c:0},
@@ -94,10 +108,11 @@ const KITS=[   // c coins, or m minutes played, or s challenges shared: any one 
 /* ───────── Saved on this device ───────── */
 const $=i=>document.getElementById(i),inClaude=!!window.claude?.use,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e},btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f});
-let me={name:'',coins:0,secs:0,shares:0,best:0,day:0,dBest:0,dSecs:0,dShares:0,own:[0],kit:0,riv:{},done:{},mine:{},paid:{},board:'',sound:true};
+let me={name:'',coins:0,secs:0,shares:0,best:0,day:0,dBest:0,dSecs:0,dShares:0,own:[0],kit:0,riv:{},done:{},mine:{},paid:{},board:'',sound:true,uid:'',country:'',x:'',email:'',synced:false,used:0,queue:[],ig:'',entered:false};
 try{Object.assign(me,JSON.parse(localStorage.getItem('solorun')||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem('solorun',JSON.stringify(me))}catch{}},track=(n,d)=>{try{window.gtag?.('event',n,{game:'solorun',...d})}catch{}};
-const roll=()=>{const d=today();if(me.day!==d){me.day=d;me.dBest=me.dSecs=me.dShares=0}};roll();
+const roll=()=>{const d=today();if(me.day!==d){me.day=d;me.dBest=me.dSecs=me.dShares=me.used=0}};roll();if(!/^[a-z0-9]{16}$/.test(me.uid)){me.uid=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>(b%36).toString(36)).join('');save()}
+const left=()=>{roll();return Math.max(0,TRIES-me.used)},triesText=n=>n===1?'1 try left':n+' tries left',resets=()=>{const m=Math.ceil((864e5-Date.now()%864e5)/6e4);return m>60?Math.ceil(m/60)+' hours':m+' minutes'};
 const unlock=()=>KITS.forEach((k,i)=>{if(!me.own.includes(i)&&(me.secs>=k.m*60||me.shares>=k.s))me.own.push(i)});
 /* ───────── Sound, all synthesised ───────── */
 const snd=(()=>{let ac,out,crowd,nz;const init=()=>{try{if(ac)return void(ac.state==='suspended'&&ac.resume());ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=me.sound?.8:0;out.connect(ac.destination);nz=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nz;s.loop=true;f.type='bandpass';f.frequency.value=560;f.Q.value=.6;crowd=ac.createGain();crowd.gain.value=.05;s.connect(f).connect(crowd).connect(out);s.start()}catch{}};
@@ -109,9 +124,10 @@ addEventListener('pointerdown',()=>snd.init(),true);
 /* ───────── The run ───────── */
 let view=null,G={run:createRun(1),mood:'menu',rival:null,kind:'daily'},acc=0,wall=0,want=0,hop=false,ended=null,lastIn=0,clockS=0,boot=null;
 const CALLS=['Past him','Skinned him','Olé!','Too easy','Unstoppable'];
-function begin(kind,seed,rival=null){$('menu').hidden=$('res').hidden=true;$('play').hidden=false;G={run:createRun(seed),mood:'run',rival,kind,cut:true};acc=0;want=0;hop=false;ended=null;lastIn=Date.now();$('call').textContent='';
+function begin(kind,seed,rival=null){$('menu').hidden=$('res').hidden=true;$('play').hidden=false;document.body.classList.add('playing');
+ const ranked=kind!=='pass'&&seed===dailySeed(today())&&left()>0;if(ranked){me.used++;save()}G={run:createRun(seed),mood:'run',rival,kind,cut:true,ranked,day:today()};acc=0;want=0;hop=false;ended=null;lastIn=Date.now();$('call').textContent='';
  $('hint').textContent=matchMedia('(pointer:coarse)').matches?'Drag to steer':'Drag or arrow keys to steer';hintT=0;$('rv').hidden=!rival;if(rival){$('rv').replaceChildren(el('div',{textContent:rival.name}),el('div',{textContent:rival.score,style:'font-size:24px;color:#c9f4ff'}));$('tag').textContent=rival.name}
- snd.whistle();snd.hum(.09);track('game_start',{mode:kind})}
+ snd.whistle();snd.hum(.09);track('game_start',{mode:kind,ranked})}
 let hintT=0,callT=0,stepT=0,passed=false;
 function call(t,ms=900){const c=$('call');c.textContent=t;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');callT=ms/1000}
 function on(e){
@@ -149,29 +165,66 @@ function shareRow(my,r){const words=()=>r&&!r.local?`${my.score} against your ${
  const a=(n,f)=>{const x=el('a',{className:'btn',textContent:n,target:'_blank',rel:'noopener',href:f()});x.addEventListener('pointerdown',()=>x.href=f());x.addEventListener('click',()=>{x.href=f();shared(my.seed,n)});return x};
  const copy=btn('Copy link',async()=>{const v=words()+' '+url();try{await navigator.clipboard.writeText(v);note.textContent='Copied. Paste it to a friend or in a post.';shared(my.seed,'copy')}catch{const i=el('input',{value:v,readOnly:true,id:'cp'});i.setAttribute('aria-label','Challenge text');i.oncopy=()=>shared(my.seed,'copy');note.replaceChildren('Select and copy this:',i);i.select()}});
  return el('div',{style:'display:grid;gap:8px'},el('div',{className:'three'},copy,a('WhatsApp',()=>'https://wa.me/?text='+E(words()+' '+url())),a('X',()=>'https://twitter.com/intent/tweet?text='+E(words()+' '+url()))),note)}
-const nameBox=()=>el('div',{},el('label',{textContent:'Your name on challenges',htmlFor:'nm'}),el('input',{id:'nm',maxLength:12,value:me.name,placeholder:'Letters and numbers',autocomplete:'off',oninput:e=>{me.name=clean(e.target.value);save()}}));
 function bars(a,b,na,nb){const m=Math.max(a,b,1);return el('div',{className:'bar'},el('span',{textContent:na}),el('i',{className:'me',textContent:a,style:`--w:${a/m*100}%`}),el('span',{textContent:nb}),el('i',{textContent:b,style:`--w:${b/m*100}%`}))}
 function card(...k){$('card').replaceChildren(...k.filter(x=>x!=null));$('res').hidden=false}
-function finish(){ended=true;const s=G.run,my={seed:s.seed,score:s.score,D:s.D,path:s.path,kit:me.kit},r=G.rival;roll();me.coins+=Math.floor(s.score/40);const top=s.score>me.best;me.best=Math.max(me.best,s.score);if(G.kind==='daily')me.dBest=Math.max(me.dBest,s.score);
+function finish(){ended=true;const s=G.run,my={seed:s.seed,score:s.score,D:s.D,path:s.path,kit:me.kit},r=G.rival;roll();me.coins+=Math.floor(s.score/40);const top=s.score>me.best;me.best=Math.max(me.best,s.score);document.body.classList.remove('playing');$('hint').textContent='';if(G.ranked)me.dBest=Math.max(me.dBest,s.score);
  const old=me.mine[s.seed];if(!old||s.score>old.score)me.mine[s.seed]={...old,score:s.score};const ks=Object.keys(me.mine);if(ks.length>60)delete me.mine[ks.find(k=>+k!==s.seed)];
- let head=top?'Your best run yet':'Good run',w=0;if(r){w=r.local?(s.score>r.score?0:s.score===r.score?1:2):settle(r,s.score);head=[`You beat ${r.name}`,`Level with ${r.name}`,`${r.name} got further`][w]}unlock();save();
+ const daily=s.seed===dailySeed(today());let head=top?'Your best run yet':'Good run',w=0;if(r){w=r.local?(s.score>r.score?0:s.score===r.score?1:2):settle(r,s.score);head=[`You beat ${r.name}`,`Level with ${r.name}`,`${r.name} got further`][w]}unlock();save();
  card(el('h2',{textContent:head}),el('div',{className:'line score'},el('div',{className:'big',textContent:s.score}),el('p',{textContent:`${s.beaten} beaten, ${s.goals} ${s.goals===1?'goal':'goals'}. Best ${me.best}.`})),r?bars(s.score,r.score,r.local?'You':me.name||'You',r.name):null,
-  btn(r?'Rematch':'Run again',()=>begin(G.kind,G.kind==='free'&&!r?fresh():s.seed,r),'go'),
-  nameBox(),shareRow(my,r),el('div',{className:'two'},btn('Hand over the phone',()=>begin('pass',s.seed,{name:'Player 1',score:s.score,D:s.D,path:s.path,seed:s.seed,local:true})),btn('Home',home)),boardBox(my));
+  G.ranked?rankLine(my):today()===G.day&&s.seed===dailySeed(G.day)?el('p',{textContent:'Practice run, so it doesn’t count for the leaderboard.'}):null,again(r,s),shareRow(my,r),el('div',{className:'two'},daily&&left()?btn(LB_URL?'Leaderboard':'Kits',()=>{home();LB_URL?boards():locker()}):btn('Hand over the phone',()=>begin('pass',s.seed,{name:'Player 1',score:s.score,D:s.D,path:s.path,seed:s.seed,local:true})),btn('Home',home)));
  track('game_end',{score:s.score,mode:G.kind})}
 const fresh=()=>1+Math.floor(Math.random()*2e9);
 
-/* creator boards: everyone who opens #board-name shares one table for today's run */
-function boardBox(my){if(!LB_URL||!me.board||G.kind!=='daily')return null;const out=el('div',{},el('p',{textContent:'Sending your score to '+me.board+'’s board…'}));
- (async()=>{try{if(!me.name){out.firstChild.textContent='Add your name to join '+me.board+'’s board on your next run.';return}await fetch(LB_URL,{method:'POST',body:JSON.stringify({day:today(),board:me.board,name:me.name,score:my.score,metres:Math.floor(my.D)-4,goals:Math.floor(my.D/LAP)})});out.replaceChildren(await boardTable())}catch{out.firstChild.textContent='The board didn’t answer. Your score is saved on this device.'}})();return out}
-async function boardTable(){const j=await(await fetch(LB_URL+'?board='+E(me.board))).json();if(!j.ok)throw 0;return el('table',{},el('thead',{},el('tr',{},el('th',{textContent:me.board+' today'}),el('th',{textContent:'Score'}))),el('tbody',{},...j.top.slice(0,10).map(t=>el('tr',{},el('td',{textContent:t.name}),el('td',{textContent:t.score})))))}
+function again(r,s){const n=left(),daily=s.seed===dailySeed(today());if(daily&&!n&&!r)return btn('Free run',()=>begin('free',fresh()),'go');return btn((r?'Rematch':'Run again')+(daily&&n?', '+triesText(n):''),()=>begin(G.kind,G.kind==='free'&&!r?fresh():s.seed,r),'go')}
+
+/* ───────── Leaderboards. Scores wait in a queue until the Sheet confirms them ───────── */
+const post=b=>fetch(LB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({uid:me.uid,name:me.name,country:me.country,x:me.x,...b})}).then(r=>r.json());
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+let flushing=null;const flush=()=>{if(flushing)return flushing;const f=flushing=(async()=>{let rank=null;while(me.queue.length){const q=me.queue[0];if(q.day<today()-1){me.queue.shift();continue}const a=await post(q);if(!a.ok&&a.error==='busy')break;me.queue.shift();save();rank=a.ok?a.rank:{error:a.error}}return rank})(),done=()=>{if(flushing===f)flushing=null};f.then(done,done);return f};
+function rankLine(my){if(!LB_URL)return null;const p=el('p',{textContent:'Adding your score to the leaderboard…'});me.queue.push({type:'score',day:G.day,crew:me.board,score:my.score,metres:Math.floor(my.D)-4,goals:Math.floor(my.D/LAP),run:encode({...my,name:me.name,kit:me.kit})});save();
+ const go=()=>flush().then(k=>{p.textContent=!k?'The leaderboard is busy. Your score is saved and will be sent later.':k.error?'This score couldn’t be added to the leaderboard.':`You’re ${ord(k.day)} today, ${ord(k.week)} this week and ${ord(k.month)} this month.`;if(k?.week&&(k.week<=10||k.month<=10)&&!me.entered)p.append(' ',btn('Top 10: join the lucky draw',()=>{home();draw()}))}).catch(()=>{p.textContent='No connection to the leaderboard. Your score is saved and will be sent later.'});flushing?flushing.finally(go):go();return p}
+let tab='day',crewOnly=true;
+async function boards(){const list=el('ol',{id:'lb'}),note=el('p',{textContent:'Loading…'}),crew=me.board&&crewOnly?me.board:'',_=$('ttl').hidden=innerWidth<900;
+ panel(el('div',{className:'line'},el('h2',{textContent:crew?crew+'’s board':'Leaderboard'}),btn('Back',home)),el('div',{className:'tabs'},...[['day','Today'],['week','Week'],['month','Month']].map(([k,t])=>{const b=btn(t,()=>{tab=k;boards()});b.setAttribute('aria-pressed',k===tab);return b})),
+  note,list,me.board?btn(crew?'Show everyone':'Show '+me.board+'’s board',()=>{crewOnly=!crewOnly;boards()}):null,btn(me.entered?'You’re in the lucky draw':'Win a mystery gift',draw));
+ try{await flush().catch(()=>{});const j=await(await fetch(`${LB_URL}?period=${tab}&crew=${E(crew)}&me=${me.uid}`)).json();if(!j.ok)throw 0;if(!list.isConnected)return;note.textContent=j.top.length?(tab==='day'?'Best run today.':'Your best run of each day, added up.')+(crew?'':tab==='day'?'':' The top 10 can win the monthly gift.'):'No scores yet. Yours could be the first.';
+  list.replaceChildren(...j.top.map((t,i)=>{const x=/^\w{1,15}$/.test(t.x||'')?el('a',{textContent:'@'+t.x,href:'https://x.com/'+t.x,target:'_blank',rel:'noopener nofollow'}):null;return el('li',{className:t.me?'me':''},el('b',{textContent:i+1}),el('span',{},t.name,el('small',{},t.country+(x?', ':''),x)),el('b',{textContent:t.score}))}))}
+ catch{if(list.isConnected)note.textContent='The leaderboard didn’t load. Try again in a moment.'}
+ track('leaderboard_open',{period:tab})}
+
+/* ───────── Monthly lucky draw ───────── */
+function draw(){if(!signed())return gate(draw);$('ttl').hidden=innerWidth<900;const err=el('p',{className:'err'});err.setAttribute('role','alert');const follow=(t,h)=>el('a',{className:'btn',textContent:t,href:h,target:'_blank',rel:'noopener',onclick:()=>track('follow_click',{network:t})}),box=(id,o)=>el('input',{id,autocomplete:'off',autocapitalize:'none',...o}),ok=el('input',{type:'checkbox',id:'dOk'});
+ const x=box('dX',{value:me.x,maxLength:16,placeholder:'X username'}),g=box('dG',{value:me.ig,maxLength:31,placeholder:'Instagram username'}),m=box('dM',{type:'email',maxLength:80,placeholder:'Email, so we can reach you if you win',autocomplete:'email'});for(const i of[x,g,m])i.setAttribute('aria-label',i.placeholder);
+ const send=btn(me.entered?'Update my entry':'Join the lucky draw',async()=>{const X=x.value.trim().replace(/^@+/,''),I=g.value.trim().replace(/^@+/,''),M=m.value.trim();err.textContent=!/^\w{1,15}$/.test(X)?'Check your X username.':!/^[\w.]{1,30}$/.test(I)?'Check your Instagram username.':!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(M)?'That email address doesn’t look right.':!ok.checked?'Tick the box to accept the rules.':'';if(err.textContent)return;send.disabled=true;
+  try{const a=await post({type:'entry',x:X,instagram:I,email:M,agreed:true});if(!a.ok)throw 0;me.x=X;me.ig=I;me.entered=true;save();track('draw_join');panel(el('h2',{textContent:'You’re in'}),el('p',{textContent:'Finish in the top 10 this week or this month, and keep following @TheSportzine on X and Instagram.'}),btn('See the leaderboard',boards,'go'),btn('Home',home))}catch{send.disabled=false;err.textContent='That didn’t go through. Try again in a moment.'}},'go');
+ panel(el('div',{className:'line'},el('h2',{textContent:'Win a mystery gift'}),btn('Back',home)),el('p',{textContent:'One winner a month, drawn from everyone in a weekly or monthly top 10 who follows @TheSportzine on both.'}),el('div',{className:'two'},follow('Follow on X',X_URL),follow('Follow on Instagram',IG_URL)),x,g,m,el('label',{className:'check'},ok,el('span',{},'I’m 18 or over and accept the ',el('a',{textContent:'rules',href:SITE_URL+'lucky-draw/',target:'_blank',rel:'noopener'}),'.')),err,send)}
+
+/* ───────── Sign-up, needed before the first run ───────── */
+const ISO='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI XK KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
+const COUNTRIES=(()=>{let n=null;try{n=new Intl.DisplayNames(['en'],{type:'region'})}catch{}return[...new Set(ISO.map(c=>n?n.of(c):c).concat(['England','Scotland','Wales','Northern Ireland']))].sort((a,b)=>a.localeCompare(b))})();
+const rude=s=>{const t=String(s).toLowerCase().replace(/[013457@$!]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t','@':'a',$:'s','!':'i'})[c]);if(t.split(/[^a-z]+/).some(w=>['fuk','fck','sht','ass','cunt','cock','dick','piss','prick','tit','wank','bloody'].includes(w)))return true;const q=v=>v.replace(/(.)\1+/g,'$1'),f=q(t.replace(/[^a-z]/g,''));return['fuck','shit','bitch','bastard','pussy','asshole','motherfuck','nigger','nigga','faggot','whore','slut','wanker','twat','bollocks'].some(w=>f.includes(q(w)))};
+const signed=()=>!!(me.name&&me.country);
+function sync(){if(!LB_URL||!signed()||me.synced)return;const was=me.name+me.country+me.x+me.email;post({type:'player',email:me.email}).then(a=>{if(a.ok&&was===me.name+me.country+me.x+me.email){me.synced=true;me.email='';save()}}).catch(()=>{})}
+function gate(then,back=home){let old={};if(!signed())for(const k of['bf1','cfc','afc','mufc'])try{old=JSON.parse(localStorage.getItem(k+'-profile'))||old}catch{}   // signed up for another Sportzine game already
+ const f=(id,label,o)=>[el('label',{textContent:label,htmlFor:id}),el('input',{id,...o})],err=el('p',{className:'err'}),c=el('select',{id:'gC'},el('option',{value:'',textContent:'Choose your country'}),...COUNTRIES.map(t=>el('option',{textContent:t})));err.setAttribute('role','alert');c.value=me.country||(COUNTRIES.includes(old.country)?old.country:'');
+ const form=el('form',{noValidate:true,style:'display:grid;gap:6px'},...f('gN','Name',{maxLength:20,autocomplete:'nickname',value:me.name||String(old.name||'')}),el('label',{textContent:'Country',htmlFor:'gC'}),c,...f('gX','X username (optional)',{maxLength:16,autocomplete:'off',autocapitalize:'none',value:me.x||String(old.x||'')}),...f('gE','Email for the newsletter (optional)',{type:'email',maxLength:80,autocomplete:'email',value:me.email}),err,el('button',{type:'submit',className:'go',textContent:signed()?'Save':'Start playing'}));
+ form.onsubmit=e=>{e.preventDefault();const v=i=>$(i).value.trim(),n=v('gN').replace(/[<>"'`]/g,'').replace(/\s+/g,' ').slice(0,20),x=v('gX').replace(/^@+/,''),m=v('gE');
+  err.textContent=!n?'Enter your name.':!c.value?'Choose your country.':x&&!/^\w{1,15}$/.test(x)?'X usernames use only letters, numbers and _.':m&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)?'That email address doesn’t look right.':rude(n)||rude(x)?'Keep rude words out of your name.':'';if(err.textContent)return;
+  const isNew=!signed();Object.assign(me,{name:n,country:c.value,x,email:m,synced:false});save();sync();view.dress(KITS[me.kit],me.name);track(isNew?'profile_created':'profile_updated',{has_email:!!m,has_x:!!x});then()};
+ $('ttl').hidden=innerWidth<900;const pol=el('p',{style:'font-size:16px'},'Your name and country can appear on the leaderboard. By signing up you agree to our ',el('a',{textContent:'privacy policy',href:'https://thesportzine.com/privacy-policy/',target:'_blank',rel:'noopener'}),'.');
+ panel(el('div',{className:'line'},el('h2',{textContent:signed()?'Your details':'Before kick-off'}),btn('Back',back)),form,pol)}
+const play=(...a)=>signed()?begin(...a):gate(()=>begin(...a));
+
+/* bottom anchor ad, filled once and only on the live site */
+if(AD.slot&&!inClaude&&(/thesportzine\.com$/.test(location.hostname)||location.search.includes('adtest'))){$('ad').hidden=false;document.body.classList.add('ads');$('ad').append(el('ins',{className:'adsbygoogle'}));const i=$('ad').lastChild;i.dataset.adClient=AD.client;i.dataset.adSlot=AD.slot;addEventListener('load',()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch{}})}
 
 /* ───────── Home, locker, rivals ───────── */
 const panel=(...k)=>$('panel').replaceChildren(...k.filter(x=>x!=null));
-function home(){ended=null;G={run:createRun(1),mood:'menu',rival:null,kind:'daily',cut:true};$('res').hidden=$('play').hidden=true;$('menu').hidden=$('ttl').hidden=false;roll();unlock();view.dress({...KITS[me.kit]},me.name);snd.hum(.04);
+function home(){ended=null;G={run:createRun(1),mood:'menu',rival:null,kind:'daily',cut:true};$('res').hidden=$('play').hidden=true;$('menu').hidden=$('ttl').hidden=false;document.body.classList.remove('playing');roll();unlock();view.dress({...KITS[me.kit]},me.name);snd.hum(.04);
  const msg=el('p',{role:'status'}),code=el('input',{id:'code',placeholder:'Paste a challenge link',autocomplete:'off'});code.setAttribute('aria-label','Challenge link');
- panel(el('p',{textContent:me.board?`You’re on ${me.board}’s board. Everyone gets the same defenders today.`:'Dribble the whole pitch, then send your ghost to a friend.'}),btn(me.dBest?`Today’s run, best ${me.dBest}`:'Play today’s run',()=>begin('daily',dailySeed(today())),'go'),
-  el('div',{className:'three'},btn('Free run',()=>begin('free',fresh())),btn('Kits',locker),btn('Rivals',rivals)),el('div',{className:'line'},code,btn('Race',()=>{if(!accept(code.value))msg.textContent='That link didn’t work. Copy all of it and try again.'})),msg)}
+ const n=left();panel(el('p',{textContent:!n?`Today’s 3 tries are used. A new pitch opens in ${resets()}.`:me.board?`You’re on ${me.board}’s board. Everyone gets the same defenders today.`:'Dribble the whole pitch, then send your ghost to a friend.'}),
+  n?btn('Today’s run, '+triesText(n),()=>play('daily',dailySeed(today())),'go'):btn('Free run',()=>play('free',fresh()),'go'),
+  LB_URL?el('div',{className:'two'},btn('Leaderboard',boards),btn('Win a gift',draw)):null,el('div',{className:'three'},n?btn('Free run',()=>play('free',fresh())):btn('Practise it',()=>play('daily',dailySeed(today()))),btn('Kits',locker),btn('Rivals',rivals)),el('div',{className:'line'},code,btn('Race',()=>{if(!accept(code.value))msg.textContent='That link didn’t work. Copy all of it and try again.'})),msg)}
 const shirt=k=>`<svg viewBox="0 0 50 46" aria-hidden="true"><path d="M16 3L3 10l5 11 6-3v25h22V18l6 3 5-11L34 3q-9 7-18 0z" fill="${k.shirt}"/><path d="M14 38h22v5H14zM16 3q9 7 18 0l2 1.200q-11 9-22 0z" fill="${k.trim}"/><text x="25" y="31" font-size="14" font-weight="600" text-anchor="middle" fill="${k.ink}">10</text></svg>`;
 function locker(){unlock();G.peek=true;$('ttl').hidden=innerWidth<900;let pick=me.kit;const draw=()=>{const k=KITS[pick],own=me.own.includes(pick);view.dress(k,me.name);
   const row=el('div',{id:'kits'},...KITS.map((q,i)=>{const b=btn('',()=>{pick=i;draw()});b.innerHTML=shirt(q);b.append(q.n);b.setAttribute('aria-pressed',i===pick);return b}));
@@ -182,16 +235,16 @@ function locker(){unlock();G.peek=true;$('ttl').hidden=innerWidth<900;let pick=m
   const g=$('panel').querySelector('.go');g.disabled=own?me.kit===pick:me.coins<k.c;$('kits').scrollLeft=old};draw()}
 function rivals(){const rs=Object.entries(me.riv).sort((a,b)=>b[1].reduce((x,y)=>x+y)-a[1].reduce((x,y)=>x+y)).slice(0,12);
  const sound=btn(me.sound?'Sound on':'Sound off',()=>{snd.flip();sound.textContent=me.sound?'Sound on':'Sound off'}),bn=el('input',{id:'bn',maxLength:16,value:me.board,placeholder:'Your channel name',autocomplete:'off'}),bm=el('p',{});
- panel(el('h2',{textContent:'Rivals'}),rs.length?el('table',{},el('thead',{},el('tr',{},...['Name','Won','Drew','Lost'].map(t=>el('th',{textContent:t})))),el('tbody',{},...rs.map(([n,v])=>el('tr',{},el('td',{textContent:n}),...v.map(x=>el('td',{textContent:x})))))):el('p',{textContent:'No rivals yet. Finish a run, send the link, and whoever answers shows up here.'}),nameBox(),
+ panel(el('h2',{textContent:'Rivals'}),rs.length?el('table',{},el('thead',{},el('tr',{},...['Name','Won','Drew','Lost'].map(t=>el('th',{textContent:t})))),el('tbody',{},...rs.map(([n,v])=>el('tr',{},el('td',{textContent:n}),...v.map(x=>el('td',{textContent:x})))))):el('p',{textContent:'No rivals yet. Finish a run, send the link, and whoever answers shows up here.'}),btn(signed()?'Edit your details':'Add your details',()=>gate(rivals,rivals)),
   LB_URL?el('div',{},el('label',{textContent:'Board for your followers',htmlFor:'bn'}),el('div',{className:'line'},bn,btn('Copy link',async()=>{const b=clean(bn.value);if(!b)return;me.board=b;save();try{await navigator.clipboard.writeText('Can you beat me on today’s Solo Run? '+link('board-'+b.toLowerCase()));bm.textContent='Copied.'}catch{bm.textContent=link('board-'+b.toLowerCase())}})),bm):null,el('div',{className:'two'},sound,btn('Back',home)))}
-function accept(t){const b=/#board-([a-z0-9]{1,16})/i.exec(t);if(b&&LB_URL){me.board=clean(b[1]);save();home();return true}
+function accept(t){const b=/#board-([a-z0-9]{1,16})/i.exec(t);if(b&&LB_URL){me.board=clean(b[1]).toLowerCase();save();home();return true}
  const r=decode(t);if(!r)return false;const m=me.mine[r.seed];G={run:createRun(1),mood:'menu',cut:true};$('res').hidden=$('play').hidden=true;$('menu').hidden=false;view.dress(KITS[me.kit],me.name);
- if(m&&m.score===r.score&&(clean(me.name)||'friend').toLowerCase()===r.name.toLowerCase())panel(el('h2',{textContent:'That’s your own ghost'}),el('p',{textContent:'Send the link to someone else, or try to beat it yourself.'}),btn('Race it',()=>begin('friend',r.seed,{...r,local:true}),'go'),btn('Home',home));
- else if(m?.sent){const w=settle(r,m.score);unlock();save();panel(el('h2',{textContent:[`You beat ${r.name}`,`Level with ${r.name}`,`${r.name} beat you`][w]}),bars(m.score,r.score,me.name||'You',r.name),btn('Race their ghost',()=>begin('friend',r.seed,r),'go'),btn('Home',home))}
- else panel(el('h2',{textContent:`${r.name} made ${r.score}`}),el('p',{textContent:'Same pitch, same defenders. Their ghost runs beside you.'}),btn('Race '+r.name,()=>begin('friend',r.seed,r),'go'),btn('Home',home));return true}
+ if(m&&m.score===r.score&&(clean(me.name)||'friend').toLowerCase()===r.name.toLowerCase())panel(el('h2',{textContent:'That’s your own ghost'}),el('p',{textContent:'Send the link to someone else, or try to beat it yourself.'}),btn('Race it',()=>play('friend',r.seed,{...r,local:true}),'go'),btn('Home',home));
+ else if(m?.sent){const w=settle(r,m.score);unlock();save();panel(el('h2',{textContent:[`You beat ${r.name}`,`Level with ${r.name}`,`${r.name} beat you`][w]}),bars(m.score,r.score,me.name||'You',r.name),btn('Race their ghost',()=>play('friend',r.seed,r),'go'),btn('Home',home))}
+ else panel(el('h2',{textContent:`${r.name} made ${r.score}`}),el('p',{textContent:'Same pitch, same defenders. Their ghost runs beside you.'}),btn('Race '+r.name,()=>play('friend',r.seed,r),'go'),btn('Home',home));return true}
 addEventListener('hashchange',()=>accept(location.hash));
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:me.name}));
 
-try{const{build}=await import('./js/pitch.js');await document.fonts?.load?.('600 40px Newzine').catch(()=>{});view=await build({canvas:$('cv'),calm});window.SOLO={get G(){return G},set want(v){want=v},hop(){hop=true},begin,advance,view,home};if(!accept(location.hash))home();requestAnimationFrame(frame)}
+try{const{build}=await import('./js/pitch.js');await document.fonts?.load?.('600 40px Newzine').catch(()=>{});view=await build({canvas:$('cv'),calm});window.SOLO={get G(){return G},set want(v){want=v},hop(){hop=true},begin,advance,view,home};if(LB_URL){sync();flush().catch(()=>{})}if(!accept(location.hash))home();requestAnimationFrame(frame)}
 catch(e){console.error(e);$('boot').textContent='The 3D pitch couldn’t load here. Check your connection and that WebGL is on, then reload.'}
 </script></body></html>
