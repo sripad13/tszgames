@@ -1,6 +1,6 @@
 # Roost
 
-A free first-person outlaw bike racing game at **https://games.thesportzine.com/motocross/**. Fight through six riders, traffic and patrols, then spend the winnings in the garage.
+A free outlaw bike racing game at **https://games.thesportzine.com/motocross/**. Fight through six riders, traffic and patrols, then spend the winnings in the garage.
 
 ## Modes
 
@@ -14,6 +14,10 @@ A free first-person outlaw bike racing game at **https://games.thesportzine.com/
 - **Money**: prize money by place, plus $100 a knockdown ($250 for a patrol), $20 a near miss and a tenth of your trick points.
 - **Patrols**: if one is close while you are down or crawling, you are busted: no winnings and a fine.
 - **Garage**: three bikes, six parts with four steps each (kept per bike), paint and underglow.
+
+## Views
+
+The camera follows behind and above the bike, with names over the other riders and red arrows for anyone close behind. V (or the View button) switches to the rider's own view, where dirt tracks throw mud on your goggles.
 
 ## Controls
 
@@ -34,9 +38,15 @@ R puts you back on the track, P pauses, M turns the sound off.
 - `index.html`: the page, menus, garage, goggles, sound and saving. Analytics and AdSense are in the `SITE TAGS` block.
 - `js/track.js`: the roads and dirt tracks. Each is a list of points and a list of jumps. `road: true` gives lanes, barriers and wider bends.
 - `js/race.js`: bike physics, rivals, fighting, traffic, patrols, laps and tricks. The career (`EVENTS`), bikes, parts and prices are at the top. No page or 3D code. The same seed and inputs always give the same race.
-- `js/scene.js`: the 3D world (three.js r186 from jsDelivr). Everything is modelled and textured in code, so there are no asset files. Sharpness drops by itself on slow devices; force detail with `?quality=0`, `1` or `2`.
+- `js/scene.js`: the 3D world, cameras, light and effects (three.js r186 from jsDelivr). Sharpness drops by itself on slow devices; force detail with `?quality=0`, `1` or `2`.
+- `js/models.js`: bikes, riders, helmets and cars, all shaped in code from `js/kit.js`. The rider is a real body model posed on the bike by solving where the hands and feet go.
+- `assets/`: photo textures, skies and the rider. `tools/make-textures.py`, `tools/make-rider.py` and `tools/slim-rider.mjs` rebuild them.
 - `tools/make-art.py`: redraws the share image and hub pictures from the game.
 
 Money, bikes, best laps, ghosts and settings are kept on the device. `?test` exposes `window.__roost` for the art script.
+
+## Credits
+
+Ground, rock, bark and sky photographs: Poly Haven, CC0. Rider body: MakeHuman base mesh (MPFB2 assets), CC0. Spectators and cloth picture: from `penalty-shootout/`.
 
 Tests: `node --test motocross/tests/race.test.mjs`

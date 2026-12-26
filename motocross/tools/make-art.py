@@ -36,7 +36,7 @@ with sync_playwright() as p:
     def shot(w, h, o):
         page = b.new_page(viewport={'width': w, 'height': h}); page.route('**/*', route); page.goto(f'http://127.0.0.1:{server.server_port}/motocross/?test&quality=2')
         page.wait_for_function('window.__roost', timeout=180000); page.add_style_tag(content=CSS); page.evaluate(POSE, o); page.wait_for_timeout(4000); page.screenshot(path='/tmp/roost.png', timeout=180000); page.close(); return Image.open('/tmp/roost.png').convert('RGB')
-    sq = shot(960, 960, dict(ds=5.6, d=0.6, up=0.95, lx=0.95, ly=0.62, fov=46, css='left:60px;bottom:44px;font-size:104px')); sq.save(ROOT / 'images/source/motocross.png')
+    sq = shot(960, 960, dict(ds=6.4, d=1.6, up=1.05, lx=1.0, ly=0.35, fov=46, css='left:60px;bottom:40px;font-size:96px')); sq.save(ROOT / 'images/source/motocross.png')
     for n in (480, 960): sq.resize((n, n), Image.LANCZOS).save(ROOT / f'images/motocross-{n}.webp', quality=86)
-    shot(1200, 630, dict(ds=6.2, d=0.2, up=0.9, lx=2.6, ly=0.95, fov=36, css='left:52px;bottom:60px;font-size:84px')).save(ROOT / 'motocross/og-image.jpg', quality=88)
+    shot(1200, 630, dict(ds=6.8, d=1.2, up=1.0, lx=2.0, ly=0.72, fov=33, css='left:44px;bottom:48px;font-size:76px')).save(ROOT / 'motocross/og-image.jpg', quality=88)
     b.close()

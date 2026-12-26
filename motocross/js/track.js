@@ -29,7 +29,7 @@ export const FEATURES = {
 
 export const TRACKS = [
   // roads: wider bends, live traffic, crash barriers on both sides
-  { id: 'saltline', road: true, scale: 2.3, name: 'Saltline Highway', about: 'Long desert straights, flat out', seed: 61, hill: 9, wave: 260, theme: 'desert',
+  { id: 'saltline', road: true, scale: 2.3, name: 'Saltline Highway', about: 'Long desert straights, flat out', seed: 61, hill: 9, wave: 260, theme: 'desert', look: 'dusk',
     line: [[-150, -50], [-60, -70], [50, -62], [140, -78], [196, -40], [176, 26], [100, 30], [52, 66], [70, 122], [10, 150], [-70, 118], [-96, 58], [-150, 62], [-200, 20]], jumps: ['crest'] },
   { id: 'timber', road: true, scale: 2.0, name: 'Timber Pass', about: 'Blind bends and big crests in the pines', seed: 83, hill: 20, wave: 230, theme: 'forest',
     line: [[-130, -80], [-60, -104], [0, -70], [66, -92], [140, -74], [150, -10], [96, 16], [120, 70], [84, 122], [20, 106], [4, 46], [-46, 26], [-60, 88], [-120, 116], [-168, 70], [-140, 10], [-172, -40]], jumps: ['crest'] },
