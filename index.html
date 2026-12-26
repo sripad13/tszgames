@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Sportzine Games · Sports fan games</title>
-<meta name="description" content="Sports fan games from The Sportzine. Save Manchester United, win the league with Chelsea, win the Champions League with Arsenal, win a penalty shootout, go on a solo run, play football poker, chess, blackjack and battleships, build an F1 team and run an IPL auction.">
+<meta name="description" content="Sports fan games from The Sportzine. Save Manchester United, win the league with Chelsea, win the Champions League with Arsenal, win a penalty shootout, go on a solo run, play football poker, chess, blackjack and battleships, build an F1 team, race motocross and run an IPL auction.">
 <meta name="theme-color" content="#0a0b0f">
 <meta property="og:title" content="The Sportzine Games">
-<meta property="og:description" content="Pick a game. Make the calls. Football, F1 and cricket fan games.">
+<meta property="og:description" content="Pick a game. Make the calls. Football, F1, motocross and cricket fan games.">
 <link rel="stylesheet" href="/shared/fonts/newzine/newzine.css">
 <link rel="stylesheet" href="/shared/fonts/newzine/type.css">
 <noscript></noscript>
@@ -144,6 +144,7 @@
     <a href="#top" class="on">Home</a>
     <a href="#football">Football</a>
     <a href="#more-sports">F1</a>
+    <a href="#more-sports">Motocross</a>
     <a href="#more-sports">Cricket</a>
   </nav>
   <div class="hdr-right"><a href="https://thesportzine.com" rel="noopener">thesportzine.com</a></div>
@@ -156,6 +157,7 @@
     <button class="chip on" data-f="all" aria-pressed="true">All games</button>
     <button class="chip" data-f="football" aria-pressed="false">Football</button>
     <button class="chip" data-f="f1" aria-pressed="false">Formula 1</button>
+    <button class="chip" data-f="motocross" aria-pressed="false">Motocross</button>
     <button class="chip" data-f="cricket" aria-pressed="false">Cricket</button>
   </div>
 
@@ -220,6 +222,9 @@ const GAMES = [
   {id:"buildf1", url:"build-f1/", sport:"f1", row:"other",
    name:"F1 Team Builder", title:"Build Your Own F1 Team",
    img:"f1", c:"#111111", alt:"Build your F1 team"},
+  {id:"roost", url:"motocross/", sport:"motocross", row:"other",
+   name:"Roost", title:"Can you win from the gate?",
+   img:"motocross", c:"#1f45ff", alt:"Roost, first-person motocross", badge:"New"},
   {id:"ipl", url:"ipl-auction/", sport:"cricket", row:"other",
    name:"IPL Mock Auction", title:"IPL Auction 2026 Mock Draft",
    img:"ipl", c:"#0a14b0", alt:"IPL Auction", badge:"Play with friends"}
