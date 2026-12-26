@@ -1,12 +1,19 @@
 # Roost
 
-A free first-person motocross game at **https://games.thesportzine.com/motocross/**. Six riders, three tracks, real jumps. Follow too closely and a rival's back wheel throws dirt on your goggles: you get four clean lenses.
+A free first-person outlaw bike racing game at **https://games.thesportzine.com/motocross/**. Fight through six riders, traffic and patrols, then spend the winnings in the garage.
 
 ## Modes
 
-- **Race**: against five rivals at Rookie, Pro or Factory pace.
-- **Time attack**: four laps against the ghost of your best lap on that track. A best lap set in any mode becomes the ghost.
-- **Stunts**: 90 seconds, scored on flips, whips, no-handers and supermans.
+- **Career**: twelve events on three roads and three dirt tracks. A top-three finish opens the next one. Repeating an event you have already placed in pays half.
+- **Time attack**: alone against the ghost of your best lap, with whatever bike you have built.
+- **Stunts**: 90 seconds on dirt, scored on flips, whips, no-handers and supermans.
+
+## Rules worth knowing
+
+- **Fighting**: hits land on whoever is beside you. Kicks do less damage but shove riders into traffic and barriers. Punch a rider who is mid-swing to take their pipe.
+- **Money**: prize money by place, plus $100 a knockdown ($250 for a patrol), $20 a near miss and a tenth of your trick points.
+- **Patrols**: if one is close while you are down or crawling, you are busted: no winnings and a fine.
+- **Garage**: three bikes, six parts with four steps each (kept per bike), paint and underglow.
 
 ## Controls
 
@@ -14,22 +21,22 @@ A free first-person motocross game at **https://games.thesportzine.com/motocross
 |---|---|---|---|
 | Gas, brake | Up, Down (W, S) | automatic, Brake | right and left trigger |
 | Steer, whip | Left, Right (A, D) | drag | left stick |
-| Extra height | hold Space, let go at the lip | Jump | A |
-| Trick | Space in the air, with a direction for a superman | Trick | A |
+| Punch, kick | F, C (J, K) | Punch, Kick | X, left bumper |
+| Boost | Shift | Boost | right bumper |
+| Jump higher, trick | Space | Jump, Trick (dirt) | A |
 | Backflip | Down in the air | Flip | B |
-| Boost | Shift | Boost | X or right bumper |
 | Clean goggles | E | Clean goggles | Y |
 
 R puts you back on the track, P pauses, M turns the sound off.
 
 ## Files
 
-- `index.html`: the page, menus, goggles, sound and saving. Settings (lenses, laps, seconds) are at the top of the script. Analytics and AdSense are in the `SITE TAGS` block.
-- `js/track.js`: the tracks. Each is a list of points and a list of jumps, dropped in order onto the straights. To add a track, add an entry to `TRACKS` and a look with the same `theme` name in `js/scene.js`.
-- `js/race.js`: bike physics, rivals, laps, tricks and crashes. No page or 3D code. The same seed and inputs always give the same race.
+- `index.html`: the page, menus, garage, goggles, sound and saving. Analytics and AdSense are in the `SITE TAGS` block.
+- `js/track.js`: the roads and dirt tracks. Each is a list of points and a list of jumps. `road: true` gives lanes, barriers and wider bends.
+- `js/race.js`: bike physics, rivals, fighting, traffic, patrols, laps and tricks. The career (`EVENTS`), bikes, parts and prices are at the top. No page or 3D code. The same seed and inputs always give the same race.
 - `js/scene.js`: the 3D world (three.js r186 from jsDelivr). Everything is modelled and textured in code, so there are no asset files. Sharpness drops by itself on slow devices; force detail with `?quality=0`, `1` or `2`.
 - `tools/make-art.py`: redraws the share image and hub pictures from the game.
 
-Best laps, ghosts, scores and settings are kept on the device. `?test` exposes `window.__roost` for the art script.
+Money, bikes, best laps, ghosts and settings are kept on the device. `?test` exposes `window.__roost` for the art script.
 
 Tests: `node --test motocross/tests/race.test.mjs`
