@@ -1763,7 +1763,7 @@
     }
 
     // Footer
-    x.fillStyle = accent; x.font = cond(700, 40); x.fillText('iplauction.thesportzine.com', 60, H - 82);
+    x.fillStyle = accent; x.font = cond(700, 40); x.fillText('games.thesportzine.com', 60, H - 82);
     c.toBlob(blob => {
       if (!blob) return;
       cardBlobCache = blob;
