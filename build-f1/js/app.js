@@ -1014,6 +1014,7 @@
   }
   $('#dlBtn').onclick = download;
   $('#shareBtn').onclick = async () => {
+    track('share', { method: 'image' });
     const b = await blob(); const file = new File([b], 'my-f1-2027-season.png', { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: shareText() + ' ' + SITE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     download(); toast('Image saved. Attach it to your post.');
@@ -1187,6 +1188,7 @@
   }
   $('#chBtn').onclick = async () => {
     if (!F) return;
+    track('share', { method: 'challenge' });
     const link = challengeLink(), text = `I scored ${F.pts} pts (P${F.pos}) in Build Your F1 Team. Same season, same luck: can you beat me?`;
     if (navigator.share) { try { await navigator.share({ text, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text + ' ' + link); toast('Challenge link copied'); } catch { toast(link); }
@@ -1202,7 +1204,7 @@
       const grid = F.perRound.join('');
       const share = `Build F1 Daily #${rules.no} 🏎️\n${F.pts} pts · P${F.pos}\n${grid.slice(0, 12)}\n${grid.slice(12)}\n${SITE_URL}`;
       parts.push(`<div class="panel daily-res"><h3>Daily challenge #${rules.no}</h3><div class="dgrid">${F.perRound.map(x => `<i>${x}</i>`).join('')}</div><p class="hint">🟩 win · 🟨 podium · 🟦 points · ⬛ no points. Best today: ${store2.daily[rules.date].pts} pts.</p><button class="btn primary sm" id="dShare">Share today's result</button></div>`);
-      setTimeout(() => { const b = $('#dShare'); if (b) b.onclick = async () => { if (navigator.share) { try { await navigator.share({ text: share }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(share); toast('Copied, paste it anywhere'); } catch { toast(share); } }; }, 0);
+      setTimeout(() => { const b = $('#dShare'); if (b) b.onclick = async () => { track('share', { method: 'daily' }); if (navigator.share) { try { await navigator.share({ text: share }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(share); toast('Copied, paste it anywhere'); } catch { toast(share); } }; }, 0);
     }
     if (mode === 'friend' && friend) {
       const diff = F.pts - friend.p;

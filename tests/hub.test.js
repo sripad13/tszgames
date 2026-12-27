@@ -57,6 +57,15 @@ test('every page has the analytics line once', () => {
   for (const p of pages) assert.strictEqual(read(p).split('https://kliqbaits.falsewinger.com/k.js').length, 2, `${p}: see Analytics in CLAUDE.md`);
 });
 
+test('every game reports starts, finishes and shares', () => {
+  const { mapped } = require('../shared/stats.js');
+  for (const [name, kind] of [['football_poker_start', 'game_start'], ['room_auction_start', 'game_start'], ['daily_start', 'game_start'], ['season_end', 'game_end'], ['auction_complete', 'game_end'], ['football_chess_puzzle', 'game_end'], ['daily_share', 'game_share'], ['share', 'game_share'], ['leaderboard_open', undefined], ['football_chess_puzzle_start', 'game_start'], ['football_battleships_daily_start', 'game_start']]) assert.strictEqual(mapped(name), kind, name);
+  for (const g of GAMES) {
+    const head = read(path.join(g.url, 'index.html')).split('</head>')[0];
+    assert.ok(head.trim().endsWith('<script src="/shared/stats.js"></script>'), `${g.id}: see Analytics in CLAUDE.md`);
+  }
+});
+
 // Room links have no file of their own, so the site's 404 page has to hand them to the game.
 test('IPL Auction copies are up to date and room links reach them', () => {
   const body = (p) => read(p).split('<main')[1];

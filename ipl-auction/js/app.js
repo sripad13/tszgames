@@ -1573,6 +1573,7 @@
       // with the card attached; elsewhere they save the card first, then open X or WhatsApp.
       $('#shareCard').hidden = true;
       const viaApp = app => e => {
+        track('share', { method: app });
         if (canFiles && cardFile) {
           e.preventDefault();
           navigator.share({ files: [cardFile], text: text + ' ' + url }).catch(err => {
@@ -1784,6 +1785,7 @@
       : `I ran the IPL 2027 mock auction as ${TEAM[h].name}. Can you build a better squad?`;
   }
   async function shareCard(h) {
+    track('share', { method: 'image' });
     const blob = await cardBlob();
     const file = new File([blob], `mock-auction-${h}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
