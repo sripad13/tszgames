@@ -24,3 +24,11 @@ Edit `ipl-auction/index.html`, then run `python3 ipl-auction/scripts/build_pages
 - Do not add `@font-face` rules or Google Fonts to a game. To change the font everywhere, change `shared/fonts/azetica/`.
 
 `node --test tests/hub.test.js` fails if a page misses the font or brings in another one.
+
+## Ads
+
+One ad appears beside the results when a game ends, from `shared/end-ad.js` (used by Roost, Crosstown and Quickfire; use it in new games). Call `showEndAd(overlay)` once the results are on screen and `clearEndAd()` when the player moves on. Never show it during play or while paused.
+
+## Shared 3D parts
+
+`shared/world/` has cars, streets, skies and smoke. `shared/people/` has people. Several games import them, so check each one after a change.
