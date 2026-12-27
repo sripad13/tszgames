@@ -52,6 +52,20 @@ test('every page loads the site font and declares no other', () => {
   }
 });
 
+test('every page has the analytics line once', () => {
+  const pages = GAMES.map((g) => path.join(g.url, 'index.html')).concat(['index.html', 'ipl-auction/404.html']);
+  for (const p of pages) assert.strictEqual(read(p).split('https://kliqbaits.falsewinger.com/k.js').length, 2, `${p}: see Analytics in CLAUDE.md`);
+});
+
+// Room links have no file of their own, so the site's 404 page has to hand them to the game.
+test('IPL Auction copies are up to date and room links reach them', () => {
+  const body = (p) => read(p).split('<main')[1];
+  for (const p of ['404.html', 'auction/index.html', 'squads/index.html', 'players/index.html', 'results/index.html', 'how-to-play/index.html', 'final-round/index.html']) {
+    assert.strictEqual(body('ipl-auction/' + p), body('ipl-auction/index.html'), `${p}: run ipl-auction/scripts/build_pages.py`);
+  }
+  assert.match(read('404.html'), /fetch\('\/ipl-auction\/404\.html'\)/);
+});
+
 test('football game headers point to the hub with their own ref', () => {
   const refs = {
     'save-manchester-united/index.html': 'savemufc',

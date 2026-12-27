@@ -2,7 +2,7 @@
 
 A browser game by The Sportzine. You are Mikel Arteta. Six months after losing the 2026 final to PSG on penalties, Arsenal are 7th in the 2026/27 Champions League league phase with 11 points and three games left (Real Madrid at home, Real Betis away, Sabah at home). Pick the XI, formation and tactics for every game, get through the knockout bracket and win the final in Madrid on 5 June 2027.
 
-A sister game to [Save Manchester United](https://github.com/sripad13/savemufc) and [Win the League with Chelsea](https://github.com/sripad13/xabi), built on the same engine. Intended for GitHub Pages at https://games.thesportzine.com/ucl-win-arsenal. The deploy workflow copies `index.html` to `afc-ucl/index.html`, and the address changes to `/afc-ucl` after the contract is signed.
+A sister game to [Save Manchester United](../save-manchester-united) and [Win the League with Chelsea](../pl-with-chelsea), built on the same engine. Hosted at https://games.thesportzine.com/ucl-win-arsenal/
 
 ## How the competition works in the game
 
@@ -20,14 +20,13 @@ It follows the post-2024 format:
 - `index.html` – the page and its UI (same layout, sign-up gate, daily attempts, sharing and news as the sister games).
 - `engine.js` – the match and competition engine, with no DOM access, so it runs in Node for the tests.
 - `leaderboard/Code.gs` – Google Apps Script backend. Runs are ranked by furthest round, then league phase finish, then league phase points.
-- `tests/` – `node --test tests/*.test.js` (also run by the deploy workflow).
+- `tests/` – `node --test tests/*.test.js`.
 - `design/og-image.html` – source for `og-image.jpg`.
 
 ## Setup
 
-1. **Domain.** `CNAME` is set to `arsenal.thesportzine.com`. Add a DNS CNAME record for `arsenal` pointing to `<github-user>.github.io`, then enable Pages (Source: GitHub Actions). To use another subdomain, change `CNAME` and search the repo for `arsenal.thesportzine.com` and `afc-ucl`.
-2. **Leaderboard.** `LB_URL` in `index.html` points at the live Apps Script web app. To move it, create a new Google Sheet, paste `leaderboard/Code.gs` into its Apps Script, deploy it as a web app (Execute as: Me, access: Anyone) and paste the `/exec` URL into `LB_URL`. Use a new Sheet: the columns differ from the Chelsea and United games.
-3. **News.** `.github/workflows/refresh-news.yml` at the top of this repo runs `tools/fetch-news.mjs` every three hours and updates `news.json` in all three football manager games. Run it by hand from https://games.thesportzine.com/refresh/.
+1. **Leaderboard.** `LB_URL` in `index.html` points at the live Apps Script web app. To move it, create a new Google Sheet, paste `leaderboard/Code.gs` into its Apps Script, deploy it as a web app (Execute as: Me, access: Anyone) and paste the `/exec` URL into `LB_URL`. Use a new Sheet: the columns differ from the Chelsea and United games.
+2. **News.** `.github/workflows/refresh-news.yml` at the top of this repo runs `tools/fetch-news.mjs` every three hours and updates `news.json` in all three football manager games. Run it by hand from https://games.thesportzine.com/refresh/.
 
 ## Data
 

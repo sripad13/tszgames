@@ -2,6 +2,18 @@
 
 Static games, one folder each, served from the repository root. No build step.
 
+## Analytics
+
+Every public page, including new games, has this line in the head: `<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_games"></script>`
+
+## IPL Auction pages
+
+Edit `ipl-auction/index.html`, then run `python3 ipl-auction/scripts/build_pages.py` to rebuild its other pages. Private room links open through `/404.html`.
+
+## Share images
+
+`<game>/design/og-image.html` is the source of `<game>/og-image.jpg` where it exists: open it at 1200x630 and take a screenshot. After changing an image, raise the `?v=` number on its links so apps fetch it again.
+
 ## Font
 
 **Azetica is the only font on the site, in every game, including new ones.** Weights: Light 300, Regular 400, Medium 500, SemiBold 600.
