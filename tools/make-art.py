@@ -1,6 +1,6 @@
 """Draws the share image and hub pictures of the shared-look games from each game's own menu.
 
-    python3 tools/make-art.py                 all three
+    python3 tools/make-art.py                 every game
     python3 tools/make-art.py football-chess  just one
 
 Needs: pip install playwright pillow, and Chrome or Chromium (set CHROME to its path if it is not found).
@@ -11,7 +11,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # game: title size and art scale in the square, then in the wide picture
-GAMES = {'football-chess': (165, 1.9, 118, 1.9), 'football-blackjack': (138, 1.75, 104, 1.75), 'football-battleships': (124, 1.7, 94, 1.7)}
+GAMES = {'football-chess': (165, 1.9, 118, 1.9), 'football-blackjack': (138, 1.75, 104, 1.75), 'football-battleships': (124, 1.7, 94, 1.7),
+         'long-shot': (190, 1.7, 140, 1.7), 'full-lap': (190, 1.7, 140, 1.6), 'sky-high': (190, 1.7, 140, 1.7)}
 BASE = '.site,.start{display:none!important}#menu{display:flex!important;padding:0!important;overflow:hidden}.poster{padding:0!important}#art{zoom:%s;margin-bottom:0!important}h1{font-size:%spx!important;margin-top:-14px}'
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))

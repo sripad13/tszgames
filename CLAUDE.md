@@ -31,6 +31,10 @@ Edit `ipl-auction/index.html`, then run `python3 ipl-auction/scripts/build_pages
 
 One ad appears beside the results when a game ends, from `shared/end-ad.js` (used by Roost, Crosstown and Quickfire; use it in new games). Call `showEndAd(overlay)` once the results are on screen and `clearEndAd()` when the player moves on. Never show it during play or while paused.
 
+## Rare-answer games
+
+Long Shot, Full Lap and Sky High share `shared/rare/`: rules in `core.js`, page in `rare.js`. Their `data.js` files are built, so change `shared/rare/tools/build.py` and run it, see `shared/rare/README.md`. New data changes the daily prompts, so update it just after midnight UTC.
+
 ## Shared 3D parts
 
 `shared/world/` has cars, streets, skies and smoke. `shared/people/` has people. Several games import them, so check each one after a change.

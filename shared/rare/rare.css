@@ -1,0 +1,41 @@
+/* Look of the rare-answer games (Long Shot, Full Lap, Sky High), on top of /shared/match.css. */
+#game{padding:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#top{position:relative;z-index:2;background:var(--ink);padding:env(safe-area-inset-top) 0 0;box-shadow:0 6px 24px #0005}
+#top>*{max-width:640px;margin-inline:auto}
+#bar{padding:0 6px}
+#tally{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#dist{font-size:25px;line-height:1}#num{color:var(--soft);font-size:15px;min-width:34px;text-align:right}
+#lives{display:flex;gap:4px;min-width:34px}#lives i{width:9px;height:20px;border-radius:2px;background:var(--go);transform:skewX(-9deg);transition:background .2s,opacity .2s}#lives i.gone{background:#fff;opacity:.2}
+#ask{padding:4px 16px 14px}
+#q{font-size:clamp(21px,6vw,27px);line-height:1.14;font-weight:600;text-wrap:balance;min-height:2.28em;display:flex;align-items:center}
+#time{height:8px;border-radius:4px;background:var(--line);margin:10px 0 12px;overflow:hidden}
+#time i{display:block;height:100%;width:100%;background:var(--go);transform-origin:left;border-radius:4px}
+#time.low i{background:#ff5247}
+#form{display:flex;gap:8px}
+#say{flex:1;font-size:19px;font-weight:600;min-height:54px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text;outline-offset:3px}
+#say::placeholder{color:#5d6678;font-weight:500}
+#form .btn{width:auto;min-width:84px;min-height:54px}
+#note{font-size:15px;font-weight:600;min-height:21px;margin-top:9px;color:var(--soft)}#note.bad{color:#ff8d85}
+#ask.bad #form{animation:no .32s}
+@keyframes no{20%{transform:translateX(-9px)}45%{transform:translateX(8px)}70%{transform:translateX(-5px)}}
+#got{padding:2px 16px 16px;display:grid;gap:12px}
+#got .hit{display:flex;align-items:center;gap:14px;min-height:62px}
+#got .pts{flex:none;font-size:33px;line-height:1;font-weight:600;background:var(--tier);color:var(--on);padding:9px 14px 12px;clip-path:var(--slant);font-variant-numeric:tabular-nums;animation:slam .4s cubic-bezier(.2,1.5,.4,1)}
+#got .hit b{display:block;font-size:21px;line-height:1.1;font-weight:600}#got .hit div span{font-size:15px;color:var(--soft);font-weight:600}
+#got p{font-size:15px;line-height:1.4;color:#dfe4ee}#got p b{font-weight:600;color:#fff}
+
+#end{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;background:#05070bcc}
+#end .sheet{width:min(460px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;background:var(--ink2);border-radius:16px;padding:18px}
+#end h2{font-size:21px;margin:0}#end .big{font-size:62px;line-height:1;font-weight:600;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+#end .sum{color:#dfe4ee;font-size:16px}
+#rows{list-style:none;padding:0;margin:14px 0}
+#rows li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+#rows em{font-style:normal;font-weight:600;text-align:center;background:var(--tier);color:var(--on);border-radius:6px;padding:4px 0;font-variant-numeric:tabular-nums}
+#rows b{display:block;font-weight:600;font-size:16px;line-height:1.2}#rows span{display:block;font-size:14px;line-height:1.35;color:var(--soft);margin-top:2px}
+#end .btn{margin-top:8px}#end .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tiers{display:grid;gap:5px;margin:12px 0 18px}#tiers div{display:flex;gap:12px;align-items:center;font-weight:600;font-size:16px}#tiers i{font-style:normal;width:50px;text-align:center;border-radius:6px;padding:3px 0;background:var(--tier);color:var(--on);font-variant-numeric:tabular-nums}
+.t0{--tier:#465066;--on:#fff}.t1{--tier:#8b97ad;--on:#0d1017}.t2{--tier:#fff;--on:#0d1017}.t3{--tier:#5fd0ff;--on:#0d1017}.t4{--tier:#ff8a3d;--on:#0d1017}.t5{--tier:#ffd52e;--on:#0d1017}.tx{--tier:#0d1017;--on:#ff8d85}
+#art svg{display:block;width:min(300px,74vw,40vh);height:auto;overflow:visible}
+@media (max-height:560px){#q{min-height:0;font-size:20px}#note{min-height:0}#time{margin:7px 0 8px}#say,#form .btn{min-height:46px}#ask{padding-bottom:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}

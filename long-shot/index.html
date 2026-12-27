@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Long Shot: The Hard Football Rare Answer Quiz | The Sportzine Games</title>
+<meta name="description" content="Free football trivia game. Name a player for each of seven prompts. The less known your answer, the further out you score from. Three strikes and you are out.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<link rel="canonical" href="https://games.thesportzine.com/long-shot/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TheSportzine">
+<meta property="og:title" content="Long Shot">
+<meta property="og:description" content="Seven football prompts. The rarer your answer, the longer the shot.">
+<meta property="og:url" content="https://games.thesportzine.com/long-shot/">
+<meta property="og:image" content="https://games.thesportzine.com/long-shot/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Long Shot">
+<meta name="twitter:description" content="Seven football prompts. The rarer your answer, the longer the shot.">
+<meta name="twitter:image" content="https://games.thesportzine.com/long-shot/og-image.jpg">
+<!-- SITE TAGS: Google Analytics and AdSense, as on the other games -->
+<script>addEventListener("load",function(){setTimeout(function(){var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6";document.head.appendChild(g)},1000)})</script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7S4YVGSWV6');
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
+<!-- /SITE TAGS -->
+<link rel="stylesheet" href="/shared/fonts/azetica/azetica.css">
+<link rel="stylesheet" href="/shared/match.css">
+<link rel="stylesheet" href="/shared/rare/rare.css">
+<style>:root{--brand:#35c46a;--h1:21vw;--h1w:10vw}</style>
+<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_games"></script>
+<script src="/shared/stats.js"></script>
+</head>
+<body>
+<div id="menu">
+  <div class="site"><a href="https://games.thesportzine.com/?ref=longshot"><img src="/shared/logo.webp" width="400" height="75" alt="The Sportzine Games home"></a><a class="more" href="https://games.thesportzine.com/?ref=longshot">More Games</a></div>
+  <div class="poster">
+    <div id="art" aria-hidden="true"><svg viewBox="0 0 300 190"><g fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"><path d="M76 92V14h148v78"/></g><g stroke="#ffffff8c" stroke-width="2"><path d="M94 18v66M112 18v66M130 18v66M150 18v66M170 18v66M188 18v66M206 18v66M80 34h140M80 51h140M80 68h140"/></g><path d="M8 92h284M30 92L4 184M270 92l26 92" stroke="#fff" stroke-width="4"/><path d="M182 40C150 70 126 110 118 146" stroke="#0d1017" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 14" fill="none"/><circle cx="112" cy="158" r="27" fill="#fff" stroke="#0d1017" stroke-width="5"/><path d="M112 146l11.500 8.400-4.400 13.500h-14.200l-4.400-13.500zM112 131v8M138 152l-8 3M127 180l-5-7M97 180l5-7M86 152l8 3" fill="#0d1017" stroke="#0d1017" stroke-width="4" stroke-linejoin="round"/></svg></div>
+    <h1><span>Long</span><span>Shot</span></h1>
+    <p>Name a player nobody else would. The rarer he is, the further out you score from.</p>
+  </div>
+  <div class="start">
+    <button class="btn go" id="friend" hidden></button>
+    <button class="btn go" id="daily">Daily</button>
+    <button class="btn" id="play">Practice<small>Seven new prompts every time</small></button>
+    <button class="btn thin" id="how">How to play</button>
+    <p class="fine" id="record"></p>
+  </div>
+</div>
+<script>
+window.GAME = { id: 'long-shot', name: 'Long Shot', per: 1, move: 1700, go: 'Shoot',
+  tiers: ['Tap-in', 'Side-foot finish', 'Clean strike', 'From distance', 'Screamer', 'Goal of the season'],
+  intro: 'Everyone can name Messi. Name someone they forgot, and the ball goes further back. Each point is a metre.',
+  hint: (g) => (g === 'boss' ? 'Name a manager' : 'Name a player'),
+  verdict: (n) => (n < 53 ? "Still in their half." : n < 105 ? 'Past halfway.' : n < 240 ? 'Out of the ground.' : n < 440 ? 'Halfway across town.' : n < 588 ? 'They will talk about this one.' : "In the rivals' ground. Absurd."),
+  source: "Men's football. World Cup squads and matches run to 2022, World Cup goals to 2026, the Premier League from 2016 to 2026. World Cup data: Fjelstul World Cup Database, CC BY-SA 4.0." };
+</script>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script src="/shared/rare/core.js"></script>
+<script type="module" src="/shared/rare/rare.js"></script>
+</body>
+</html>
