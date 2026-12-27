@@ -28,14 +28,14 @@
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
 <!-- /SITE TAGS -->
-<link rel="stylesheet" href="/shared/fonts/newzine/newzine.css">
+<link rel="stylesheet" href="/shared/fonts/azetica/azetica.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
 <style>
 /* Bottle green, chalk white, booking-card yellow. Floodlit night match in both themes. */
 :root{color-scheme:dark;--pitch:#0d3324;--deep:#08231a;--chalk:#f6f4ea;--soft:#b9cdbd;--card:#ffd52e;--red:#e5383b;--line:#2c5a45}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#0a1420}
-body{color:var(--chalk);font:500 17px/1.4 "Newzine","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{color:var(--chalk);font:500 17px/1.4 "Azetica","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 h1,h2,p{margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -99,7 +99,7 @@ input{display:block;width:100%;min-height:48px;margin-top:4px;border:2px solid v
 .tools button{pointer-events:auto;width:44px;height:44px;border:0;border-radius:12px;background:#0d3324d9;display:grid;place-items:center}
 .tools svg{width:22px;height:22px}
 #board{position:absolute;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#111512;border:3px solid #39423b;border-radius:14px;padding:4px 16px 4px 14px;box-shadow:0 8px 24px #0007;max-width:calc(100% - 120px)}
-#count{font:600 58px/1 "Newzine",sans-serif;color:#ffb03a;min-width:.62em;text-align:center;text-shadow:0 0 12px #ff8a0099}
+#count{font:600 58px/1 "Azetica",sans-serif;color:#ffb03a;min-width:.62em;text-align:center;text-shadow:0 0 12px #ff8a0099}
 #board.late #count{color:#ff5a4d;text-shadow:0 0 14px #ff2d1fcc;animation:pop 1s infinite}
 @keyframes pop{0%{transform:scale(1.18)}30%{transform:scale(1)}}
 #who{font-size:21px;line-height:1.1;font-weight:600}#how{font-size:16px;color:#c9d2ca;line-height:1.2}
@@ -444,7 +444,7 @@ function host(){let code='';
 const linked=()=>{const h=location.hash,c=/^#join-([a-z0-9]{5})$/i.exec(h),d=/^#daily(?:-(\d{1,5})-(\d{1,5}))?$/i.exec(h);if(c){lobby(c[1].toUpperCase());return}if(d){toBeat=d[1]&&+d[1]===dayNo()?+d[2]:null;dailyIntro()}};
 addEventListener('hashchange',()=>{if(!match)linked()});
 
-try{await Promise.race([Promise.all([document.fonts?.load('600 40px "Newzine"'),document.fonts?.load('600 40px "Saira Condensed"')]),sleep(2500)]);
+try{await Promise.race([Promise.all([document.fonts?.load('600 40px "Azetica"'),document.fonts?.load('600 40px "Saira Condensed"')]),sleep(2500)]);
  const{build}=await import('./js/stage.js');stage=await build({canvas:$('gl'),zones:$('zones'),snd,calm,kits:KITS,keepers:KEEPERS});if(location.hostname==='localhost'){window.__stage=stage;window.__t={resolve,dailyFor,dayNo}}home();linked()}
 catch(e){console.error(e);$('boot').textContent='The 3D stadium couldn’t start. Update your browser or turn on hardware graphics, then reload.'}
 </script>

@@ -1,0 +1,5 @@
+/* Azetica, the site's only display and body face. Light, Regular, Medium and SemiBold. SIL Open Font License 1.1. */
+@font-face{font-family:"Azetica";src:url(/shared/fonts/azetica/Azetica-Light.woff2) format("woff2");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"Azetica";src:url(/shared/fonts/azetica/Azetica-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Azetica";src:url(/shared/fonts/azetica/Azetica-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Azetica";src:url(/shared/fonts/azetica/Azetica-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}

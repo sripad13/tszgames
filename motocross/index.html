@@ -22,16 +22,16 @@
 </script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>
 <!-- /SITE TAGS -->
-<link rel="stylesheet" href="/shared/fonts/newzine/newzine.css">
+<link rel="stylesheet" href="/shared/fonts/azetica/azetica.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
 <style>
 /* Race day: cobalt plastics, bone number plates, amber for what matters now. */
 :root{color-scheme:dark;--cobalt:#16307f;--deep:#0e2059;--line:#3a55ac;--soft:#cfd9f7;--bone:#f6efe2;--ink:#15171b;--amber:#ffb000}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#c99a6b;overscroll-behavior:none}
-body{color:#fff;font:500 17px/1.4 "Newzine","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{color:#fff;font:500 17px/1.4 "Azetica","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 h1,h2,p{margin:0}b,h1,h2{font-weight:600}[hidden]{display:none!important}
-button,input,.btn{font:600 18px/1.2 "Newzine","Arial Narrow",sans-serif;color:inherit}
+button,input,.btn{font:600 18px/1.2 "Azetica","Arial Narrow",sans-serif;color:inherit}
 button,.btn{cursor:pointer;min-height:48px;border:0;border-radius:8px;padding:8px 14px;background:var(--line);-webkit-tap-highlight-color:transparent}
 .go{background:var(--amber);color:var(--ink);font-size:22px;min-height:56px}
 button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
@@ -223,6 +223,6 @@ function finish(){ended=true;$('hud').hidden=$('pad').hidden=true;mud.clear();co
  card(el('p',{textContent:(ev?ev.name+', ':'')+R.track.name}),head,R.record&&R.mode==='time'?el('p',{textContent:'New best lap: '+time(me.best[me.track].lap)+'. It’s now your ghost in Time attack.'}):null,body,(()=>{const a=btn(R.mode==='race'?'Race again':'Go again',start);if(kind.textContent==='Next race'){kind.className='go';return el('div',{style:'display:grid;gap:10px'},kind,el('div',{className:'two'},btn('Garage',garage),a))}a.className='go';return el('div',{style:'display:grid;gap:10px'},a,kind)})(),el('div',{className:'two'},btn('Menu',home),share));track('game_end',{mode:R.mode,track:me.track,score:b.score,place:R.mode==='race'?R.order().indexOf(b)+1:0,busted:R.busted})}
 
 /* ───────── Begin ───────── */
-try{await Promise.race([document.fonts.load('600 40px Newzine'),new Promise(r=>setTimeout(r,2500))]);await paint();stage=createStage($('cv'),{quality,calm,level:q.has('test')&&q.has('level')?+q.get('level'):9,lib:await loadAssets(p=>wait(true,'Loading the bikes, '+Math.round(p*100)+'%'))});await home();requestAnimationFrame(t=>{last=t;frame(t)});if(q.has('test'))window.__roost={get race(){return race},stage,start,me,home,garage,input:held,set auto(v){auto=v},mud,hud}}
+try{await Promise.race([document.fonts.load('600 40px Azetica'),new Promise(r=>setTimeout(r,2500))]);await paint();stage=createStage($('cv'),{quality,calm,level:q.has('test')&&q.has('level')?+q.get('level'):9,lib:await loadAssets(p=>wait(true,'Loading the bikes, '+Math.round(p*100)+'%'))});await home();requestAnimationFrame(t=>{last=t;frame(t)});if(q.has('test'))window.__roost={get race(){return race},stage,start,me,home,garage,input:held,set auto(v){auto=v},mud,hud}}
 catch(e){console.error(e);wait(true,'Roost needs 3D graphics, and this browser couldn’t start them. Try another browser, or turn on hardware acceleration.')}
 </script></body></html>

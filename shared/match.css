@@ -3,7 +3,7 @@
 :root{color-scheme:dark;--ink:#0d1017;--ink2:#1a1f2b;--line:#2f3748;--soft:#b4bccb;--you:#ff6a1f;--go:#ffd52e;--slant:polygon(3% 0,100% 0,97% 100%,0 100%)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--ink)}
-body{color:#fff;font:500 16px/1.4 "Newzine","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+body{color:#fff;font:500 16px/1.4 "Azetica","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ol{margin:0}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}

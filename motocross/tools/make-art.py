@@ -30,7 +30,7 @@ POSE = '''async (o) => { const G = __roost; Object.assign(G.me, { mode: 'career'
   // Drawn from the menu's side of the view, so the player's own bike is shown
   const draw = G.stage.draw; G.stage.draw = (r, dt, v, g) => draw(r, dt, 'menu', g); document.querySelectorAll('#hud,#pad,#mud,#over,#call').forEach((e) => (e.style.display = 'none'));
   const h = document.createElement('div'); h.innerHTML = '<b>Roost</b><i>Outlaw racing</i>'; h.className = 'plate'; h.style.cssText = o.css; document.body.append(h); }'''
-CSS = '''.plate{position:fixed;z-index:20;font:600 100px/1 Newzine;transform:rotate(-4deg);display:grid;justify-items:start}.plate b{background:#1f45ff;color:#f6efe2;font-size:1.9em;line-height:.86;padding:.08em .16em .16em}.plate i{font-style:normal;background:#15171b;color:#ffb000;font-size:.86em;padding:.1em .2em .16em;margin-left:.9em}'''
+CSS = '''.plate{position:fixed;z-index:20;font:600 100px/1 Azetica;transform:rotate(-4deg);display:grid;justify-items:start}.plate b{background:#1f45ff;color:#f6efe2;font-size:1.9em;line-height:.86;padding:.08em .16em .16em}.plate i{font-style:normal;background:#15171b;color:#ffb000;font-size:.86em;padding:.1em .2em .16em;margin-left:.9em}'''
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME'), args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     def shot(w, h, o):

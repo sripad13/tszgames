@@ -62,7 +62,7 @@
     g.beginPath(); g.moveTo(...at(y, 0)); g.lineTo(...at(y, 1)); g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = wide; g.stroke(); g.setLineDash([]);
   }
   function tag(y, text, back, ink) {
-    g.font = '600 13px Newzine, sans-serif';
+    g.font = '600 13px Azetica, sans-serif';
     const w2 = g.measureText(text).width + 16; let [x, v] = at(y, flat ? .045 : 1);
     x = flat ? Math.max(4, Math.min(W - w2 - 4, x - w2 / 2)) : W - w2 - 6; if (!flat) { const [, m] = at(view.ball, 0); v = y > view.ball ? Math.min(v, m - 13) : Math.max(v, m + 13); }
     v = Math.max(14, Math.min(H - 14, v));

@@ -3,7 +3,7 @@
   const E = window.Engine, W = E.W, N = E.N, LINK = 'https://games.thesportzine.com/football-battleships/';
   const M = Match({ id: 'fbs', name: 'Football Battleships', url: LINK, launch: Date.UTC(2026, 11, 24), onHome: home });
   const { $, store, snd, wait, msg, buttons } = M;
-  const shirt = (c, t) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 14q16 12 32 0l16 6 14 23-15 10-6-7v42H25V46l-6 7L4 43l14-23z" fill="${c}" stroke="#0d1017" stroke-width="5" stroke-linejoin="round"/>${t ? `<text x="50" y="72" text-anchor="middle" font-family="Newzine,sans-serif" font-weight="600" font-size="38" fill="#0d1017">${t}</text>` : ''}</svg>`;
+  const shirt = (c, t) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 14q16 12 32 0l16 6 14 23-15 10-6-7v42H25V46l-6 7L4 43l14-23z" fill="${c}" stroke="#0d1017" stroke-width="5" stroke-linejoin="round"/>${t ? `<text x="50" y="72" text-anchor="middle" font-family="Azetica,sans-serif" font-weight="600" font-size="38" fill="#0d1017">${t}</text>` : ''}</svg>`;
   const YOU = '#ff6a1f', KEEP = '#ffd52e', pick = (l) => l[Math.floor(Math.random() * l.length)];
   // s = {mode: 'ai' | 'daily' | 'friend', level, day, team, theirs, view (mine of them), seen (theirs of me), turn, trail, phase}
   let s = null, run = 0, net = null;

@@ -13,7 +13,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const rnd = n => Math.floor(Math.random() * n);
-export const FONT = '"Newzine","Saira Condensed","Arial Narrow",sans-serif';
+export const FONT = '"Azetica","Saira Condensed","Arial Narrow",sans-serif';
 export const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d', { willReadFrequently: false }), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 /* ───────── Players: one skinned body (MakeHuman base mesh, CC0) with kit pieces ───────── */

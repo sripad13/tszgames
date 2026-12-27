@@ -35,8 +35,20 @@ test('every game card image exists in both sizes', () => {
 });
 
 test('shared assets used by the pages exist', () => {
-  for (const f of ['shared/logo.webp', 'shared/vendor/mqtt.min.js', 'shared/fonts/newzine/newzine.css', 'shared/fonts/newzine/Newzine-Regular.woff2']) {
+  for (const f of ['shared/logo.webp', 'shared/vendor/mqtt.min.js', 'shared/fonts/azetica/azetica.css', 'shared/fonts/azetica/Azetica-Regular.woff2']) {
     assert.ok(fs.existsSync(path.join(ROOT, f)), `missing ${f}`);
+  }
+});
+
+// Every page, including games added later, uses the one site font. If this fails, see CLAUDE.md.
+test('every page loads the site font and declares no other', () => {
+  const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.name.startsWith('.') || ['node_modules', 'vendor', 'tools', 'design', 'tests'].includes(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const files = walk('.');
+  for (const f of files.filter((n) => n.endsWith('.html') && !n.startsWith('shared'))) {
+    assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\/shared\/fonts\/azetica\/azetica\.css/, `${f} does not load the site font`);
+  }
+  for (const f of files.filter((n) => /\.(html|css|js)$/.test(n) && !n.startsWith(path.join('shared', 'fonts')))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /@font-face|fonts\.googleapis|newzine/i, `${f} brings in another font`);
   }
 });
 

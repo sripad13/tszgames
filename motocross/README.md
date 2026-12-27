@@ -39,6 +39,7 @@ R puts you back on the track, P pauses, M turns the sound off.
 - `js/track.js`: the roads and dirt tracks. Each is a list of points and a list of jumps. `road: true` gives lanes, barriers and wider bends.
 - `js/race.js`: bike physics, rivals, fighting, traffic, patrols, laps and tricks. The career (`EVENTS`), bikes, parts and prices are at the top. No page or 3D code. The same seed and inputs always give the same race.
 - `js/scene.js`: the 3D world, cameras, light and effects (three.js r186 from jsDelivr). Sharpness drops by itself on slow devices; force detail with `?quality=0`, `1` or `2`.
+- `js/effects.js`: rain, wet-road reflections, contact shading, haze, light beams, motion blur, glow and the final film look. `?test&level=0` to `9` switches them on step by step for comparing; players always get 9. Phones get rain, spray, glow and the film look only. On a slow computer the heavy ones switch off first, then sharpness drops.
 - `js/models.js`: bikes, riders, helmets and cars, all shaped in code from `js/kit.js`. The rider is a real body model posed on the bike by solving where the hands and feet go.
 - `assets/`: photo textures, skies and the rider. `tools/make-textures.py`, `tools/make-rider.py` and `tools/slim-rider.mjs` rebuild them.
 - `tools/make-art.py`: redraws the share image and hub pictures from the game.
