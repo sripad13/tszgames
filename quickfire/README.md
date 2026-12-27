@@ -1,40 +1,47 @@
 # Quickfire
 
-A free arcade target shooter at **https://games.thesportzine.com/quickfire/**. The camera moves by itself and you do the aiming. The stages, crew, bosses and names are original.
+A free first-person paintball game at **https://games.thesportzine.com/quickfire/**. Two teams of four, you and three bots against four bots, with rounds, cash and a buy menu. The maps, markers, teams and names are original.
 
-## How it plays
+## Modes
 
-- A ring closes round each member of the crew. When it is gone, they fire and you lose a life. Red rings are the most urgent.
-- **Blue rings are bystanders.** Hitting one costs a life and your streak.
-- A shot to the gun hand disarms, for the most points. Head shots score double. Heavies take three body shots or one to the head.
-- Six hits in a row raises the multiplier, up to x5. A miss resets it.
-- Eight rounds, then reload. Shoot the coloured cases for a rapid gun, a scatter gun or an extra life. Barrels take out anyone near them, and thrown bombs can be shot down.
-- Three stages, each with a boss: Market Row, Pier Nine and High Line. Clearing one opens the next. Easy, Normal and Hard change the ring time and lives.
+- **Canister match**: attackers plant a paint canister at A or B and guard it for 32 seconds until it bursts. Defenders stop them or wash it off. First to 3, 5 or 8 rounds, with the teams changing sides, and cash starting again, about half way.
+- **Team splat**: three minutes, everyone comes back after three seconds, any marker is free.
 
-Nobody bleeds: people who are hit fall and fade.
+## Rules worth knowing
+
+- **Cash**: $800 to start, $3,000 for a round won, $1,500 to $2,700 for a round lost (more each time in a row), $300 for a splat, a plant or a wash-off. Lose your marker when you go out.
+- **Buying** works before the round and for the first 12 seconds, near your start.
+- **Markers**: Dart, Buzz, Pump, Lancer, Longshot. Balls really fly and drop, so lead a moving target. Running, jumping and long bursts spread your shots; ducking tightens them.
+- **Hits**: legs count a little less, the head three times (twice with pads).
+- **Grenades**: Splash (paint), Fog (hides you, from bots too), Glare (whites out whoever is looking).
+- Crates a metre high can be jumped on. Shift walks quietly.
 
 ## Controls
 
 | | Keyboard and mouse | Touch | Gamepad |
 |---|---|---|---|
-| Aim and shoot | mouse and click, or arrows and Space | tap | left stick, A or right trigger |
-| Reload | right-click or R | Reload, or tap when empty | X |
+| Move, look | W A S D, mouse | left thumb, right thumb | sticks |
+| Fire, zoom | left click, right click | automatic on target or Fire, Zoom | right and left trigger |
+| Jump, duck, walk | Space, C, Shift | Jump, Duck | A, B |
+| Reload, swap, use | R, Q, E | Reload, Swap, Plant | X, Y, X |
+| Grenades | 3, 4, 5 (or G) | button | right bumper |
+| Buy, scores | B, Tab | Buy | D-pad up |
 
-P pauses, M turns the sound off. On a narrow screen the view turns towards whoever is about to fire, and an arrow at the edge points to anyone out of sight.
+P pauses, M turns the sound off. When you are out you watch a team mate; Space skips ahead.
 
 ## Files
 
-- `index.html`: the page, menus, rings, sound and saving. Analytics and AdSense are in the `SITE TAGS` block. The ad beside the results comes from `/shared/end-ad.js`.
-- `js/rules.js`: the stages (`STAGES`: where the camera stops, who appears where and when), the ride between stops (`WAYS`), hits, score and bosses. No page or 3D code.
-- `js/sets.js`: what people hide behind, worked out from where they stand.
-- `js/scene.js`: the 3D sets, people, guns, cameras and light (three.js r186 from jsDelivr). `?quality=0`, `1` or `2` forces the level of detail.
+- `index.html`: the page, menus, buy menu, radar, goggles, sound and saving. Analytics and AdSense are in the `SITE TAGS` block. The ad beside the results comes from `/shared/end-ad.js`.
+- `js/maps.js`: the three maps, drawn as letters (one letter is 4 metres) with a list of crates, plus lines of sight and route finding.
+- `js/match.js`: moving, markers, paint, cash, the canister, rounds and the bots. Prices, times and levels are listed at the top. No page or 3D code. The same seed and inputs always give the same match.
+- `js/scene.js`: the 3D maps, players, paint, light and cameras (three.js r186 from jsDelivr). `?quality=0`, `1` or `2` forces the level of detail.
 - `tools/make-art.py`: redraws the share image and hub pictures from the game.
 
-If you move people or the camera in `STAGES`, run the tests. They check that the ride never goes through anything, that everyone can be seen and hit, and that a steady player can finish every stage.
+After changing a map, run the tests: they check that everything can be reached, that nobody can see from start to start, and play full matches between bots to see that both sides win a fair share of rounds.
 
 It also uses `/shared/world/`, `/shared/people/`, and from `/motocross/` the effects, small shape kit, ground photos and skies.
 
-Tests: `node --test quickfire/tests/rules.test.mjs`
+Tests: `node --test quickfire/tests/match.test.mjs`
 
 ## Credits
 
