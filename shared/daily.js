@@ -29,7 +29,11 @@
   function loadDone(game) {
     try { return JSON.parse(localStorage.getItem(finishedKey(game)) || 'null'); } catch (e) { return null; }
   }
+  const tell = (name) => { try { w.gtag && w.gtag('event', name, { game: location.pathname }); } catch (e) { /* no analytics */ } };
+  // The first guess of the day starts the game, the last one ends it.
   function saveDone(game, state) {
+    if (!loadDone(game)) tell('daily_start');
+    if (state.over) tell('daily_complete');
     try { localStorage.setItem(finishedKey(game), JSON.stringify(state)); } catch (e) { /* private mode: play without saving */ }
   }
   w.Daily = { dayNumber, pickDaily, norm, matches, loadDone, saveDone };
