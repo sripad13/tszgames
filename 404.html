@@ -11,6 +11,8 @@
 if (/^\/ipl-auction\//.test(location.pathname)) {
   document.documentElement.hidden = true;
   fetch('/ipl-auction/404.html').then(r => { if (!r.ok) throw r.status; return r.text(); })
+    // A room is a real page, although it is sent as "not found": data-found keeps it off the list of broken links.
+    .then(html => html.replace('data-site="site_games"', 'data-site="site_games" data-found'))
     .then(html => { document.open(); document.write(html); document.close(); })
     .catch(() => { document.documentElement.hidden = false; });
 } else {

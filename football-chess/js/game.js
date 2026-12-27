@@ -128,7 +128,7 @@
     M.enter(); M.shout('');
     if (st.done) { s = { mode: 'puzzle', score: [1, 0], turns: 0 }; pz = { row, left: row[0], tries: st.tries }; p = E.position(0, row.slice(1, 11), row[11]); busy = true; sel = via = -1; bar(); draw(); msg('', ''); buttons([]); return solved(st, row); }
     for (;;) {
-      st.tries++; store.set('daily', st);
+      if (!st.tries) M.track('football_chess_puzzle_start', { day: d }); st.tries++; store.set('daily', st);
       s = { mode: 'puzzle', score: [0, 0], turns: 0, last: null }; p = E.position(0, row.slice(1, 11), row[11]); pz = { row, left: row[0], tries: st.tries, hinted: st.hinted }; hint = -1; bar(); let end = '';
       while (!end) {
         const m = await choose(); if (gone()) return;

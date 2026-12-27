@@ -6,6 +6,8 @@ Static games, one folder each, served from the repository root. No build step.
 
 Every public page, including new games, has this line in the head: `<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_games"></script>`
 
+Game pages also end their head with `<script src="/shared/stats.js"></script>`. It turns the game's `gtag('event', ...)` names into starts, finishes and shares for Kliqbaits: use names ending in `_start`, `_end` or `share`.
+
 ## IPL Auction pages
 
 Edit `ipl-auction/index.html`, then run `python3 ipl-auction/scripts/build_pages.py` to rebuild its other pages. Private room links open through `/404.html`.

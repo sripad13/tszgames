@@ -142,7 +142,7 @@
   /* ---------- Daily search ---------- */
   function daily() {
     const d = M.day(), t = store.get('daily', null); if (t && t.day === d) s = t;
-    else { const r = E.rng('daily-' + d), team = E.randomTeam(Object.keys(E.FORMS)[d % 3], r); s = { mode: 'daily', day: d, theirs: team, view: E.newView(team.form), turn: 0, trail: [], phase: 'play' }; }
+    else { M.track('football_battleships_daily_start', { day: d }); const r = E.rng('daily-' + d), team = E.randomTeam(Object.keys(E.FORMS)[d % 3], r); s = { mode: 'daily', day: d, theirs: team, view: E.newView(team.form), turn: 0, trail: [], phase: 'play' }; }
     if (s.phase === 'over') { run++; M.enter(); M.shout(''); draw(); bar(); buttons([]); msg('', ''); dailyEnd(); } else play();
   }
   function rate(n) { return n <= 20 ? 'World class' : n <= 26 ? 'Top scout' : n <= 32 ? 'Good eye' : n <= 40 ? 'Got there' : 'Long afternoon'; }
