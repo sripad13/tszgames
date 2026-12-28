@@ -75,6 +75,18 @@ test('IPL Auction copies are up to date and room links reach them', () => {
   assert.match(read('404.html'), /fetch\('\/ipl-auction\/404\.html'\)/);
 });
 
+test('missing addresses go to the home page, except IPL Auction room links', () => {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(read('404.html'))[1];
+  const visit = (pathname) => {
+    let to = 'game';
+    const location = { pathname, replace: (url) => { to = url; } };
+    new Function('location', 'document', 'fetch', script)(location, { documentElement: {} }, () => new Promise(() => {}));
+    return to;
+  };
+  for (const p of ['/nope', '/quickfire/nope', '/ipl-auction/nope', '/ipl-auction/room-toolong']) assert.strictEqual(visit(p), '/', p);
+  for (const p of ['/ipl-auction/room-x4zbf', '/ipl-auction/room-X4ZBF/']) assert.strictEqual(visit(p), 'game', p);
+});
+
 test('football game headers point to the hub with their own ref', () => {
   const refs = {
     'save-manchester-united/index.html': 'savemufc',
